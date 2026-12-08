@@ -39,6 +39,19 @@ function peranPengajar(user: { role?: string | null; subRoles?: string[] | null 
   return null;
 }
 
+/**
+ * Daftar tim pengajar selalu menampilkan instruktur di atas asisten dosen.
+ * Urutan nama di dalam peran yang sama menjaga hasil tetap stabil.
+ */
+function sortPengajar<T extends { peran?: string | null; nama?: string | null }>(members: T[]): T[] {
+  const urutan: Record<string, number> = { INSTRUKTUR: 0, ASISTEN_DOSEN: 1 };
+  return [...members].sort(
+    (a, b) =>
+      (urutan[a.peran ?? ""] ?? 2) - (urutan[b.peran ?? ""] ?? 2) ||
+      String(a.nama ?? "").localeCompare(String(b.nama ?? ""), "id"),
+  );
+}
+
 @Injectable()
 export class AttendanceService {
   constructor(private prisma: PrismaService, private audit: AuditService, private notif: NotificationsService) {}
@@ -542,17 +555,19 @@ export class AttendanceService {
       orderBy: { user: { nama: "asc" } },
     });
 
-    const members = atts.map((a) => ({
-      id: a.user.id,
-      nama: a.user.nama,
-      email: a.user.email,
-      peran: peranPengajar(a.user) ?? "LAINNYA",
-      status: a.status,
-      pertemuanKe: a.pertemuanKe,
-      materi: a.materi,
-      validatedBy: a.validatedBy,
-      validatedAt: a.validatedAt,
-    }));
+    const members = sortPengajar(
+      atts.map((a) => ({
+        id: a.user.id,
+        nama: a.user.nama,
+        email: a.user.email,
+        peran: peranPengajar(a.user) ?? "LAINNYA",
+        status: a.status,
+        pertemuanKe: a.pertemuanKe,
+        materi: a.materi,
+        validatedBy: a.validatedBy,
+        validatedAt: a.validatedAt,
+      })),
+    );
 
     // Tandai sudah dipindai (audit only, tidak mengubah status kehadiran)
     await this.audit.log({
@@ -813,6 +828,7 @@ export class AttendanceService {
 
     return [...groups.values()].slice(0, take).map((group) => ({
       ...group,
+      members: sortPengajar(group.members),
       // Data hanya boleh dikoreksi selama belum ada satu pun catatan yang divalidasi KM.
       canEdit: group.validated === 0,
     }));
@@ -1088,18 +1104,30 @@ export class AttendanceService {
     const atts = await this.prisma.attendance.findMany({
       where: { deletedAt: null, sesi: { mataKuliahId: courseId } },
       include: {
-        sesi: { select: { id: true, mataKuliah: true, kelas: true, hari: true, jamMulai: true, jamSelesai: true, tanggalMulai: true, tanggalSelesai: true } },
+        sesi: {
+          select: {
+            id: true, mataKuliah: true, kelas: true, hari: true,
+            jamMulai: true, jamSelesai: true, tanggalMulai: true, tanggalSelesai: true,
+            lab: { select: { kode: true } },
+          },
+        },
         user: { select: { id: true, nama: true, email: true, role: true, subRoles: true } },
       },
       orderBy: [{ scannedAt: "asc" }],
     });
 
-    // Group by pertemuanKe
+    // Ringkasan per pertemuan (dipakai tabel utama halaman admin).
+    // Satu mata kuliah bisa terdiri dari beberapa kelas dan pengajar yang sama
+    // mengajar di lebih dari satu kelas, sehingga anggota digabung per pengguna
+    // agar tidak tampil berulang pada pertemuan yang sama.
     const byPertemuan: Record<number, {
-      pertemuanKe: number; total: number; hadir: number;
-      instruktur: Array<{ id: string; nama: string; status: string }>;
-      asdos: Array<{ id: string; nama: string; status: string }>;
+      pertemuanKe: number;
+      instruktur: Map<string, { id: string; nama: string; status: string; classes: Set<string> }>;
+      asdos: Map<string, { id: string; nama: string; status: string; classes: Set<string> }>;
     }> = {};
+
+    // Riwayat per sesi + tanggal (dipakai panel koreksi cadangan admin).
+    const riwayatMap = new Map<string, any>();
 
     let courseNama = "";
     let courseKode = "";
@@ -1111,24 +1139,261 @@ export class AttendanceService {
       }
       const pk = a.pertemuanKe ?? 0;
       if (!byPertemuan[pk]) {
-        byPertemuan[pk] = {
-          pertemuanKe: pk, total: 0, hadir: 0,
-          instruktur: [], asdos: [],
-        };
+        byPertemuan[pk] = { pertemuanKe: pk, instruktur: new Map(), asdos: new Map() };
       }
-      byPertemuan[pk].total += 1;
-      if (a.status === "HADIR") byPertemuan[pk].hadir += 1;
-      const member = { id: a.userId, nama: a.user.nama, status: a.status };
       const peran = peranPengajar(a.user);
-      if (peran === "INSTRUKTUR") byPertemuan[pk].instruktur.push(member);
-      if (peran === "ASISTEN_DOSEN") byPertemuan[pk].asdos.push(member);
+      const bucket =
+        peran === "INSTRUKTUR"
+          ? byPertemuan[pk].instruktur
+          : peran === "ASISTEN_DOSEN"
+            ? byPertemuan[pk].asdos
+            : null;
+      if (bucket) {
+        const kelas = a.sesi.kelas ?? "";
+        const existing = bucket.get(a.userId);
+        if (!existing) {
+          bucket.set(a.userId, {
+            id: a.userId,
+            nama: a.user.nama,
+            status: a.status,
+            classes: new Set(kelas ? [kelas] : []),
+          });
+        } else {
+          // Hadir di salah satu kelas sudah dianggap hadir pada pertemuan ini.
+          if (a.status === "HADIR") existing.status = "HADIR";
+          if (kelas) existing.classes.add(kelas);
+        }
+      }
+
+      const tanggal = a.tanggal ? a.tanggal.toISOString().slice(0, 10) : null;
+      const key = `${a.sesi.id}|${tanggal ?? "-"}|${pk}`;
+      if (!riwayatMap.has(key)) {
+        riwayatMap.set(key, {
+          key,
+          sesiId: a.sesi.id,
+          tanggal,
+          pertemuanKe: a.pertemuanKe,
+          kelas: a.sesi.kelas,
+          labKode: a.sesi.lab?.kode ?? null,
+          jamMulai: a.sesi.jamMulai,
+          jamSelesai: a.sesi.jamSelesai,
+          materi: a.materi,
+          members: new Map<string, any>(),
+        });
+      }
+      const group = riwayatMap.get(key);
+      if (!group.materi && a.materi) group.materi = a.materi;
+      const existing = group.members.get(a.userId);
+      if (!existing) {
+        group.members.set(a.userId, {
+          attendanceId: a.id,
+          id: a.userId,
+          nama: a.user.nama,
+          peran: peranPengajar(a.user),
+          status: a.status,
+          validated: !!a.validatedAt,
+          validatedAt: a.validatedAt,
+          validatedBy: a.validatedBy,
+          validationSource: a.validationSource,
+          kaprodiValidated: !!a.kaprodiValidatedAt,
+          kaprodiValidatedAt: a.kaprodiValidatedAt,
+        });
+      } else {
+        if (a.status === "HADIR") existing.status = "HADIR";
+        if (a.validatedAt) {
+          existing.validated = true;
+          existing.validatedAt = a.validatedAt;
+          existing.validatedBy = a.validatedBy;
+          existing.validationSource = a.validationSource;
+        }
+        if (a.kaprodiValidatedAt) {
+          existing.kaprodiValidated = true;
+          existing.kaprodiValidatedAt = a.kaprodiValidatedAt;
+        }
+      }
     }
+
+    // Instruktur selalu tampil di atas asisten di setiap pertemuan.
+    const byNama = (a: { nama?: string }, b: { nama?: string }) =>
+      String(a.nama ?? "").localeCompare(String(b.nama ?? ""), "id");
+    const pertemuan = Object.values(byPertemuan)
+      .map((p) => {
+        const instruktur = [...p.instruktur.values()]
+          .sort(byNama)
+          .map((m) => ({ ...m, classes: [...m.classes].sort() }));
+        const asdos = [...p.asdos.values()]
+          .sort(byNama)
+          .map((m) => ({ ...m, classes: [...m.classes].sort() }));
+        const members = [...instruktur, ...asdos];
+        const allClasses = new Set<string>();
+        for (const m of members) {
+          for (const c of m.classes) allClasses.add(c);
+        }
+        return {
+          pertemuanKe: p.pertemuanKe,
+          classes: [...allClasses].sort(),
+          total: members.length,
+          hadir: members.filter((m) => m.status === "HADIR").length,
+          instruktur,
+          asdos,
+        };
+      })
+      .sort((a, b) => a.pertemuanKe - b.pertemuanKe);
+
+    const riwayat = [...riwayatMap.values()]
+      .map((group) => ({
+        ...group,
+        members: sortPengajar([...group.members.values()]),
+      }))
+      .sort((a, b) => {
+        const da = a.tanggal ?? "";
+        const db = b.tanggal ?? "";
+        return db.localeCompare(da) || (b.pertemuanKe ?? 0) - (a.pertemuanKe ?? 0);
+      });
 
     return {
       courseId,
       kode: courseKode,
       nama: courseNama,
-      pertemuan: Object.values(byPertemuan).sort((a, b) => a.pertemuanKe - b.pertemuanKe),
+      pertemuan,
+      riwayat,
+    };
+  }
+
+  /**
+   * Cadangan validasi: Admin System boleh mengoreksi status dan menandai
+   * validasi KM/kaprodi ketika pengguna berwenang tidak sempat melakukannya.
+   * Setiap perubahan menyimpan alasan dan jejak audit.
+   */
+  async adminAdjustSession(
+    body: {
+      sesiId?: string;
+      tanggal?: string;
+      pertemuanKe?: number | null;
+      reason?: string;
+      records?: { id: string; status: string }[];
+      validateKm?: boolean;
+      validateKaprodi?: boolean;
+    },
+    actor: { sub: string; role?: string },
+  ) {
+    if (!["ADMIN_SYSTEM", "LEADER"].includes(actor.role ?? "")) {
+      throw new ForbiddenException("Hanya admin sistem yang dapat mengoreksi absensi secara cadangan");
+    }
+    if (!body?.sesiId) throw new BadRequestException("Sesi absensi tidak valid");
+    if (!body?.tanggal) throw new BadRequestException("Tanggal absensi wajib diisi");
+    const day = startOfJakartaDay(body.tanggal);
+    if (Number.isNaN(day.getTime())) throw new BadRequestException("Tanggal absensi tidak valid");
+    const reason = body.reason?.trim();
+    if (!reason) throw new BadRequestException("Alasan koreksi wajib diisi");
+
+    const sesi = await this.prisma.schedule.findUnique({
+      where: { id: body.sesiId },
+      select: { id: true, deletedAt: true },
+    });
+    if (!sesi || sesi.deletedAt) throw new NotFoundException("Sesi absensi tidak ditemukan");
+
+    const pertemuanKe = body.pertemuanKe ?? null;
+    const rows = await this.prisma.attendance.findMany({
+      where: { sesiId: body.sesiId, tanggal: day, pertemuanKe, deletedAt: null },
+    });
+    if (rows.length === 0) throw new NotFoundException("Catatan absensi tidak ditemukan");
+
+    const allowedIds = new Set(rows.map((r) => r.id));
+    const statusById = new Map<string, string>();
+    for (const record of body.records ?? []) {
+      if (!record?.id || !allowedIds.has(record.id)) {
+        throw new BadRequestException("Catatan absensi tidak sesuai dengan sesi ini");
+      }
+      if (!ATTENDANCE_STATUSES.includes(record.status as TeamStatus)) {
+        throw new BadRequestException("Status absensi tidak valid");
+      }
+      statusById.set(record.id, record.status);
+    }
+
+    const statusOf = (row: (typeof rows)[number]) =>
+      statusById.get(row.id) ?? row.status;
+    const hadirRows = rows.filter((row) => statusOf(row) === "HADIR");
+
+    const needsKm = body.validateKaprodi === true;
+    const kmAvailable = hadirRows.every((row) => !!row.validatedAt) || body.validateKm === true;
+    if (needsKm && hadirRows.length === 0) {
+      throw new BadRequestException("Tidak ada pengajar hadir yang dapat divalidasi kaprodi");
+    }
+    if (needsKm && !kmAvailable) {
+      throw new BadRequestException("Validasi KM harus dilakukan sebelum validasi kaprodi");
+    }
+
+    const now = new Date();
+    let changed = 0;
+
+    for (const row of rows) {
+      const status = statusOf(row);
+      const data: any = {};
+      if (status !== row.status) {
+        data.status = status;
+        data.correctedBy = actor.sub;
+        data.correctionReason = reason;
+        data.oldValue = row.status;
+      }
+
+      if (body.validateKm !== undefined) {
+        if (body.validateKm && status === "HADIR") {
+          if (!row.validatedAt) {
+            data.validatedBy = actor.sub;
+            data.validatedAt = now;
+            data.validationSource = "ADMIN_BACKUP";
+          }
+        }
+        if (!body.validateKm) {
+          data.validatedBy = null;
+          data.validatedAt = null;
+          data.validationSource = null;
+          data.kaprodiValidatedBy = null;
+          data.kaprodiValidatedAt = null;
+        }
+      }
+
+      if (body.validateKaprodi !== undefined) {
+        if (body.validateKaprodi && status === "HADIR") {
+          data.kaprodiValidatedBy = actor.sub;
+          data.kaprodiValidatedAt = now;
+        }
+        if (!body.validateKaprodi) {
+          data.kaprodiValidatedBy = null;
+          data.kaprodiValidatedAt = null;
+        }
+      }
+
+      if (Object.keys(data).length === 0) continue;
+      changed += 1;
+      await this.prisma.attendance.update({ where: { id: row.id }, data });
+      await this.audit.log({
+        actorId: actor.sub,
+        action: "ADMIN_ATTENDANCE_ADJUST",
+        objectType: "Attendance",
+        objectId: row.id,
+        oldValue: {
+          status: row.status,
+          validatedAt: row.validatedAt,
+          kaprodiValidatedAt: row.kaprodiValidatedAt,
+        },
+        newValue: {
+          ...data,
+          reason,
+          sesiId: body.sesiId,
+          tanggal: day,
+          pertemuanKe,
+        },
+      });
+    }
+
+    return {
+      ok: true,
+      sesiId: body.sesiId,
+      tanggal: day.toISOString().slice(0, 10),
+      pertemuanKe,
+      updated: changed,
     };
   }
 
@@ -1531,6 +1796,15 @@ export class AttendanceService {
       }
       for (const bucket of [course, classBucket]) {
         if (tanggal && (!bucket.lastTanggal || tanggal > bucket.lastTanggal)) bucket.lastTanggal = tanggal;
+      }
+    }
+
+    // Instruktur selalu tampil di atas asisten di setiap detail pertemuan.
+    for (const c of byCourse.values()) {
+      for (const k of c.classes.values()) {
+        for (const s of k.sessions.values()) {
+          s.members = sortPengajar(s.members);
+        }
       }
     }
 
