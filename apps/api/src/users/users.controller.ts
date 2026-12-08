@@ -11,19 +11,19 @@ export class UsersController {
   constructor(private users: UsersService) {}
 
   @Get()
-  @Roles("ADMIN_SYSTEM", "COORDINATOR", "KAPRODI")
+  @Roles("ADMIN_SYSTEM", "COORDINATOR", "KAPRODI", "DEKAN")
   findAll(@Query() q: any) { return this.users.findAll(q); }
 
   // Rute statis harus dideklarasikan sebelum ":id" agar tidak tertangkap sebagai id.
   @Get("dosen")
-  @Roles("ADMIN_SYSTEM", "COORDINATOR", "KAPRODI")
+  @Roles("ADMIN_SYSTEM", "COORDINATOR", "KAPRODI", "DEKAN")
   findDosen(@Req() req: Request) {
     const user = (req as any).user;
     return this.users.findDosen({ id: user.sub, role: user.role, prodiId: user.prodiId });
   }
 
   @Get(":id")
-  @Roles("ADMIN_SYSTEM", "COORDINATOR", "KAPRODI")
+  @Roles("ADMIN_SYSTEM", "COORDINATOR", "KAPRODI", "DEKAN")
   findOne(@Param("id") id: string) { return this.users.findOne(id); }
 
   @Post()

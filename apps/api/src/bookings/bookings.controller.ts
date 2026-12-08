@@ -12,20 +12,20 @@ export class BookingsController {
   constructor(private svc: BookingsService) {}
 
   @Get()
-  @Roles("ADMIN_SYSTEM", "COORDINATOR", "USER", "LEADER", "INSTRUKTUR", "ASISTEN_DOSEN")
+  @Roles("ADMIN_SYSTEM", "COORDINATOR", "USER", "LEADER", "INSTRUKTUR", "ASISTEN_DOSEN", "DEKAN")
   findAll(@Query() q: any, @Req() req: Request) {
     const user = (req as any).user;
     return this.svc.findAll(q, { sub: user.sub, role: user.role });
   }
 
   @Get("availability/check")
-  @Roles("ADMIN_SYSTEM", "COORDINATOR", "USER", "LEADER", "INSTRUKTUR", "ASISTEN_DOSEN")
+  @Roles("ADMIN_SYSTEM", "COORDINATOR", "USER", "LEADER", "INSTRUKTUR", "ASISTEN_DOSEN", "DEKAN")
   check(@Query() q: any) {
     return this.svc.checkAvailability(q.labId, q.tanggal, q.jamMulai, q.jamSelesai);
   }
 
   @Get(":id")
-  @Roles("ADMIN_SYSTEM", "COORDINATOR", "USER", "LEADER", "INSTRUKTUR", "ASISTEN_DOSEN")
+  @Roles("ADMIN_SYSTEM", "COORDINATOR", "USER", "LEADER", "INSTRUKTUR", "ASISTEN_DOSEN", "DEKAN")
   findOne(@Param("id") id: string, @Req() req: Request) {
     const user = (req as any).user;
     return this.svc.findOne(id, { sub: user.sub, role: user.role });
