@@ -195,8 +195,9 @@ export default function AttendancePage() {
     const rate = total ? Math.round((hadir / total) * 100) : 0;
     const segments = attendanceSegments({ hadir, tidakHadir });
 
-    // Group by mata kuliah
-    const byMk = useMemo(() => {
+    // Group by mata kuliah (computed inline, not via useMemo, to keep hooks
+    // unconditional at the top level of the component).
+    const byMk = (() => {
       const map = new Map<string, { kode: string; nama: string; hadir: number; total: number }>();
       for (const a of list) {
         const mk = a.sesi?.mataKuliah || "-";
@@ -209,7 +210,7 @@ export default function AttendancePage() {
         ...m,
         rate: m.total ? Math.round((m.hadir / m.total) * 100) : 0,
       }));
-    }, [list]);
+    })();
 
     return (
       <>
