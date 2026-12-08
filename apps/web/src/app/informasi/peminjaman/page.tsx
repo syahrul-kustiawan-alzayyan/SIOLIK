@@ -8,6 +8,7 @@ import { Modal } from "@/components/Modal";
 import { PublicShell } from "@/components/PublicShell";
 import { CopyCode } from "@/components/CopyCode";
 import { labDisplayName, labRoom } from "@/lib/lab-label";
+import { usePageCopy } from "@/lib/use-page-copy";
 
 const STEPS = [
   { n: "01", title: "Pilih lab dan slot", desc: "Tentukan laboratorium, tanggal, serta jam mulai dan selesai pemakaian." },
@@ -81,6 +82,11 @@ export default function PeminjamanInfoPage() {
   const [statusOpen, setStatusOpen] = useState(false);
   const [statusSearched, setStatusSearched] = useState(false);
   const [minTanggal, setMinTanggal] = useState("");
+  const copy = usePageCopy("peminjaman", {
+    eyebrow: "Informasi laboratorium",
+    title: "Peminjaman laboratorium",
+    note: "Ajukan pemakaian lab di luar jadwal praktikum. Tidak perlu masuk - cukup isi data dan gunakan email Anda untuk memantau status kapan saja.",
+  });
 
   useEffect(() => {
     setMinTanggal(new Date().toISOString().slice(0, 10));
@@ -187,15 +193,12 @@ export default function PeminjamanInfoPage() {
         <div className="section-head" style={{ marginTop: 12 }}>
           <div>
             <p className="hero-eyebrow" style={{ marginBottom: 8 }}>
-              Informasi laboratorium
+              {copy.eyebrow}
             </p>
             <h1 className="page-title" style={{ margin: 0 }}>
-              Peminjaman laboratorium
+              {copy.title}
             </h1>
-            <p className="section-note">
-              Ajukan pemakaian lab di luar jadwal praktikum. Tidak perlu masuk - cukup isi data dan
-              gunakan email Anda untuk memantau status kapan saja.
-            </p>
+            <p className="section-note">{copy.note}</p>
           </div>
           <button
             type="button"

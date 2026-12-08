@@ -221,7 +221,7 @@ export default function ReportsPage() {
             <p className="section-note">Distribusi status pada seluruh data aktif.</p>
           </div>
         </div>
-        <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(260px, 1fr))", gap: 16 }}>
+        <div className="card-grid">
           <Breakdown title={`Peminjaman (${sums.bookings})`} data={dash?.bookings || {}} total={sums.bookings} />
           <Breakdown title={`Kendala (${sums.issues})`} data={dash?.issues || {}} total={sums.issues} />
           <Breakdown title={`Absensi (${sums.attendance})`} data={dash?.attendance || {}} total={sums.attendance} />

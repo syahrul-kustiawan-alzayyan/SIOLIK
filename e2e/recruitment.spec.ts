@@ -6,7 +6,23 @@ test.describe("Kelola data rekrutmen", () => {
     await login(page, "koordinator");
     await page.goto("/recruitment");
     await page.getByRole("button", { name: "Kelola Lamaran" }).click();
+    await expect(page.locator(".rec-period-card").first()).toBeVisible();
+    await page.locator(".rec-period-card").first().click();
     await expect(page.locator("#rec-app-search")).toBeVisible();
+  });
+
+  test("kartu rekrutmen membuka data pelamar dan dapat kembali", async ({ page }) => {
+    await expect(page.getByRole("heading", { name: "Data pelamar" })).toBeVisible();
+    await expect(page.locator(".rec-detail-title")).toContainText(/praktikum/i);
+
+    await page.getByRole("button", { name: "Kembali ke daftar" }).click();
+    const cards = page.locator(".rec-period-card");
+    await expect(cards.first()).toBeVisible();
+    await expect(cards.first()).toContainText(/pelamar/i);
+
+    await cards.first().click();
+    await expect(page.locator("#rec-app-search")).toBeVisible();
+    await expect(page.locator(".app-table-wrap tbody tr").first()).toBeVisible();
   });
 
   test("pencarian, filter status, dan reset menyusutkan antrean", async ({ page }) => {
@@ -77,10 +93,19 @@ test.describe("Kelola data rekrutmen", () => {
     await expect(page.locator(".app-period-quota").first()).toContainText(/menunggu/i);
 
     await page.getByRole("button", { name: "Kelola Lamaran" }).click();
-    await expect(page.locator(".app-group-counts").first()).toContainText(/proses/i);
+    await expect(page.locator(".rec-period-card").first()).toBeVisible();
+    await expect(page.locator(".rec-period-card").first()).toContainText(/proses/i);
   });
 
   test("modal dari baris bawah layar tidak menghilangkan sidebar", async ({ page }) => {
+    // Pilih rekrutmen dengan pelamar terbanyak agar tabel cukup panjang.
+    await page.getByRole("button", { name: "Kembali ke daftar" }).click();
+    await page
+      .locator(".rec-period-card")
+      .filter({ hasText: /Pemrograman Web/i })
+      .first()
+      .click();
+    await expect(page.locator("#rec-app-search")).toBeVisible();
     await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
 
     const rail = page.locator(".rail");

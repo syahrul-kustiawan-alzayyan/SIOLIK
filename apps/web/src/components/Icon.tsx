@@ -39,6 +39,9 @@ export type IconName =
   | "server"
   | "binary"
   | "circuit"
+  | "content"
+  | "settings"
+  | "upload"
   | "scan-line";
 
 const PATHS: Record<IconName, React.ReactNode> = {
@@ -261,6 +264,24 @@ const PATHS: Record<IconName, React.ReactNode> = {
       <circle cx="19" cy="5" r="1.6" />
       <circle cx="12" cy="19" r="1.6" />
       <path d="M6.6 5h10.8M5 6.6v5.4h14V6.6M12 12v5.4" />
+    </>
+  ),
+  content: (
+    <>
+      <path d="M6 3.5h8l4 4V20a.5.5 0 0 1-.5.5h-11A.5.5 0 0 1 6 20V4a.5.5 0 0 1 .5-.5z" />
+      <path d="M14 3.5V8h4M9 12h6M9 15.5h6M9 19h4" />
+    </>
+  ),
+  settings: (
+    <>
+      <circle cx="12" cy="12" r="3.2" />
+      <path d="M12 2.5v2.2M12 19.3v2.2M21.5 12h-2.2M4.7 12H2.5M18.7 5.3l-1.6 1.6M6.9 17.1l-1.6 1.6M18.7 18.7l-1.6-1.6M6.9 6.9 5.3 5.3" />
+    </>
+  ),
+  upload: (
+    <>
+      <path d="M12 16V4M7.5 8.5 12 4l4.5 4.5" />
+      <path d="M4.5 15.5v3A1.5 1.5 0 0 0 6 20h12a1.5 1.5 0 0 0 1.5-1.5v-3" />
     </>
   ),
   "scan-line": (

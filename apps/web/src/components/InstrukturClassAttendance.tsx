@@ -7,6 +7,7 @@ import { api, withPeriode, getSelectedPeriodeId } from "@/lib/api";
 import { Icon } from "@/components/Icon";
 import { Pagination } from "@/components/Pagination";
 import { RoleBadge } from "@/components/RoleBadge";
+import { sortPengajar } from "@/lib/sort-pengajar";
 import QRCode from "qrcode";
 
 const STATUS_OPTIONS = [
@@ -252,10 +253,7 @@ export default function InstrukturClassAttendance({
         peran: "INSTRUKTUR",
       });
     }
-    const memberList = [...teamMap.values()];
-    memberList.sort((a, b) =>
-      a.peran === b.peran ? 0 : a.peran === "INSTRUKTUR" ? -1 : 1,
-    );
+    const memberList = sortPengajar([...teamMap.values()]);
     setMembers(memberList);
   }, [course, me, isInstruktur]);
 
@@ -798,7 +796,7 @@ export default function InstrukturClassAttendance({
                                 />
                               </div>
                               <div className="team-member-list">
-                                {s.members.map((m) => (
+                                {sortPengajar(s.members).map((m) => (
                                   <div
                                     key={m.attendanceId}
                                     className="team-member-row"
@@ -883,7 +881,7 @@ export default function InstrukturClassAttendance({
                                   : "Materi belum diisi"}
                               </p>
                               <div className="class-session-members">
-                                {s.members.map((m) => (
+                                {sortPengajar(s.members).map((m) => (
                                   <span
                                     key={m.id}
                                     className={`class-member ${

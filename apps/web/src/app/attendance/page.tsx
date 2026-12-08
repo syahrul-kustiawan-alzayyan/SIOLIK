@@ -5,6 +5,7 @@ import { api, withPeriode } from "@/lib/api";
 import { Icon } from "@/components/Icon";
 import { Pagination } from "@/components/Pagination";
 import { RoleBadge } from "@/components/RoleBadge";
+import { urutanPeran } from "@/lib/sort-pengajar";
 import InstrukturSessionCreate from "@/components/InstrukturSessionCreate";
 import KaprodiAttendanceRecap from "@/components/KaprodiAttendanceRecap";
 import { useRouter } from "next/navigation";
@@ -117,7 +118,14 @@ export default function AttendancePage() {
       }
       map.get(key)!.records.push(a);
     }
-    return Array.from(map.values()).sort((a, b) => a.mataKuliah.localeCompare(b.mataKuliah));
+    return Array.from(map.values())
+      .map((group) => ({
+        ...group,
+        records: group.records.sort(
+          (a, b) => urutanPeran(a.user?.peran) - urutanPeran(b.user?.peran),
+        ),
+      }))
+      .sort((a, b) => a.mataKuliah.localeCompare(b.mataKuliah));
   }, [visibleHistory]);
 
   async function scan(e: React.FormEvent) {

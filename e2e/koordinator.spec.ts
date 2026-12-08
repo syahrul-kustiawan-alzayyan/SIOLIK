@@ -47,6 +47,29 @@ test.describe("Dasbor koordinator", () => {
     await logout(page);
   });
 
+  test("daftar lokasi inventaris membuka aset per ruangan dan dapat kembali", async ({ page }) => {
+    await login(page, "koordinator");
+    await page.goto("/inventory");
+
+    const cards = page.locator(".inv-loc-card");
+    await expect(cards.first()).toBeVisible();
+    await expect(page.getByRole("heading", { name: /Data lokasi/ })).toBeVisible();
+    await expect(cards.first()).toContainText(/aset/i);
+
+    const kode = (await cards.first().locator(".inv-loc-code").innerText()).trim();
+    await cards.first().click();
+    await expect(page.locator("#inv-asset-search")).toBeVisible();
+    await expect(page.locator(".rec-detail-title")).toBeVisible();
+    await expect(page.locator(".rec-detail-crumb")).toContainText(kode);
+    await expect(page.locator(".card table.table")).toBeVisible();
+
+    await page.getByRole("button", { name: "Kembali ke daftar lokasi" }).click();
+    await expect(page.locator(".inv-loc-card").first()).toBeVisible();
+    await expect(page.locator(".inv-loc-grid")).toBeVisible();
+
+    await logout(page);
+  });
+
   test("pengguna non-koordinator dialihkan dari dasbor koordinator", async ({ page }) => {
     await login(page, "mahasiswa");
     await page.goto("/koordinator");

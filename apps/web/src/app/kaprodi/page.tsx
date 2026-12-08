@@ -20,22 +20,6 @@ import {
 } from "@/lib/dashboard-charts";
 
 
-const STATUS_LABEL: Record<string, string> = {
-  BARU: "Baru",
-  DIVERIFIKASI: "Diverifikasi",
-  DALAM_PENANGANAN: "Ditangani",
-  SELESAI: "Selesai",
-  DITOLAK: "Ditolak",
-};
-
-const BADGE_ISSUE: Record<string, string> = {
-  BARU: "badge-warning",
-  DIVERIFIKASI: "badge-info",
-  DALAM_PENANGANAN: "badge-info",
-  SELESAI: "badge-success",
-  DITOLAK: "badge-danger",
-};
-
 function fmtDate(value?: string | null) {
   if (!value) return "-";
   return new Date(value).toLocaleDateString("id-ID", { day: "2-digit", month: "short", year: "numeric" });
@@ -45,7 +29,6 @@ export default function KaprodiPage() {
   const [me, setMe] = useState<any>(null);
   const [prodi, setProdi] = useState<any>(null);
   const [courses, setCourses] = useState<any[]>([]);
-  const [allIssues, setAllIssues] = useState<any[]>([]);
   const [recap, setRecap] = useState<RecapData | null>(null);
   const [labs, setLabs] = useState<any[]>([]);
   const [today, setToday] = useState<any>(null);
@@ -79,10 +62,9 @@ export default function KaprodiPage() {
 
       const per = withPeriode({});
       const coursesUrl = `/courses?prodiId=${prodiId}` + (Object.keys(per).length ? "&" + new URLSearchParams(per as Record<string, string>).toString() : "");
-      const [p, cs, iss, rec, lb, tod, ds] = await Promise.all([
+      const [p, cs, rec, lb, tod, ds] = await Promise.all([
         api<any>(`/prodi/${prodiId}`),
         api<any[]>(coursesUrl).catch(() => []),
-        api<any[]>("/issues").catch(() => []),
         loadKaprodiRecap().catch(() => null),
         api<any[]>("/labs").catch(() => []),
         api<any>("/reports/today").catch(() => null),
@@ -90,7 +72,6 @@ export default function KaprodiPage() {
       ]);
       setProdi(p);
       setCourses(cs);
-      setAllIssues(iss);
       setRecap(rec);
       setLabs(lb);
       setToday(tod);
@@ -138,10 +119,6 @@ export default function KaprodiPage() {
   }, [courses]);
 
   const courseLabs = useMemo(() => labs.filter((l: any) => courseLabIds.has(l.id)), [labs, courseLabIds]);
-
-  const issues = allIssues;
-  const openIssues = issues.filter((i: any) => !["SELESAI", "DITOLAK"].includes(i.status));
-  const overdueIssues = openIssues.filter((i: any) => i.dueAt && new Date(i.dueAt) < new Date(new Date().toDateString()));
 
   const totalSks = courses.reduce((sum, c: any) => sum + (c.sks || 0), 0);
   const totalKelas = courses.reduce((sum, c: any) => sum + (c.kelas?.length || 0), 0);
@@ -210,17 +187,6 @@ export default function KaprodiPage() {
   const labStacks = useMemo(() => labAttendanceStacks(attByLab), [attByLab]);
   const validationProgress = useMemo(() => recapValidationProgress(recap), [recap]);
 
-  const issueByLab = useMemo(() => {
-    const map: Record<string, { open: number; total: number }> = {};
-    for (const i of issues) {
-      const kode = i.lab?.kode || "-";
-      if (!map[kode]) map[kode] = { open: 0, total: 0 };
-      map[kode].total += 1;
-      if (!["SELESAI", "DITOLAK"].includes(i.status)) map[kode].open += 1;
-    }
-    return map;
-  }, [issues]);
-
   const unrecordedClasses = useMemo(
     () =>
       (recap?.courses || []).flatMap((c) =>
@@ -236,7 +202,7 @@ export default function KaprodiPage() {
   );
   const unrecordedThisWeek = Math.max(0, (weekly?.sessionsScheduled || 0) - (weekly?.sessionsWithAttendance || 0));
   const attentionCount =
-    unrecordedClasses.length + overdueIssues.length + (unrecordedThisWeek ? 1 : 0) + lowAttendanceCourses.length;
+    unrecordedClasses.length + (unrecordedThisWeek ? 1 : 0) + lowAttendanceCourses.length;
 
   return (
     <>
@@ -247,7 +213,7 @@ export default function KaprodiPage() {
           </p>
           <h1 className="page-title">Selamat datang, {me?.nama}</h1>
           <p className="page-subtitle">
-            Pantau mata kuliah, jadwal praktikum, rekap absensi, dan kendala untuk prodi {prodi?.nama}.
+            Pantau mata kuliah, jadwal praktikum, dan rekap absensi untuk prodi {prodi?.nama}.
           </p>
         </div>
         <div className="page-actions">
@@ -292,19 +258,21 @@ export default function KaprodiPage() {
               <span className="ops-stat-value">{instructors + asistens}</span>
               <span className="ops-stat-note">{instructors} instruktur · {asistens} asdos</span>
             </div>
-            <div className={`ops-stat ${openIssues.length ? "is-alert" : ""}`}>
-              <span className="ops-stat-label">
-                <Icon name="issue" size={14} /> Kendala Terbuka
-              </span>
-              <span className="ops-stat-value">{openIssues.length}</span>
-              <span className="ops-stat-note">{overdueIssues.length} melewati tenggat</span>
-            </div>
             <div className="ops-stat">
               <span className="ops-stat-label">
                 <Icon name="attendance" size={14} /> Tingkat Kehadiran
               </span>
               <span className="ops-stat-value">{attendanceRate}%</span>
               <span className="ops-stat-note">{attendanceHadir} dari {attendanceTotal} catatan instruktur</span>
+            </div>
+            <div className="ops-stat">
+              <span className="ops-stat-label">
+                <Icon name="check" size={14} /> Pertemuan Tervalidasi
+              </span>
+              <span className="ops-stat-value">{summary?.kaprodiValidated ?? 0}</span>
+              <span className="ops-stat-note">
+                {summary?.siapInsentif ?? 0} siap insentif dari {summary?.pertemuan ?? 0} pertemuan
+              </span>
             </div>
           </div>
 
@@ -359,7 +327,7 @@ export default function KaprodiPage() {
               <div>
                 <h2 className="card-title">Perlu perhatian hari ini</h2>
                 <p className="card-note">
-                  Prioritas dari rekap tim pengajar dan tiket prodi {prodi.nama}, bukan sekadar daftar data.
+                  Prioritas dari rekap tim pengajar pada prodi {prodi.nama}, bukan sekadar daftar data.
                 </p>
               </div>
               <span className={`badge ${attentionCount ? "badge-warning" : "badge-success"}`}>
@@ -371,7 +339,7 @@ export default function KaprodiPage() {
                 <div className="empty" style={{ padding: 20 }}>
                   <Icon name="check" size={22} />
                   <p className="empty-title">Tidak ada yang perlu ditindaklanjuti</p>
-                  <p className="empty-text">Seluruh kelas tercatat dan tiket dalam tenggat.</p>
+                  <p className="empty-text">Seluruh kelas tercatat.</p>
                 </div>
               ) : (
                 <>
@@ -383,15 +351,6 @@ export default function KaprodiPage() {
                           {unrecordedClasses[0].kode} · Kelas {unrecordedClasses[0].kelas}
                         </span>
                         <span>Buka rekap</span>
-                      </span>
-                    </Link>
-                  )}
-                  {overdueIssues.length > 0 && (
-                    <Link href="/issues" className="notif">
-                      <strong>{overdueIssues.length} tiket kendala melewati tenggat</strong>
-                      <span className="notif-meta">
-                        <span>{overdueIssues[0].nomorTiket} · {overdueIssues[0].lab?.kode}</span>
-                        <span>Kelola tiket</span>
                       </span>
                     </Link>
                   )}
@@ -499,58 +458,9 @@ export default function KaprodiPage() {
           <div className="card reveal" style={{ marginTop: 16 }}>
             <div className="card-head">
               <div>
-                <h2 className="card-title">Kendala Perlu Ditangani</h2>
-                <p className="card-note">Laporan kendala terkait praktikum di prodi Anda.</p>
-              </div>
-              <Link href="/issues" className="btn btn-secondary btn-sm">
-                Kelola <Icon name="chevron" size={13} />
-              </Link>
-            </div>
-            <div className="popover-list" style={{ maxHeight: 340 }}>
-              {openIssues.length === 0 ? (
-                <div className="empty" style={{ padding: 24 }}>
-                  <Icon name="check" size={22} />
-                  <p className="empty-title">Tidak ada kendala terbuka</p>
-                  <p className="empty-text">Seluruh tiket sudah selesai atau ditolak.</p>
-                </div>
-              ) : (
-                openIssues
-                  .slice()
-                  .sort((a: any, b: any) => new Date(a.dueAt || 0).getTime() - new Date(b.dueAt || 0).getTime())
-                  .slice(0, 6)
-                  .map((i: any) => {
-                    const overdue = i.dueAt && new Date(i.dueAt) < new Date(new Date().toDateString());
-                    return (
-                      <div key={i.id} className="notif" style={{ cursor: "default" }}>
-                        <div style={{ display: "flex", justifyContent: "space-between", gap: 8 }}>
-                          <strong style={{ fontFamily: "var(--font-mono)", fontSize: 14 }}>{i.nomorTiket}</strong>
-                          <span className={`badge ${i.urgensi === "TINGGI" ? "badge-danger" : i.urgensi === "SEDANG" ? "badge-warning" : "badge-muted"}`}>
-                            {i.urgensi.toLowerCase()}
-                          </span>
-                        </div>
-                        <div style={{ marginTop: 2 }}>{i.deskripsi}</div>
-                        <span className="notif-meta">
-                          <span>{i.lab?.kode} · {STATUS_LABEL[i.status] || i.status}</span>
-                          <span style={{ color: overdue ? "var(--danger)" : undefined }}>{overdue ? "lewat tenggat" : "dalam tenggat"}</span>
-                        </span>
-                      </div>
-                    );
-                  })
-              )}
-              <div className="popover-foot">
-                <span>{openIssues.length} tiket terbuka</span>
-                <Link href="/issues">Buka daftar kendala</Link>
-              </div>
-            </div>
-          </div>
-
-          <div className="card reveal" style={{ marginTop: 16 }}>
-            <div className="card-head">
-              <div>
                 <h2 className="card-title">Pemanfaatan lab</h2>
                 <p className="card-note">
-                  Kehadiran dan kendala per laboratorium · {today?.sessionsToday ?? 0} sesi hari ini ·{" "}
-                  {dash?.avgIssueHandlingHours ?? 0} jam rata-rata penanganan tiket.
+                  Kehadiran per laboratorium · {today?.sessionsToday ?? 0} sesi hari ini.
                 </p>
               </div>
               <span className="badge badge-plain">{labs.length} lab</span>
@@ -561,14 +471,12 @@ export default function KaprodiPage() {
                   <tr>
                     <th>Lab</th>
                     <th>Kehadiran</th>
-                    <th>Kendala terbuka</th>
-                    <th>Total tiket</th>
                   </tr>
                 </thead>
                 <tbody>
                   {labs.length === 0 ? (
                     <tr>
-                      <td colSpan={4}>
+                      <td colSpan={2}>
                         <div className="empty" style={{ padding: 24 }}>
                           <Icon name="lab" size={24} />
                           <p className="empty-title">Belum ada lab</p>
@@ -579,7 +487,6 @@ export default function KaprodiPage() {
                   ) : (
                     labs.map((lab: any) => {
                       const att = attByLab.get(lab.kode);
-                      const iss = issueByLab[lab.kode] || { open: 0, total: 0 };
                       const rate = att && att.total ? Math.round((att.hadir / att.total) * 100) : null;
                       return (
                         <tr key={lab.id}>
@@ -604,10 +511,6 @@ export default function KaprodiPage() {
                               </div>
                             )}
                           </td>
-                          <td>
-                            <span className={`badge ${iss.open ? "badge-warning" : "badge-success"}`}>{iss.open}</span>
-                          </td>
-                          <td className="num">{iss.total}</td>
                         </tr>
                       );
                     })
@@ -621,7 +524,7 @@ export default function KaprodiPage() {
             <div className="card-head">
               <div>
                 <h2 className="card-title">Ringkasan mingguan</h2>
-                <p className="card-note">Aktivitas praktikum dan kendala pada pekan terpilih.</p>
+                <p className="card-note">Aktivitas praktikum pada pekan terpilih.</p>
               </div>
               <div className="field" style={{ minWidth: 170 }}>
                 <label htmlFor="kaprodi-week">Awal minggu</label>
@@ -653,14 +556,10 @@ export default function KaprodiPage() {
                 <div className="stat-label">Peminjaman dibatalkan</div>
                 <div className="stat-value">{weekly?.cancelledBookings ?? 0}</div>
               </div>
-              <div className="stat-card">
-                <div className="stat-label">Kendala baru</div>
-                <div className="stat-value">{weekly?.issuesCreated ?? 0}</div>
-              </div>
             </div>
             {weekly && (
               <p className="field-hint" style={{ marginTop: 10 }}>
-                Periode {weekly.weekStart} sampai {weekly.weekEnd}. Data diambil langsung dari catatan absensi dan tiket kendala.
+                Periode {weekly.weekStart} sampai {weekly.weekEnd}. Data diambil langsung dari catatan absensi.
               </p>
             )}
           </div>

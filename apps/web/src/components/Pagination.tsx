@@ -75,6 +75,11 @@ export function Pagination({
     [onChange]
   );
 
+  const sizeOptions = useMemo(
+    () => Array.from(new Set([10, 25, 50, pageSize])).sort((a, b) => a - b),
+    [pageSize]
+  );
+
   return (
     <nav className={`pagination ${className || ""}`} aria-label="Pagination">
       <div className="pagination-info">
@@ -91,9 +96,11 @@ export function Pagination({
           onChange={changePageSize}
           aria-label="Data per halaman"
         >
-          <option value={10}>10</option>
-          <option value={25}>25</option>
-          <option value={50}>50</option>
+          {sizeOptions.map((size) => (
+            <option key={size} value={size}>
+              {size}
+            </option>
+          ))}
         </select>
       </div>
 

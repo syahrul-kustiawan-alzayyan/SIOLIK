@@ -6,6 +6,7 @@ import { api, fileUrl, uploadPublicFile } from "@/lib/api";
 import { Icon } from "@/components/Icon";
 import { Modal } from "@/components/Modal";
 import { PublicShell } from "@/components/PublicShell";
+import { usePageCopy } from "@/lib/use-page-copy";
 
 type OpenPeriod = {
   id: string;
@@ -81,6 +82,11 @@ export default function RekrutmenInfoPage() {
   const [submitting, setSubmitting] = useState(false);
   const [formMsg, setFormMsg] = useState<{ type: string; text: string } | null>(null);
   const [successMsg, setSuccessMsg] = useState<string | null>(null);
+  const copy = usePageCopy("rekrutmen", {
+    eyebrow: "Informasi laboratorium",
+    title: "Rekrutmen instruktur & asisten dosen",
+    note: "Lowongan yang sedang dibuka untuk mahasiswa maupun umum. Pilih salah satu lowongan untuk membuka formulir lamaran.",
+  });
 
   const [statusIdentitas, setStatusIdentitas] = useState("");
   const [statusResults, setStatusResults] = useState<any[]>([]);
@@ -232,15 +238,12 @@ export default function RekrutmenInfoPage() {
         <div className="section-head" style={{ marginTop: 12 }}>
           <div>
             <p className="hero-eyebrow" style={{ marginBottom: 8 }}>
-              Informasi laboratorium
+              {copy.eyebrow}
             </p>
             <h1 className="page-title" style={{ margin: 0 }}>
-              Rekrutmen instruktur &amp; asisten dosen
+              {copy.title}
             </h1>
-            <p className="section-note">
-              Lowongan yang sedang dibuka untuk mahasiswa maupun umum. Pilih salah satu lowongan
-              untuk membuka formulir lamaran.
-            </p>
+            <p className="section-note">{copy.note}</p>
           </div>
           <button
             type="button"
@@ -277,8 +280,8 @@ export default function RekrutmenInfoPage() {
           <>
             <div className="rec-grid">
               {periods.map((p) => (
-                <article className="card rec-card" key={p.id} style={{ display: "flex", flexDirection: "column", gap: 10 }}>
-                  <div className="card-head" style={{ marginBottom: 0 }}>
+                <article className="card rec-card" key={p.id}>
+                  <div className="card-head">
                     <div>
                       <h3 className="card-title">{p.posisi}</h3>
                       <p className="card-note">{p.mataKuliah}</p>

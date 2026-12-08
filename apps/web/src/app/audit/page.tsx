@@ -195,7 +195,7 @@ export default function AuditPage() {
                     </tr>
                     {open && hasDetail && (
                       <tr key={`${l.id}-detail`}>
-                        <td colSpan={6} style={{ background: "#fbfcfa" }}>
+                        <td colSpan={6} style={{ background: "var(--surface-2)" }}>
                           <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(240px, 1fr))", gap: 12 }}>
                             <div>
                               <div className="stat-label" style={{ marginBottom: 4 }}>

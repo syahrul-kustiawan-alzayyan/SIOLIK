@@ -6,7 +6,173 @@ import { Icon } from "@/components/Icon";
 import { Modal, useConfirm } from "@/components/Modal";
 import { labDisplayName, labRoom } from "@/lib/lab-label";
 
-const EMPTY = { kode: "", nama: "", kapasitas: 30, lokasi: "", foto: "" };
+const MAX_LAB_PHOTOS = 8;
+const MAX_LAB_PHOTO_BYTES = 10 * 1024 * 1024;
+
+type PhotoDraft = {
+  key: string;
+  /** URL tersimpan; kosong untuk foto yang baru dipilih. */
+  url?: string;
+  file?: File;
+  preview: string;
+};
+
+const EMPTY = {
+  kode: "",
+  nama: "",
+  kapasitas: 30,
+  lokasi: "",
+  photos: [] as PhotoDraft[],
+};
+
+function savedPhotos(lab: any): PhotoDraft[] {
+  const paths: string[] =
+    Array.isArray(lab?.fotoUrls) && lab.fotoUrls.length
+      ? lab.fotoUrls.filter((url: unknown): url is string => typeof url === "string" && !!url)
+      : lab?.foto
+        ? [lab.foto]
+        : [];
+  return paths.slice(0, MAX_LAB_PHOTOS).map((url, index) => ({
+    key: `saved-${lab.id}-${index}-${url}`,
+    url,
+    preview: fileUrl(url),
+  }));
+}
+
+function draftFromFile(file: File, index: number): PhotoDraft {
+  return {
+    key: `draft-${Date.now()}-${index}-${file.name}-${file.size}`,
+    file,
+    preview: URL.createObjectURL(file),
+  };
+}
+
+function revokePhoto(photo: PhotoDraft) {
+  if (photo.file && photo.preview.startsWith("blob:")) {
+    URL.revokeObjectURL(photo.preview);
+  }
+}
+
+function revokePhotos(photos: PhotoDraft[] | undefined) {
+  for (const photo of photos || []) revokePhoto(photo);
+}
+
+function LabPhotoManager({
+  id,
+  photos,
+  onChange,
+  onError,
+  disabled,
+}: {
+  id: string;
+  photos: PhotoDraft[];
+  onChange: (photos: PhotoDraft[]) => void;
+  onError: (message: string) => void;
+  disabled?: boolean;
+}) {
+  const atLimit = photos.length >= MAX_LAB_PHOTOS;
+
+  function addFiles(files: FileList | null) {
+    const selected = Array.from(files || []);
+    if (!selected.length) return;
+    const remaining = MAX_LAB_PHOTOS - photos.length;
+    if (remaining <= 0) {
+      onError(`Maksimal ${MAX_LAB_PHOTOS} foto per lab.`);
+      return;
+    }
+    if (selected.length > remaining) {
+      onError(`Maksimal ${MAX_LAB_PHOTOS} foto per lab. ${remaining} slot tersisa.`);
+    }
+    const accepted = selected.slice(0, remaining);
+    const tooLarge = accepted.find((file) => file.size > MAX_LAB_PHOTO_BYTES);
+    if (tooLarge) {
+      onError(`${tooLarge.name} melebihi 10 MB.`);
+      return;
+    }
+    const invalid = accepted.find((file) => !/^image\/(png|jpeg|webp)$/.test(file.type));
+    if (invalid) {
+      onError(`${invalid.name} bukan gambar PNG, JPG, atau WEBP.`);
+      return;
+    }
+    onChange([...photos, ...accepted.map((file, index) => draftFromFile(file, index))]);
+  }
+
+  function remove(photo: PhotoDraft) {
+    revokePhoto(photo);
+    onChange(photos.filter((item) => item.key !== photo.key));
+  }
+
+  function makeCover(photo: PhotoDraft) {
+    onChange([photo, ...photos.filter((item) => item.key !== photo.key)]);
+  }
+
+  return (
+    <div className="field lab-photo-field">
+      <div className="lab-photo-head">
+        <label htmlFor={id}>Foto lab</label>
+        <span className={`lab-photo-count ${atLimit ? "is-limit" : ""}`}>
+          {photos.length}/{MAX_LAB_PHOTOS}
+        </span>
+      </div>
+      <p className="field-hint">
+        Foto pertama menjadi sampul kartu dan halaman informasi. Maksimal {MAX_LAB_PHOTOS} foto, 10
+        MB per berkas.
+      </p>
+      {photos.length > 0 && (
+        <div className="lab-photo-grid">
+          {photos.map((photo, index) => (
+            <figure className={`lab-photo-item ${index === 0 ? "is-cover" : ""}`} key={photo.key}>
+              <img src={photo.preview} alt={`Foto lab ${index + 1}`} loading="lazy" />
+              <figcaption>
+                <span>{photo.file ? "Baru" : "Tersimpan"}</span>
+                {index === 0 && <strong>Sampul</strong>}
+              </figcaption>
+              <div className="lab-photo-actions">
+                {index > 0 && (
+                  <button
+                    type="button"
+                    className="btn btn-ghost btn-sm"
+                    onClick={() => makeCover(photo)}
+                    disabled={disabled}
+                  >
+                    Jadikan sampul
+                  </button>
+                )}
+                <button
+                  type="button"
+                  className="btn btn-danger btn-sm"
+                  onClick={() => remove(photo)}
+                  disabled={disabled}
+                >
+                  Hapus
+                </button>
+              </div>
+            </figure>
+          ))}
+        </div>
+      )}
+      <label
+        className={`lab-photo-add ${atLimit || disabled ? "is-disabled" : ""}`}
+        htmlFor={id}
+      >
+        <Icon name={atLimit ? "check" : "plus"} size={16} />
+        <span>{atLimit ? "Batas foto tercapai" : "Tambah foto"}</span>
+      </label>
+      <input
+        id={id}
+        className="lab-photo-input"
+        type="file"
+        accept="image/png,image/jpeg,image/webp"
+        multiple
+        disabled={disabled || atLimit}
+        onChange={(event) => {
+          addFiles(event.target.files);
+          event.target.value = "";
+        }}
+      />
+    </div>
+  );
+}
 
 export default function LabsPage() {
   const [labs, setLabs] = useState<any[]>([]);
@@ -20,9 +186,9 @@ export default function LabsPage() {
   const [editForm, setEditForm] = useState<any>({});
   const [editMsg, setEditMsg] = useState<{ type: string; text: string } | null>(null);
   const [loading, setLoading] = useState(true);
+  const [saving, setSaving] = useState(false);
   const { confirm, dialog: confirmDialog } = useConfirm();
 
-  const isAdmin = me?.role === "ADMIN_SYSTEM";
   const canManageLab = ["ADMIN_SYSTEM", "COORDINATOR"].includes(me?.role);
 
   const load = useCallback(async () => {
@@ -71,25 +237,61 @@ export default function LabsPage() {
     return map;
   }, [labs, schedules, inventory]);
 
-  async function uploadPhoto(file: File) {
-    const data = await uploadFile(file);
-    return data.url;
+  async function uploadDrafts(photos: PhotoDraft[]): Promise<string[]> {
+    const urls: string[] = [];
+    for (const photo of photos) {
+      if (photo.url) urls.push(photo.url);
+      else if (photo.file) urls.push((await uploadFile(photo.file)).url);
+    }
+    return urls;
+  }
+
+  function openEdit(lab: any) {
+    setEditMsg(null);
+    setEditLab(lab);
+    setEditForm({
+      kode: lab.kode,
+      nama: lab.nama,
+      kapasitas: lab.kapasitas,
+      lokasi: lab.lokasi,
+      status: lab.status,
+      photos: savedPhotos(lab),
+    });
+  }
+
+  function closeEdit() {
+    revokePhotos(editForm.photos);
+    setEditLab(null);
+    setEditForm({});
+    setEditMsg(null);
   }
 
   async function create(e: React.FormEvent) {
     e.preventDefault();
     setMsg(null);
+    setSaving(true);
+    const kode = form.kode;
     try {
-      let fotoUrl = form.foto;
-      if (form._fotoFile) {
-        fotoUrl = await uploadPhoto(form._fotoFile);
-      }
-      await api("/labs", { method: "POST", body: { ...form, foto: fotoUrl || undefined, kapasitas: Number(form.kapasitas) } });
+      const fotoUrls = await uploadDrafts(form.photos);
+      await api("/labs", {
+        method: "POST",
+        body: {
+          kode: form.kode,
+          nama: form.nama,
+          kapasitas: Number(form.kapasitas),
+          lokasi: form.lokasi,
+          fotoUrls,
+        },
+      });
+      revokePhotos(form.photos);
       setForm(EMPTY);
       setShowForm(false);
-      load();
+      await load();
+      setMsg({ type: "success", text: `Lab ${kode} ditambahkan.` });
     } catch (err: any) {
       setMsg({ type: "danger", text: err.message });
+    } finally {
+      setSaving(false);
     }
   }
 
@@ -97,28 +299,30 @@ export default function LabsPage() {
     e.preventDefault();
     if (!editLab) return;
     setEditMsg(null);
+    setSaving(true);
+    const kode = editForm.kode;
     try {
-      let fotoUrl = editForm.foto;
-      if (editForm._fotoFile) {
-        fotoUrl = await uploadPhoto(editForm._fotoFile);
-      }
-      const body: any = {
-        kode: editForm.kode,
-        nama: editForm.nama,
-        kapasitas: Number(editForm.kapasitas),
-        lokasi: editForm.lokasi,
-        status: editForm.status,
-      };
-      if (fotoUrl) body.foto = fotoUrl;
-      await api(`/labs/${editLab.id}`, { method: "PUT", body });
-      setEditMsg({ type: "success", text: `Data ${editLab.kode} diperbarui.` });
-      // Tunggu sebentar agar pesan sukses terbaca sebelum tutup modal
-      setTimeout(() => {
-        setEditLab(null);
-        load();
-      }, 800);
+      const fotoUrls = await uploadDrafts(editForm.photos);
+      await api(`/labs/${editLab.id}`, {
+        method: "PUT",
+        body: {
+          kode: editForm.kode,
+          nama: editForm.nama,
+          kapasitas: Number(editForm.kapasitas),
+          lokasi: editForm.lokasi,
+          status: editForm.status,
+          fotoUrls,
+        },
+      });
+      revokePhotos(editForm.photos);
+      setEditLab(null);
+      setEditForm({});
+      await load();
+      setMsg({ type: "success", text: `Data ${kode} diperbarui.` });
     } catch (err: any) {
       setEditMsg({ type: "danger", text: err?.message || "Gagal menyimpan perubahan." });
+    } finally {
+      setSaving(false);
     }
   }
 
@@ -220,19 +424,16 @@ export default function LabsPage() {
               <label htmlFor="lab-lokasi">Lokasi</label>
               <input id="lab-lokasi" className="input" placeholder="Gedung C, lantai 3" value={form.lokasi} onChange={(e) => setForm({ ...form, lokasi: e.target.value })} required />
             </div>
-            <div className="field">
-              <label htmlFor="lab-foto">Foto lab</label>
-              <input id="lab-foto" type="file" accept="image/*" onChange={(e) => {
-                const file = e.target.files?.[0];
-                if (file) setForm({ ...form, _fotoFile: file });
-              }} />
-              {form._fotoFile && (
-                <p className="field-hint" style={{ marginTop: 4 }}>{form._fotoFile.name} · {(form._fotoFile.size / 1024).toFixed(1)} KB</p>
-              )}
-            </div>
+            <LabPhotoManager
+              id="lab-foto"
+              photos={form.photos}
+              onChange={(photos) => setForm({ ...form, photos })}
+              onError={(text) => setMsg({ type: "danger", text })}
+              disabled={saving}
+            />
             <div className="field" style={{ justifyContent: "flex-end" }}>
-              <button className="btn" type="submit">
-                Simpan lab
+              <button className="btn" type="submit" disabled={saving}>
+                {saving ? "Menyimpan…" : "Simpan lab"}
               </button>
             </div>
           </form>
@@ -265,6 +466,13 @@ export default function LabsPage() {
               const st = stats[lab.id] || { sessions: 0, assets: 0, broken: 0 };
               const namaLab = labDisplayName(lab.nama, lab.kode);
               const ruangLab = labRoom(lab.nama, lab.lokasi);
+              const photoPaths: string[] =
+                Array.isArray(lab.fotoUrls) && lab.fotoUrls.length
+                  ? lab.fotoUrls
+                  : lab.foto
+                    ? [lab.foto]
+                    : [];
+              const coverFoto = photoPaths[0];
               return (
                 <article className={`lab-card-enhanced ${lab.status === "NONAKTIF" ? "status-nonaktif" : ""}`} key={lab.id}>
                   <div className="lab-card-header">
@@ -278,18 +486,23 @@ export default function LabsPage() {
                     </span>
                   </div>
 
-                  {lab.foto ? (
-                    <img
-                      src={fileUrl(lab.foto)}
-                      alt={`Foto ${namaLab} - ${ruangLab}`}
-                      className="lab-card-image"
-                    />
-                  ) : (
-                    <div className="lab-card-image lab-card-image-fallback" role="img" aria-label={`Placeholder ${lab.kode}`}>
-                      <Icon name="lab" size={28} />
-                      <span>{lab.kode}</span>
-                    </div>
-                  )}
+                  <div className="lab-card-media">
+                    {coverFoto ? (
+                      <img
+                        src={fileUrl(coverFoto)}
+                        alt={`Foto ${namaLab} - ${ruangLab}`}
+                        className="lab-card-image"
+                      />
+                    ) : (
+                      <div className="lab-card-image lab-card-image-fallback" role="img" aria-label={`Placeholder ${lab.kode}`}>
+                        <Icon name="lab" size={28} />
+                        <span>{lab.kode}</span>
+                      </div>
+                    )}
+                    {photoPaths.length > 1 && (
+                      <span className="lab-card-photo-count">{photoPaths.length} foto</span>
+                    )}
+                  </div>
 
                   <div className="lab-card-body">
                     <div className="lab-card-meta">
@@ -318,11 +531,7 @@ export default function LabsPage() {
                       <div className="lab-card-actions">
                         <button
                           className="btn btn-secondary btn-sm"
-                          onClick={() => {
-                            setEditMsg(null);
-                            setEditLab(lab);
-                            setEditForm({ kode: lab.kode, nama: lab.nama, kapasitas: lab.kapasitas, lokasi: lab.lokasi, status: lab.status, foto: lab.foto || "" });
-                          }}
+                          onClick={() => openEdit(lab)}
                         >
                           Ubah
                         </button>
@@ -342,13 +551,13 @@ export default function LabsPage() {
       {editLab && (
         <Modal
           open
-          onClose={() => setEditLab(null)}
+          onClose={closeEdit}
           title={`Ubah ${editLab.kode}`}
           eyebrow="Data lab"
-          subtitle="Kode lab dapat diubah, namun pastikan kode baru belum digunakan oleh lab lain."
+          subtitle="Kelola data ruang dan galeri fotonya. Foto pertama menjadi sampul di halaman informasi."
           footer={
-            <button type="submit" form="lab-edit-form" className="btn">
-              Simpan perubahan
+            <button type="submit" form="lab-edit-form" className="btn" disabled={saving}>
+              {saving ? "Menyimpan…" : "Simpan perubahan"}
             </button>
           }
         >
@@ -374,16 +583,13 @@ export default function LabsPage() {
               <label htmlFor="edit-lokasi">Lokasi</label>
               <input id="edit-lokasi" className="input" value={editForm.lokasi} onChange={(e) => setEditForm({ ...editForm, lokasi: e.target.value })} required />
             </div>
-            <div className="field">
-              <label htmlFor="edit-foto">Foto lab</label>
-              <input id="edit-foto" type="file" accept="image/*" onChange={(e) => {
-                const file = e.target.files?.[0];
-                if (file) setEditForm({ ...editForm, _fotoFile: file });
-              }} />
-              {editForm._fotoFile && (
-                <p className="field-hint" style={{ marginTop: 4 }}>{editForm._fotoFile.name} · {(editForm._fotoFile.size / 1024).toFixed(1)} KB</p>
-              )}
-            </div>
+            <LabPhotoManager
+              id="edit-foto"
+              photos={editForm.photos || []}
+              onChange={(photos) => setEditForm({ ...editForm, photos })}
+              onError={(text) => setEditMsg({ type: "danger", text })}
+              disabled={saving}
+            />
             <div className="field">
               <label htmlFor="edit-status">Status</label>
               <select id="edit-status" value={editForm.status} onChange={(e) => setEditForm({ ...editForm, status: e.target.value })}>

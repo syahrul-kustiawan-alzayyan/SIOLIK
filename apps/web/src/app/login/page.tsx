@@ -104,7 +104,7 @@ export default function LoginPage() {
             </li>
           </ul>
         </div>
-        <p style={{ fontSize: 13.5, color: "#A9BDD9", position: "relative", zIndex: 1, margin: 0 }}>
+        <p className="auth-aside-note">
           Institut Teknologi Garut · Jurusan Ilmu Komputer
         </p>
       </aside>

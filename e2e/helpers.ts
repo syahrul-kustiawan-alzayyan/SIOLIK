@@ -46,6 +46,17 @@ export function futureDate(daysAhead = 240) {
   return d.toISOString().slice(0, 10);
 }
 
+/** PNG 1x1 transparan untuk menguji unggahan berkas tanpa aset biner di repo. */
+export const PNG_PIXEL = Buffer.from(
+  "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNkYAAAAAYAAjCB0C8AAAAASUVORK5CYII=",
+  "base64",
+);
+
+/** Berkas gambar tiruan untuk `setInputFiles`. */
+export function pngFile(name: string) {
+  return { name, mimeType: "image/png", buffer: PNG_PIXEL };
+}
+
 export async function assertNoHorizontalOverflow(page: Page) {
   const overflow = await page.evaluate(() => {
     const doc = document.documentElement;

@@ -4,6 +4,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { api } from "@/lib/api";
 import { Icon } from "@/components/Icon";
 import { RoleBadge } from "@/components/RoleBadge";
+import { sortPengajar } from "@/lib/sort-pengajar";
 
 const STATUS_BADGE: Record<string, string> = {
   HADIR: "badge-success",
@@ -257,7 +258,7 @@ export default function ValidateAttendancePage() {
                       </td>
                     </tr>
                   ) : (
-                    members.map((m: any) => (
+                    sortPengajar(members).map((m: any) => (
                       <tr key={m.id}>
                         <td>
                           <div style={{ display: "flex", alignItems: "center", gap: 8 }}>

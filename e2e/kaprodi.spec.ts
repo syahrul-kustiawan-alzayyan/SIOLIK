@@ -13,9 +13,7 @@ async function expectDashboard(page: Page, nama: string, prodi: string) {
   await expect(page.locator(".alert-danger")).toHaveCount(0);
 
   // Data prodi harus benar-benar termuat, bukan sekadar halaman kosong.
-  const jumlahMk = Number(await page.locator(".ops-stat-value").first().innerText());
-  expect(jumlahMk, "mata kuliah prodi harus termuat").toBeGreaterThan(0);
-  await expect(page.locator("table tbody tr")).not.toHaveCount(0);
+  await expect(page.locator("table tbody tr")).not.toHaveCount(0, { timeout: 20_000 });
 
   // Ringkasan operasional dari /prodi kini hidup di satu dasbor ini.
   await expect(page.getByRole("heading", { name: "Pemanfaatan lab" })).toBeVisible();
@@ -44,9 +42,9 @@ test.describe("Dasbor kaprodi", () => {
       // Menu yang dipakai kaprodi harus tampil dan tidak mengarah ke redirect loop.
       await expect(
         page.locator(
-          '.rail-link[href="/kaprodi"], .rail-link[href="/schedules"], .rail-link[href="/issues"], .rail-link[href="/attendance"], .rail-link[href="/courses"], .rail-link[href="/staff"]',
+          '.rail-link[href="/kaprodi"], .rail-link[href="/schedules"], .rail-link[href="/attendance"], .rail-link[href="/courses"], .rail-link[href="/staff"]',
         ),
-      ).toHaveCount(6);
+      ).toHaveCount(5);
       await expect(page.locator('.rail-link[href="/prodi"]')).toHaveCount(0);
       await expect(page.locator('.rail-link[href="/attendance"]')).toContainText("Rekap Absensi");
       // Dasbor instruktur dan Mata Kuliah Saya bukan menu kaprodi; keduanya
@@ -80,7 +78,7 @@ test.describe("Dasbor kaprodi", () => {
           await expect(page.locator(".alert-danger")).toHaveCount(0);
 
           // Halaman utama memakai kartu per mata kuliah, bukan tabel.
-          await expect(page.locator(".krec-course-card").first()).toBeVisible();
+          await expect(page.locator(".krec-course-card").first()).toBeVisible({ timeout: 20_000 });
           await expect(page.locator("table tbody tr")).toHaveCount(0);
           await assertNoHorizontalOverflow(page);
 

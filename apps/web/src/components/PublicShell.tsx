@@ -5,6 +5,7 @@ import type { ReactNode } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { api } from "@/lib/api";
+import { getSiteContent, getSiteSettings } from "@/lib/site";
 import { BrandIcon } from "./Brand";
 import { Icon } from "./Icon";
 
@@ -23,11 +24,23 @@ export function PublicShell({ children }: { children: ReactNode }) {
   const pathname = usePathname();
   const [me, setMe] = useState<any>(null);
   const [menuOpen, setMenuOpen] = useState(false);
+  const [links, setLinks] = useState(LINKS);
+  const [settings, setSettings] = useState<any>(null);
 
   useEffect(() => {
     api<{ user: any }>("/auth/me", {}, false)
       .then((d) => setMe(d.user))
       .catch(() => setMe(null));
+  }, []);
+
+  useEffect(() => {
+    getSiteContent().then((content) => {
+      const items = content?.menu?.items?.filter((item) => item?.enabled !== false) ?? [];
+      if (items.length > 0) {
+        setLinks(items.map((item) => ({ href: item.href, label: item.label })));
+      }
+    });
+    getSiteSettings().then(setSettings);
   }, []);
 
   useEffect(() => {
@@ -62,7 +75,7 @@ export function PublicShell({ children }: { children: ReactNode }) {
           id="landing-nav-links"
           className={`landing-nav-links ${menuOpen ? "is-open" : ""}`}
         >
-          {LINKS.map((link) => {
+          {links.map((link) => {
             const active = pathname === link.href;
             return (
               <Link
@@ -91,7 +104,7 @@ export function PublicShell({ children }: { children: ReactNode }) {
 
       <footer className="landing-foot">
         <div className="landing-foot-inner">
-          <span>© 2026 Laboratorium Ilmu Komputer · Institut Teknologi Garut</span>
+          <span>© 2026 {settings?.pengelola || "Laboratorium Ilmu Komputer"} · {settings?.institusi || "Institut Teknologi Garut"}</span>
           <span>SIOLIK · sistem operasional laboratorium</span>
         </div>
       </footer>

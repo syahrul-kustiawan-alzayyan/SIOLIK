@@ -1,5 +1,7 @@
-import { expect, test } from "@playwright/test";
+import { expect, test, type Page } from "@playwright/test";
 import { PrismaClient } from "@prisma/client";
+import * as ExcelJS from "exceljs";
+import { readFile } from "node:fs/promises";
 import { ACCOUNTS, assertNoHorizontalOverflow, login } from "./helpers";
 
 const API_URL = process.env.E2E_API_URL || "http://localhost:4000";
@@ -11,6 +13,21 @@ const ASISTEN_ID = "cmwsxb3vd000rys3xzndz86z9";
 const GILANG_ID = "cmwsxb2qy0001ys3xz93fnomy";
 
 const prisma = new PrismaClient();
+
+/**
+ * Uji memakai periode milik jadwal yang tersedia. Database demo dapat memiliki
+ * periode berjalan tanpa mata kuliah, sehingga pilihan periode dikunci ke
+ * periode jadwal agar data uji benar-benar tampil di UI maupun API.
+ */
+async function pilihPeriode(page: Page, periodeId: string) {
+  await page.addInitScript((id) => {
+    try {
+      localStorage.setItem("labops.selectedPeriodeId", id);
+    } catch {
+      /* localStorage tidak tersedia */
+    }
+  }, periodeId);
+}
 
 async function hapusDataUji() {
   await prisma.attendance.deleteMany({ where: { materi: { contains: MARKER } } });
@@ -27,6 +44,14 @@ async function sesiTif() {
   return schedule!;
 }
 
+/** ExcelJS menyimpan formula bersama hasil cache-nya sebagai objek. */
+function nilaiSel(value: ExcelJS.CellValue): any {
+  if (value && typeof value === "object" && "result" in (value as any)) {
+    return (value as any).result;
+  }
+  return value;
+}
+
 async function catatPertemuan(args: {
   sesiId: string;
   labId: string;
@@ -38,6 +63,8 @@ async function catatPertemuan(args: {
   status?: "HADIR" | "TIDAK_HADIR";
   divalidasi?: boolean;
   divalidasiKaprodi?: boolean;
+  /** Bila diisi, semua pertemuan memakai tanggal yang sama (uji transport harian). */
+  tanggalDasar?: Date;
 }) {
   const { sesiId, labId, userId, prodiId, periodeId, jumlah, offset } = args;
   const status = args.status ?? "HADIR";
@@ -56,7 +83,7 @@ async function catatPertemuan(args: {
         userId,
         prodiId,
         periodeId,
-        tanggal: new Date(Date.UTC(2026, 10, 2 + offset + i)),
+        tanggal: args.tanggalDasar ?? new Date(Date.UTC(2026, 10, 2 + offset + i)),
         pertemuanKe: 60 + offset + i,
         materi: `${MARKER} ${offset + i}`,
         status,
@@ -93,6 +120,8 @@ test.describe("Insentif instruktur dan asisten", () => {
       periodeId: sesi.periodeId!,
       jumlah: 3,
       offset: 0,
+      // Tiga sesi pada hari yang sama: transport tetap dihitung satu hari.
+      tanggalDasar: new Date(Date.UTC(2026, 10, 2)),
     });
     await catatPertemuan({
       sesiId: sesi.id,
@@ -137,6 +166,7 @@ test.describe("Insentif instruktur dan asisten", () => {
       divalidasiKaprodi: false,
     });
 
+    await pilihPeriode(page, sesi.periodeId!);
     await login(page, "kaprodiTif");
     await page.goto("/insentif");
     await expect(page.locator("h1.page-title")).toContainText("Insentif Instruktur");
@@ -148,6 +178,12 @@ test.describe("Insentif instruktur dan asisten", () => {
     await page.locator("#rate-default-ASISTEN_DOSEN").fill("35000");
     await page.locator("#rate-save-ASISTEN_DOSEN").click();
     await expect(page.locator("#rate-save-ASISTEN_DOSEN")).toBeEnabled({ timeout: 20_000 });
+
+    // Transport hanya untuk instruktur dan dihitung sekali per hari.
+    await page.locator("#rate-transport-INSTRUKTUR").fill("25000");
+    await page.locator("#rate-transport-save-INSTRUKTUR").click();
+    await expect(page.locator("#rate-transport-save-INSTRUKTUR")).toBeEnabled({ timeout: 20_000 });
+    await expect(page.locator(".alert-success")).toContainText(/disimpan/i);
 
     // Override per mata kuliah mengalahkan tarif default.
     await page.getByRole("button", { name: /atur tarif/i }).click();
@@ -172,14 +208,27 @@ test.describe("Insentif instruktur dan asisten", () => {
     const statValidasi = page.locator(".ops-stat", { hasText: "Pertemuan tervalidasi" });
     await expect(statValidasi).toContainText("Hadir · KM & kaprodi");
     const rekapUji = await (
-      await page.request.get(`${API_URL}/insentif/rekap?mataKuliahId=${encodeURIComponent(sesi.mataKuliahId!)}`)
+      await page.request.get(
+        `${API_URL}/insentif/rekap?mataKuliahId=${encodeURIComponent(sesi.mataKuliahId!)}&periodeId=${encodeURIComponent(sesi.periodeId!)}`,
+      )
     ).json();
-    expect(rekapUji.rows.find((r: any) => r.user.id === INSTRUKTUR_ID)?.pertemuanCount).toBe(3);
-    expect(rekapUji.rows.find((r: any) => r.user.id === ASISTEN_ID)?.pertemuanCount).toBe(2);
+    const barisInstruktur = rekapUji.rows.find((r: any) => r.user.id === INSTRUKTUR_ID);
+    const barisAsisten = rekapUji.rows.find((r: any) => r.user.id === ASISTEN_ID);
+    expect(barisInstruktur?.pertemuanCount).toBe(3);
+    expect(barisAsisten?.pertemuanCount).toBe(2);
+    // Tiga sesi pada hari yang sama tetap satu hari transport.
+    expect(barisInstruktur?.tarifTransportasi).toBe(25000);
+    expect(new Set((barisInstruktur?.pertemuan ?? []).map((p: any) => p.tanggal)).size).toBe(1);
+    // Asisten dosen tidak menerima transport.
+    expect(barisAsisten?.tarifTransportasi).toBe(0);
     const tabel = page.locator("table").first();
     await expect(tabel).toContainText("Siti Saadah");
     await expect(tabel).toContainText("180.000");
     await expect(tabel).not.toContainText("210.000");
+    await expect(tabel).toContainText("Transportasi (sekali per hari)");
+    await expect(tabel).toContainText("transport 1 hari");
+    await expect(tabel).toContainText("25.000");
+    await expect(tabel).toContainText("205.000");
 
     // Bulan hanya tersedia sebagai filter, bukan sebagai baris/grup di tabel.
     await expect(page.locator("#insentif-bulan")).toBeVisible();
@@ -196,17 +245,26 @@ test.describe("Insentif instruktur dan asisten", () => {
       await expect(tabelAsdos.locator("tbody.insentif-role-asisten_dosen .insentif-role-row")).toHaveCount(1);
       await expect(tabelAsdos).toContainText("Asisten Dosen");
       await expect(tabelAsdos).not.toContainText("Siti Saadah");
+      await expect(tabelAsdos).not.toContainText("Transportasi");
     }
     await expect(tabel.locator("tbody.insentif-role-instruktur .insentif-role-row")).toHaveCount(1);
     await expect(tabel).toContainText("Instruktur");
     await expect(tabel).toContainText("Siti Saadah");
     const grupInstruktur = tabel.locator("tbody.insentif-role-instruktur");
     await expect(grupInstruktur).toContainText("Siti Saadah");
+    await expect(
+      grupInstruktur.locator(".insentif-person-row", { hasText: "Siti Saadah" }),
+    ).toContainText("transport 1 hari");
 
     // Rincian pertemuan hanya berisi catatan hadir yang sudah divalidasi.
     const baris = grupInstruktur
       .locator(".insentif-person-row", { hasText: "Siti Saadah" })
       .locator('xpath=following-sibling::tr[contains(@class,"insentif-course-row")][1]');
+    const barisTransport = baris.locator(
+      'xpath=following-sibling::tr[contains(@class,"insentif-transport-row")][1]',
+    );
+    await expect(barisTransport).toContainText("Transportasi (sekali per hari)");
+    await expect(barisTransport).toContainText("25.000");
     await baris.getByRole("button", { name: "Detail" }).click();
     const detail = page.getByRole("dialog");
     await expect(detail).toContainText("Rincian pertemuan");
@@ -215,7 +273,95 @@ test.describe("Insentif instruktur dan asisten", () => {
 
     const unduhan = page.waitForEvent("download");
     await page.getByRole("button", { name: /ekspor csv/i }).click();
-    expect((await unduhan).suggestedFilename()).toMatch(/^insentif-.+\.csv$/);
+    const csvDownload = await unduhan;
+    expect(csvDownload.suggestedFilename()).toMatch(/^insentif-.+\.csv$/);
+    const csvPath = await csvDownload.path();
+    expect(csvPath, "berkas CSV harus tersedia").toBeTruthy();
+    const csv = await readFile(csvPath!, "utf8");
+    expect(csv).toContain("Pengajar,Email,Peran");
+    expect(csv).toContain("Siti Saadah");
+    expect(csv).toContain("Transportasi (sekali per hari)");
+    // CSV memisahkan baris transport, sehingga insentif dan transport diuji terpisah.
+    expect(csv).toContain("180000");
+    expect(csv).toContain("25000");
+
+    // Ekspor Excel mengikuti filter aktif dan memuat formula + nilai cache.
+    const excelDownload = page.waitForEvent("download");
+    await page.getByRole("button", { name: /ekspor excel/i }).click();
+    const excel = await excelDownload;
+    expect(excel.suggestedFilename()).toMatch(/^Rekap-Insentif-.+\.xlsx$/);
+    const excelPath = await excel.path();
+    expect(excelPath, "berkas Excel harus tersedia").toBeTruthy();
+    const wb = new ExcelJS.Workbook();
+    await wb.xlsx.load(await readFile(excelPath!));
+    expect(wb.worksheets.map((sheet) => sheet.name)).toEqual([
+      "Rekap Insentif",
+      "Detail Kehadiran",
+      "Tarif",
+    ]);
+
+    const rekapSheet = wb.getWorksheet("Rekap Insentif")!;
+    expect(rekapSheet.getCell("A1").value).toBe("REKAPITULASI INSENTIF PRAKTIKUM");
+    expect(String(rekapSheet.getCell("A2").value)).toContain("SEMESTER");
+    expect(String(rekapSheet.getCell("A3").value)).toContain("Filter");
+    let barisSiti = 0;
+    for (let r = 7; r <= rekapSheet.rowCount; r += 1) {
+      if (String(rekapSheet.getCell(r, 4).value || "").includes("Siti Saadah")) {
+        barisSiti = r;
+        break;
+      }
+    }
+    expect(barisSiti, "baris Siti Saadah harus ada pada rekap").toBeGreaterThan(0);
+    expect(nilaiSel(rekapSheet.getCell(barisSiti, 5).value)).toBe("Instruktur");
+    expect(nilaiSel(rekapSheet.getCell(barisSiti, 6).value)).toBe(3);
+    expect(nilaiSel(rekapSheet.getCell(barisSiti, 7).value)).toBe(60000);
+    expect(nilaiSel(rekapSheet.getCell(barisSiti, 8).value)).toBe(180000);
+    expect(nilaiSel(rekapSheet.getCell(barisSiti, 9).value)).toBe(1);
+    expect(nilaiSel(rekapSheet.getCell(barisSiti, 10).value)).toBe(25000);
+    expect(nilaiSel(rekapSheet.getCell(barisSiti, 11).value)).toBe(25000);
+    expect(nilaiSel(rekapSheet.getCell(barisSiti, 12).value)).toBe(205000);
+    expect((rekapSheet.getCell(barisSiti, 8).value as any).formula).toBe(
+      `F${barisSiti}*G${barisSiti}`,
+    );
+    expect((rekapSheet.getCell(barisSiti, 12).value as any).formula).toBe(
+      `H${barisSiti}+K${barisSiti}`,
+    );
+
+    let barisTotal = 0;
+    for (let r = 7; r <= rekapSheet.rowCount; r += 1) {
+      if (String(rekapSheet.getCell(r, 1).value || "").includes("TOTAL KESELURUHAN")) {
+        barisTotal = r;
+        break;
+      }
+    }
+    expect(barisTotal, "baris total keseluruhan harus ada").toBeGreaterThan(0);
+    expect(nilaiSel(rekapSheet.getCell(barisTotal, 12).value)).toBeGreaterThanOrEqual(205000);
+
+    const detailSheet = wb.getWorksheet("Detail Kehadiran")!;
+    expect(detailSheet.getCell("A1").value).toBe("DETAIL KEHADIRAN PENGAJAR PRAKTIKUM");
+    expect(detailSheet.autoFilter).toBeTruthy();
+    expect(detailSheet.rowCount).toBeGreaterThanOrEqual(8);
+    let barisDetailSiti = 0;
+    for (let r = 6; r <= detailSheet.rowCount; r += 1) {
+      if (String(detailSheet.getCell(r, 7).value || "").includes("Siti Saadah")) {
+        barisDetailSiti = r;
+        break;
+      }
+    }
+    expect(barisDetailSiti, "detail kehadiran Siti Saadah harus ada").toBeGreaterThan(0);
+    expect(nilaiSel(detailSheet.getCell(barisDetailSiti, 10).value)).toBe(60000);
+
+    const tarifSheet = wb.getWorksheet("Tarif")!;
+    expect(tarifSheet).toBeTruthy();
+    expect(tarifSheet.getCell("A1").value).toBe("STANDAR TARIF INSENTIF PRAKTIKUM");
+    const nilaiTarif = new Set<number>();
+    for (let r = 5; r <= tarifSheet.rowCount; r += 1) {
+      nilaiTarif.add(Number(nilaiSel(tarifSheet.getCell(r, 6).value) || 0));
+      nilaiTarif.add(Number(nilaiSel(tarifSheet.getCell(r, 7).value) || 0));
+    }
+    expect(nilaiTarif.has(60000), "tarif override MK harus tercatat").toBeTruthy();
+    expect(nilaiTarif.has(25000), "tarif transport harus tercatat").toBeTruthy();
+
     await assertNoHorizontalOverflow(page);
 
     // Kaprodi tidak boleh mengatur tarif untuk mata kuliah prodi lain.
@@ -282,6 +428,7 @@ test.describe("Insentif instruktur dan asisten", () => {
       },
     });
 
+    await pilihPeriode(page, sesi.periodeId!);
     await login(page, "instruktur");
     await page.goto("/insentif");
     await expect(page.locator("h1.page-title")).toContainText("Insentif Instruktur");
@@ -290,7 +437,9 @@ test.describe("Insentif instruktur dan asisten", () => {
     await expect(tabel).toContainText("Gilang Ramadhan");
     await expect(tabel).toContainText("80.000");
 
-    const rekap = await page.request.get(`${API_URL}/insentif/rekap`);
+    const rekap = await page.request.get(
+      `${API_URL}/insentif/rekap?periodeId=${encodeURIComponent(sesi.periodeId!)}`,
+    );
     expect(rekap.ok()).toBeTruthy();
     const isi = await rekap.json();
     expect(isi.rows.length).toBeGreaterThan(0);
@@ -351,13 +500,14 @@ test.describe("Insentif instruktur dan asisten", () => {
 
     const bacaRekap = async () => {
       const res = await page.request.get(
-        `${API_URL}/insentif/rekap?mataKuliahId=${encodeURIComponent(sesi.mataKuliahId!)}`,
+        `${API_URL}/insentif/rekap?mataKuliahId=${encodeURIComponent(sesi.mataKuliahId!)}&periodeId=${encodeURIComponent(sesi.periodeId!)}`,
       );
       expect(res.ok()).toBeTruthy();
       const isi = await res.json();
       return (isi.rows as any[]).filter((row) => row.user.id === GILANG_ID);
     };
 
+    await pilihPeriode(page, sesi.periodeId!);
     await login(page, "kaprodiTif");
     expect(await bacaRekap(), "belum disetujui kaprodi belum boleh masuk insentif").toEqual([]);
 

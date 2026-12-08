@@ -59,6 +59,7 @@ test.describe("Halaman informasi publik", () => {
     await expect(page.locator("#lamar")).toBeVisible();
     const tipeLabel = await page.locator("#lamar-tipe").inputValue();
     await expect(page.locator("#lamar-mk")).not.toHaveValue("");
+    const mkDilamar = await page.locator("#lamar-mk").inputValue();
     await page.locator("#lamar-nama").fill(nama);
     await page.locator("#lamar-email").fill(email);
     if (tipeLabel === "Instruktur") {
@@ -85,6 +86,8 @@ test.describe("Halaman informasi publik", () => {
     await login(page, "koordinator");
     await page.goto("/recruitment");
     await page.getByRole("button", { name: "Kelola Lamaran" }).click();
+    await expect(page.locator(".rec-period-card").first()).toBeVisible({ timeout: 15_000 });
+    await page.locator(".rec-period-card").filter({ hasText: mkDilamar }).first().click();
     const row = page.locator("table tbody tr", { hasText: nama }).first();
     await expect(row).toBeVisible({ timeout: 15_000 });
     await expect(row).toContainText(email);

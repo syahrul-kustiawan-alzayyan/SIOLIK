@@ -37,14 +37,10 @@ const UNASSIGNED = "__belum_ditugaskan__";
 
 export default function StaffPage() {
   const [schedules, setSchedules] = useState<any[]>([]);
-  const [users, setUsers] = useState<any[]>([]);
   const [me, setMe] = useState<any>(null);
   const [msg, setMsg] = useState<{ type: string; text: string } | null>(null);
   const [search, setSearch] = useState("");
   const [filterStaff, setFilterStaff] = useState("");
-  const [editSesi, setEditSesi] = useState<SesiRow | null>(null);
-  const [pengampuId, setPengampuId] = useState("");
-  const [asistenIds, setAsistenIds] = useState<string[]>([]);
   const [loading, setLoading] = useState(true);
 
   /* Edit user (instruktur / asisten) popup */
@@ -63,36 +59,24 @@ export default function StaffPage() {
       const per = withPeriode({});
       const qs = new URLSearchParams(per as Record<string, string>).toString();
       const schedulesUrl = "/schedules" + (qs ? "?" + qs : "");
-      const usersUrl = "/users?pageSize=100" + (qs ? "&" + qs : "");
       const meRes = await api<{ user: any }>("/auth/me");
       const meUser = meRes.user;
-      let userRes: any[] = [];
       let schedRes: any[] = [];
 
       if (meUser?.role === "KAPRODI" && meUser?.prodiId) {
         // Kaprodi hanya melihat instruktur & asisten dari mata kuliah prodi miliknya.
-        const [courses, schedules, users] = await Promise.all([
+        const [courses, schedules] = await Promise.all([
           api<any[]>(`/courses?prodiId=${meUser.prodiId}` + (qs ? "&" + qs : "")).catch(() => []),
           api<any[]>(schedulesUrl).catch(() => []),
-          api<any[]>(usersUrl + `&prodiId=${meUser.prodiId}`).catch(() => []),
         ]);
         const courseIds = new Set(courses.map((c) => c.id));
         schedRes = schedules.filter((s: any) => courseIds.has(s.course?.id));
-        userRes = users;
       } else {
-        const [schedules, users] = await Promise.all([
-          api<any[]>(schedulesUrl).catch(() => []),
-          ["ADMIN_SYSTEM", "COORDINATOR"].includes(meUser?.role ?? "")
-            ? api<any[]>(usersUrl).catch(() => [])
-            : [],
-        ]);
-        schedRes = schedules;
-        userRes = users;
+        schedRes = await api<any[]>(schedulesUrl).catch(() => []);
       }
 
       setMe(meUser);
       setSchedules(schedRes);
-      setUsers(userRes);
     } catch (e: any) {
       setMsg({ type: "danger", text: e.message });
     } finally {
@@ -182,7 +166,7 @@ export default function StaffPage() {
       g.rows.sort((a, b) => a.hari - b.hari || a.jamMulai.localeCompare(b.jamMulai));
     }
     return list.sort((a, b) => a.nama.localeCompare(b.nama));
-  }, [flatRows, search, filterStaff, isCoord]);
+  }, [flatRows, search, filterStaff, canManage, isInstruktur, me?.id]);
 
   const instrukturOptions = useMemo(() => {
     const map = new Map<string, string>();
@@ -233,40 +217,6 @@ export default function StaffPage() {
       }),
     [groups],
   );
-
-  function openEditSesi(s: SesiRow) {
-    setEditSesi(s);
-    setPengampuId(s.instrukturId === UNASSIGNED ? "" : s.instrukturId);
-    setAsistenIds(s.asisten.map((a) => a.id));
-    setMsg(null);
-  }
-
-  function toggleAsisten(id: string) {
-    setAsistenIds((prev) => (prev.includes(id) ? prev.filter((x) => x !== id) : [...prev, id]));
-  }
-
-  async function saveSesi() {
-    if (!editSesi) return;
-    try {
-      if (editSesi.courseId) {
-        await api(`/courses/${editSesi.courseId}`, {
-          method: "PUT",
-          body: { instrukturId: pengampuId || null, asistenIds },
-        });
-        setMsg({ type: "success", text: "Tim pengajar mata kuliah disimpan untuk semua kelas." });
-      } else {
-        await api(`/schedules/${editSesi.id}`, {
-          method: "PUT",
-          body: { pengampuId: pengampuId || null, asistenIds },
-        });
-        setMsg({ type: "success", text: "Penugasan sesi disimpan." });
-      }
-      setEditSesi(null);
-      load();
-    } catch (err: any) {
-      setMsg({ type: "danger", text: err.message });
-    }
-  }
 
   /* ---------- Export data ke Excel/CSV ---------- */
 
@@ -320,17 +270,6 @@ export default function StaffPage() {
     }
   }
 
-  const instructors = users.filter(
-    (u) => u.subRoles?.includes("INSTRUKTUR") || u.role === "INSTRUKTUR" || ["COORDINATOR", "ADMIN_SYSTEM"].includes(u.role)
-  );
-  const assistants = users.filter(
-    (u) =>
-      u.subRoles?.includes("ASISTEN_DOSEN") ||
-      u.role === "ASISTEN_DOSEN" ||
-      u.subRoles?.includes("INSTRUKTUR") ||
-      ["COORDINATOR", "ADMIN_SYSTEM"].includes(u.role)
-  );
-
   return (
     <>
       {msg && (
@@ -338,6 +277,29 @@ export default function StaffPage() {
           {msg.text}
         </div>
       )}
+
+      <div className="page-header">
+        <div>
+          <p className="hero-eyebrow" style={{ marginBottom: 6 }}>
+            Manajemen data · Tim pengajar
+          </p>
+          <h1 className="page-title">Instruktur &amp; Asisten Dosen</h1>
+          <p className="page-subtitle">
+            Susunan instruktur pengampu, jadwal kelas, dan asisten dosen untuk setiap mata kuliah pada
+            periode aktif.
+          </p>
+        </div>
+        {isCoord && (
+          <div className="page-actions">
+            <Link href="/courses" className="btn btn-secondary">
+              <Icon name="book" size={15} /> Kelola mata kuliah
+            </Link>
+            <Link href="/recruitment?tab=kelola" className="btn">
+              <Icon name="recruitment" size={15} /> Kelola rekrutmen
+            </Link>
+          </div>
+        )}
+      </div>
 
       {/* Section: Ringkasan */}
       <div className="staff-section-head reveal">
@@ -347,83 +309,80 @@ export default function StaffPage() {
             Jumlah instruktur, sesi jadwal, dan asisten dosen yang terdaftar pada periode aktif.
           </p>
         </div>
-        <div className="staff-table-actions">
-          {isCoord && (
-            <Link href="/courses" className="btn btn-secondary btn-sm">
-              <Icon name="book" size={14} /> Kelola mata kuliah
-            </Link>
-          )}
-          {isCoord && (
-            <Link href="/recruitment?tab=kelola" className="btn btn-sm">
-              <Icon name="recruitment" size={14} /> Kelola rekrutmen
-            </Link>
-          )}
-        </div>
       </div>
 
-      <div className="staff-stats reveal reveal-2">
-        <div className="staff-stat">
-          <div className="staff-stat-icon bg-petrol-soft">
-            <Icon name="staff" size={16} />
-          </div>
-          <div className="staff-stat-body">
-            <span className="staff-stat-label">Instruktur</span>
-            <span className="staff-stat-value">{uniqueInstruktur}</span>
-            <span className="staff-stat-note">memegang sesi praktikum</span>
-          </div>
+      <div className="ops-strip reveal reveal-2">
+        <div className="ops-stat">
+          <span className="ops-stat-label">
+            <Icon name="staff" size={14} /> Instruktur
+          </span>
+          <span className="ops-stat-value">{uniqueInstruktur}</span>
+          <span className="ops-stat-note">memegang sesi praktikum</span>
         </div>
-        <div className="staff-stat">
-          <div className="staff-stat-icon bg-info-soft">
-            <Icon name="calendar" size={16} />
-          </div>
-          <div className="staff-stat-body">
-            <span className="staff-stat-label">Sesi jadwal</span>
-            <span className="staff-stat-value">{totalSesi}</span>
-            <span className="staff-stat-note">periode aktif</span>
-          </div>
+        <div className="ops-stat">
+          <span className="ops-stat-label">
+            <Icon name="calendar" size={14} /> Sesi jadwal
+          </span>
+          <span className="ops-stat-value">{totalSesi}</span>
+          <span className="ops-stat-note">periode aktif</span>
         </div>
-        <div className="staff-stat">
-          <div className="staff-stat-icon bg-signal-soft">
-            <Icon name="users" size={16} />
-          </div>
-          <div className="staff-stat-body">
-            <span className="staff-stat-label">Asisten dosen</span>
-            <span className="staff-stat-value">{totalAsisten}</span>
-            <span className="staff-stat-note">terdaftar pada jadwal</span>
-          </div>
+        <div className="ops-stat">
+          <span className="ops-stat-label">
+            <Icon name="users" size={14} /> Asisten dosen
+          </span>
+          <span className="ops-stat-value">{totalAsisten}</span>
+          <span className="ops-stat-note">terdaftar pada jadwal</span>
         </div>
-        <div className={`staff-stat ${unassigned ? "is-alert" : ""}`}>
-          <div className="staff-stat-icon bg-signal-soft">
-            <Icon name="calendar" size={16} />
-          </div>
-          <div className="staff-stat-body">
-            <span className="staff-stat-label">Tanpa instruktur</span>
-            <span className="staff-stat-value">{unassigned}</span>
-            <span className="staff-stat-note">{unassigned ? "perlu ditugaskan" : "semua terisi"}</span>
-          </div>
+        <div className={`ops-stat ${unassigned ? "is-alert" : ""}`}>
+          <span className="ops-stat-label">
+            <Icon name="alert" size={14} /> Tanpa instruktur
+          </span>
+          <span className="ops-stat-value">{unassigned}</span>
+          <span className="ops-stat-note">{unassigned ? "perlu ditugaskan" : "semua terisi"}</span>
         </div>
       </div>
 
       {/* Section: Tabel */}
-      <div className="staff-section-head reveal reveal-3">
-        <div>
-          <h2 className="staff-section-title">Tim Pengajar &amp; Kelas per Mata Kuliah</h2>
-          <p className="staff-section-note">
-            Setiap mata kuliah tampil sekali, lengkap dengan pengampu, jadwal kelas, dan asisten dosen beserta NIM.
-          </p>
+      <section className="card staff-workspace reveal reveal-3" aria-labelledby="staff-workspace-title">
+        <div className="staff-section-head">
+          <div>
+            <h2 className="staff-section-title" id="staff-workspace-title">
+              Tim Pengajar &amp; Kelas per Mata Kuliah
+            </h2>
+            <p className="staff-section-note">
+              Tim pengajar diurutkan berdasarkan nama. Mata kuliah yang diampu tampil pada baris
+              yang sama, sedangkan kelas, hari, jam, dan lab ada pada kolom Kelas &amp; Jadwal.
+            </p>
+          </div>
+          {canManage && (
+            <div className="staff-table-actions">
+              <button
+                type="button"
+                className="btn btn-secondary btn-sm"
+                onClick={exportStaffData}
+                disabled={groups.length === 0}
+              >
+                <Icon name="report" size={14} /> Export CSV
+              </button>
+            </div>
+          )}
         </div>
+
         <div className="staff-filter-row">
-          <div className="staff-filter-field">
+          <div className="staff-filter-field staff-filter-grow">
             <label className="staff-filter-label" htmlFor="staff-search">
               Cari
             </label>
-            <input
-              id="staff-search"
-              className="input"
-              placeholder="Instruktur, matkul, kelas, lab, NIM…"
-              value={search}
-              onChange={(e) => setSearch(e.target.value)}
-            />
+            <div className="staff-search-wrap">
+              <Icon name="search" size={15} />
+              <input
+                id="staff-search"
+                className="input staff-search-input"
+                placeholder="Instruktur, matkul, kelas, lab, NIM…"
+                value={search}
+                onChange={(e) => setSearch(e.target.value)}
+              />
+            </div>
           </div>
           {canManage && (
             <div className="staff-filter-field">
@@ -440,23 +399,14 @@ export default function StaffPage() {
               </select>
             </div>
           )}
-          {canManage && (
-            <button
-              type="button"
-              className="btn btn-secondary btn-sm"
-              onClick={exportStaffData}
-              style={{ whiteSpace: "nowrap" }}
-            >
-              <Icon name="report" size={14} /> Export CSV
-            </button>
-          )}
+          <span className="staff-result-count" aria-live="polite">
+            {groups.length} mata kuliah · {flatRows.length} sesi
+          </span>
         </div>
-      </div>
 
-      <div className="reveal reveal-4" style={{ marginBottom: 22 }}>
         {loading ? (
-          <div style={{ padding: 24 }}>
-            <div className="skeleton" style={{ height: 120 }} />
+          <div style={{ padding: "8px 0" }}>
+            <div className="skeleton" style={{ height: 160 }} />
           </div>
         ) : (
           <StaffRoleTables
@@ -488,18 +438,6 @@ export default function StaffPage() {
                   }
                 : undefined
             }
-            renderKelasAction={
-              canManage
-                ? (kelas) => {
-                    const row = flatRows.find((item) => item.id === kelas.id);
-                    return row ? (
-                      <button type="button" className="btn btn-secondary btn-sm" onClick={() => openEditSesi(row)}>
-                        Atur
-                      </button>
-                    ) : null;
-                  }
-                : undefined
-            }
             renderAsistenAction={
               canManage
                 ? (asisten) => {
@@ -527,70 +465,7 @@ export default function StaffPage() {
             }
           />
         )}
-      </div>
-
-      {editSesi && canManage && (
-        <Modal
-          open
-          onClose={() => setEditSesi(null)}
-          title="Atur Penugasan"
-          eyebrow="Penugasan sesi"
-          subtitle={`${editSesi.nama} (${editSesi.kelas}) · ${editSesi.labKode} · ${HARI[editSesi.hari]} · ${editSesi.jamMulai}-${editSesi.jamSelesai}`}
-          footer={
-            <>
-              <button type="button" className="btn btn-secondary" onClick={() => setEditSesi(null)}>
-                Batal
-              </button>
-              <button type="button" className="btn" onClick={saveSesi}>
-                Simpan penugasan
-              </button>
-            </>
-          }
-        >
-          <div className="ui-modal-section">
-            <span className="ui-modal-section-title">Instruktur (Pengampu)</span>
-            <div className="ui-modal-field">
-              <label className="ui-modal-label" htmlFor="edit-pengampu">Pilih instruktur pengampu</label>
-              <select
-                id="edit-pengampu"
-                data-autofocus
-                className="ui-modal-input"
-                value={pengampuId}
-                onChange={(e) => setPengampuId(e.target.value)}
-              >
-                <option value="">Belum ditentukan</option>
-                {instructors.map((u) => (
-                  <option key={u.id} value={u.id}>
-                    {u.nama}
-                  </option>
-                ))}
-              </select>
-            </div>
-          </div>
-          <div className="ui-modal-section">
-            <span className="ui-modal-section-title">Asisten Dosen</span>
-            <div className="ui-modal-field">
-              <span className="ui-modal-label">Pilih satu atau lebih asisten</span>
-              <div className="chip-row" style={{ marginTop: 8 }}>
-                {assistants.map((u) => (
-                  <button
-                    key={u.id}
-                    type="button"
-                    className={`chip ${asistenIds.includes(u.id) ? "is-active" : ""}`}
-                    onClick={() => toggleAsisten(u.id)}
-                    aria-pressed={asistenIds.includes(u.id)}
-                  >
-                    {asistenIds.includes(u.id) && <Icon name="check" size={12} />} {u.nama}
-                  </button>
-                ))}
-                {assistants.length === 0 && (
-                  <span className="ui-modal-hint">Belum ada akun dengan sub-peran asisten dosen.</span>
-                )}
-              </div>
-            </div>
-          </div>
-        </Modal>
-      )}
+      </section>
 
       {/* Popup: edit data instruktur / asisten dosen */}
       {editUserOpen && editUser && (

@@ -31,7 +31,8 @@ test.describe("Absensi QR sesi", () => {
         return { background: s.backgroundColor, radius: s.borderRadius, border: s.borderStyle };
       });
       expect(instructorStyle.background).not.toBe(assistantStyle.background);
-      expect(instructorStyle.radius).not.toBe(assistantStyle.radius);
+      expect(instructorStyle.radius).toBe(assistantStyle.radius);
+      expect(instructorStyle.border).toBe("dashed");
       expect(assistantStyle.border).toBe("dashed");
     }
 
@@ -52,7 +53,7 @@ test.describe("Absensi QR sesi", () => {
         }),
       ]);
       expect(historyInstructorStyle.background).not.toBe(historyAssistantStyle.background);
-      expect(historyInstructorStyle.radius).not.toBe(historyAssistantStyle.radius);
+      expect(historyInstructorStyle.radius).toBe(historyAssistantStyle.radius);
       expect(historyAssistantStyle.border).toBe("dashed");
     }
 
@@ -99,6 +100,8 @@ test.describe("Absensi QR sesi", () => {
     await expect(page.locator("h1.page-title")).toHaveText("Absensi");
 
     await page.getByRole("button", { name: /tampilkan riwayat/i }).click();
+    // Tunggu hingga riwayat termuat dari API (data demo kini besar).
+    await expect(page.locator(".badge.badge-plain", { hasText: /catatan/ })).toBeVisible();
     const pager = page.locator(".attendance-history-pagination");
     await expect(pager).toBeVisible();
     await expect(pager.locator(".pagination-info")).toContainText("Menampilkan 1");

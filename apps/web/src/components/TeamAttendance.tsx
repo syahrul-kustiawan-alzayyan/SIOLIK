@@ -4,6 +4,7 @@ import { useCallback, useEffect, useState } from "react";
 import { api } from "@/lib/api";
 import { Icon } from "@/components/Icon";
 import { RoleBadge } from "@/components/RoleBadge";
+import { sortPengajar } from "@/lib/sort-pengajar";
 
 const STATUS_OPTIONS = [
   { value: "HADIR", label: "Hadir" },
@@ -230,7 +231,7 @@ export function TeamAttendance({ onSaved }: { onSaved?: () => void }) {
                 </header>
 
                 <div className="team-members">
-                  {session.members.map((member) => (
+                  {sortPengajar(session.members).map((member) => (
                     <div className="team-member" key={member.id}>
                       <span className="team-avatar" aria-hidden="true">
                         {initials(member.nama)}

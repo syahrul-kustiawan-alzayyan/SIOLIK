@@ -383,7 +383,7 @@ export default function BugsPage() {
                       </td>
                     </tr>
                     {open && (
-                      <tr key={`${b.id}-detail`}><td colSpan={7} style={{ background: "#fbfcfa" }}>
+                      <tr key={`${b.id}-detail`}><td colSpan={7} style={{ background: "var(--surface-2)" }}>
                         <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(260px, 1fr))", gap: 12 }}>
                           <div>
                             <div className="stat-label">Deskripsi</div>

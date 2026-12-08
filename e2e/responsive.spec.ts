@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { assertNoHorizontalOverflow, login } from "./helpers";
+import { assertNoHorizontalOverflow, login, pngFile } from "./helpers";
 
 test.describe("Tampilan responsif", () => {
   test("landing page muat di layar ponsel", async ({ page }) => {
@@ -114,6 +114,41 @@ test.describe("Tampilan responsif", () => {
       .locator(".class-workspace")
       .evaluate((el) => getComputedStyle(el).gridTemplateColumns);
     expect(columns.trim().split(/\s+/), "formulir dan riwayat harus satu kolom").toHaveLength(1);
+  });
+
+  test("kartu tarif transportasi insentif muat di ponsel", async ({ page }) => {
+    await login(page, "kaprodiTif");
+    await page.goto("/insentif");
+    const kartuTransport = page.locator(".insentif-rate-card-transport");
+    await expect(kartuTransport).toBeVisible();
+    await expect(page.locator("#rate-transport-INSTRUKTUR")).toBeVisible();
+    const box = await kartuTransport.boundingBox();
+    const viewport = page.viewportSize();
+    expect(box, "kartu transport harus terukur").toBeTruthy();
+    expect(box!.width).toBeLessThanOrEqual(viewport!.width);
+    await assertNoHorizontalOverflow(page);
+  });
+
+  test("formulir galeri foto lab muat di ponsel", async ({ page }) => {
+    await login(page, "koordinator");
+    await page.goto("/labs");
+    await page.getByRole("button", { name: "Tambah lab" }).click();
+    await expect(page.locator(".lab-photo-field")).toBeVisible();
+
+    await page
+      .locator("#lab-foto")
+      .setInputFiles([pngFile("mobile-a.png"), pngFile("mobile-b.png")]);
+    const items = page.locator(".lab-photo-item");
+    await expect(items).toHaveCount(2);
+
+    const viewport = page.viewportSize();
+    const first = await items.first().boundingBox();
+    expect(first!.width).toBeLessThanOrEqual(viewport!.width / 2);
+    const columns = await page
+      .locator(".lab-photo-grid")
+      .evaluate((el) => getComputedStyle(el).gridTemplateColumns);
+    expect(columns.trim().split(/\s+/), "dua foto berdampingan di ponsel").toHaveLength(2);
+    await assertNoHorizontalOverflow(page);
   });
 
   test("kartu ringkasan dan formulir dua kolom tidak bertumpuk", async ({ page }) => {

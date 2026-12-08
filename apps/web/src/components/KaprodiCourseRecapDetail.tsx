@@ -6,6 +6,7 @@ import { useParams, usePathname, useRouter } from "next/navigation";
 import { Icon } from "@/components/Icon";
 import { Modal } from "@/components/Modal";
 import { RoleBadge } from "@/components/RoleBadge";
+import { sortPengajar } from "@/lib/sort-pengajar";
 import { api } from "@/lib/api";
 import {
   STATUS_BADGE,
@@ -443,15 +444,15 @@ function SessionCard({
   disabled: boolean;
   onValidate: () => void;
 }) {
-  const kmAll = session.total > 0 && session.validated === session.total;
+  // KM memvalidasi per sesi/pertemuan, bukan per orang.
+  const kmValidated = session.validated > 0;
   const eligible = session.members.filter((m) => m.status === "HADIR" && m.validated);
   const approved = eligible.filter((m) => m.kaprodiValidated).length;
-  const pending = eligible.length - approved;
   const allApproved = eligible.length > 0 && approved === eligible.length;
   const hasHadir = session.members.some((m) => m.status === "HADIR");
 
-  const kmLabel = session.total === 0 ? "Belum ada catatan" : kmAll ? "KM tervalidasi" : "Menunggu KM";
-  const kmClass = session.total === 0 ? "badge-muted" : kmAll ? "badge-success" : "badge-warning";
+  const kmLabel = session.total === 0 ? "Belum ada catatan" : kmValidated ? "KM tervalidasi" : "Menunggu KM";
+  const kmClass = session.total === 0 ? "badge-muted" : kmValidated ? "badge-success" : "badge-warning";
 
   const insentifLabel = eligible.length === 0
     ? hasHadir
@@ -462,7 +463,8 @@ function SessionCard({
       : "Belum disetujui kaprodi";
   const insentifClass = eligible.length === 0 ? "badge-muted" : allApproved ? "badge-success" : "badge-warning";
   const pertemuanLabel = session.pertemuanKe ? `ke-${session.pertemuanKe}` : "";
-  const canValidate = !isDekan && eligible.length > 0 && !!session.sesiId && !!session.tanggal;
+  // Validasi kaprodi hanya dibuka setelah KM memvalidasi sesi/pertemuan ini.
+  const canValidate = !isDekan && kmValidated && eligible.length > 0 && !!session.sesiId && !!session.tanggal;
 
   return (
     <article className="krec-session" aria-label={`Pertemuan ${pertemuanLabel || session.tanggal || ""}`.trim()}>
@@ -501,9 +503,11 @@ function SessionCard({
             <p className="krec-session-hint">
               {isDekan
                 ? "Dekan hanya melihat."
-                : eligible.length === 0 && hasHadir
-                  ? "Menunggu validasi KM."
-                  : "Tidak ada pengajar hadir."}
+                : session.total > 0 && !kmValidated
+                  ? "Pertemuan belum divalidasi KM. Validasi kaprodi dibuka setelah KM memvalidasi pertemuan ini."
+                  : eligible.length === 0
+                    ? "Tidak ada pengajar hadir yang dapat divalidasi."
+                    : "Semua peserta hadir sudah disetujui kaprodi."}
             </p>
           )}
         </div>
@@ -533,7 +537,7 @@ function SessionCard({
       </dl>
 
       <div className="krec-members" aria-label="Daftar pengajar pertemuan">
-        {session.members.map((member) => (
+        {sortPengajar(session.members).map((member) => (
           <div className="krec-member" key={member.attendanceId || member.id}>
             <span className="krec-avatar" aria-hidden="true">
               {initials(member.nama)}

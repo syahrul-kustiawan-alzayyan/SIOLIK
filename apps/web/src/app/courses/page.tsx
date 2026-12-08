@@ -720,9 +720,9 @@ export default function CoursesPage() {
               </div>
               <div className="course-card-body-enhanced">
                 <div className="course-meta-enhanced">
-                  <span>3 SKS A· Semester 4</span>
+                  <span>3 SKS · Semester 4</span>
                   <span className="meta-divider"></span>
-                  <span>IF A· Ilmu Komputer</span>
+                  <span>IF · Ilmu Komputer</span>
                 </div>
                 <div className="course-team-enhanced">
                   <div className="course-team-member">
@@ -831,16 +831,16 @@ export default function CoursesPage() {
                     </div>
                     <h2 className="course-name-enhanced">{course.nama}</h2>
                     <p className="course-card-summary">
-                      {kelasCount} kelas A· {asistenCount} asisten
-                      {course.prodi ? ` A· ${course.prodi.kode} - ${course.prodi.nama}` : ""}
+                      {kelasCount} kelas · {asistenCount} asisten
+                      {course.prodi ? ` · ${course.prodi.kode} - ${course.prodi.nama}` : ""}
                     </p>
                   </div>
                   <div className="course-card-body-enhanced">
                     <div className="course-meta-enhanced">
-                      <span>{course.sks} SKS A· Semester {course.semester}</span>
+                      <span>{course.sks} SKS · Semester {course.semester}</span>
                       <span className="meta-divider"></span>
                       {course.prodi && (
-                        <span>{course.prodi.kode} A· {course.prodi.nama}</span>
+                        <span>{course.prodi.kode} · {course.prodi.nama}</span>
                       )}
                     </div>
                     <div className="course-team-enhanced">
@@ -904,8 +904,8 @@ export default function CoursesPage() {
           open
           onClose={() => setDetailCourse(null)}
           title={detailCourse.nama}
-          eyebrow={`${detailCourse.kode} A· ${detailCourse.status === "AKTIF" ? "Aktif" : "Nonaktif"}`}
-          subtitle={`${detailCourse.sks} SKS A· Semester ${detailCourse.semester}${detailCourse.prodi ? ` A· ${detailCourse.prodi.kode} - ${detailCourse.prodi.nama}` : ""}`}
+          eyebrow={`${detailCourse.kode} · ${detailCourse.status === "AKTIF" ? "Aktif" : "Nonaktif"}`}
+          subtitle={`${detailCourse.sks} SKS · Semester ${detailCourse.semester}${detailCourse.prodi ? ` · ${detailCourse.prodi.kode} - ${detailCourse.prodi.nama}` : ""}`}
           size="xl"
           footer={
             <button type="button" className="btn btn-secondary" onClick={() => setDetailCourse(null)}>
@@ -917,7 +917,6 @@ export default function CoursesPage() {
               <button
                 type="button"
                 className="btn btn-ghost btn-sm"
-                style={{ backgroundColor: "#fff", color: "#102A54" }}
                 onClick={() => openEdit(detailCourse)}
                 aria-label="Edit data mata kuliah"
               >
@@ -926,7 +925,7 @@ export default function CoursesPage() {
             )
           }
         >
-          <div className="mk-section" style={{ marginBottom: 20 }}>
+          <div className="mk-section">
             <div className="mk-section-head">
                     <span className="mk-section-icon" aria-hidden="true">
                       <Icon name="network" size={14} />
@@ -946,7 +945,7 @@ export default function CoursesPage() {
                 </div>
 
                 {detailCourse.deskripsi && (
-                  <div className="mk-section" style={{ marginBottom: 20 }}>
+                  <div className="mk-section">
                     <div className="mk-section-head">
                       <span className="mk-section-icon" aria-hidden="true">
                         <Icon name="book" size={14} />
@@ -962,7 +961,7 @@ export default function CoursesPage() {
                   </div>
                 )}
 
-                <div className="mk-section" style={{ marginBottom: 20 }}>
+                <div className="mk-section">
                   <div className="mk-section-head">
                     <span className="mk-section-icon" aria-hidden="true">
                       <Icon name="staff" size={14} />
@@ -994,7 +993,7 @@ export default function CoursesPage() {
                       </div>
                     </div>
                     {(detailCourse.asisten || []).length > 0 && (
-                      <div className="mk-asisten-group" style={{ marginTop: 14 }}>
+                      <div className="mk-asisten-group">
                         <div className="mk-team-label mk-sub-label">Asisten dosen</div>
                         <div className="mk-chip-row">
                           {(detailCourse.asisten || []).map((a: any) => (
@@ -1006,8 +1005,8 @@ export default function CoursesPage() {
                       </div>
                     )}
                     {!detailCourse.dosen?.nama && !detailCourse.instruktur?.nama && (detailCourse.asisten || []).length === 0 && (
-                      <div className="mk-empty-team" style={{ marginTop: 10, padding: 10, background: "var(--danger-050)", borderRadius: 8, color: "var(--danger)", fontSize: 13 }}>
-                        <span className="mk-empty-icon" style={{ display: "inline-flex", alignItems: "center", marginRight: 6 }}>
+                      <div className="mk-empty-team">
+                        <span className="mk-empty-team-icon" aria-hidden="true">
                           <Icon name="alert" size={12} />
                         </span>
                         Belum ada tim pengajar yang ditentukan.
@@ -1016,7 +1015,7 @@ export default function CoursesPage() {
                   </div>
                 </div>
 
-                <div className="mk-section" style={{ marginBottom: 20 }}>
+                <div className="mk-section">
                   <div className="mk-section-head">
                     <span className="mk-section-icon" aria-hidden="true">
                       <Icon name="calendar" size={14} />
@@ -1038,7 +1037,7 @@ export default function CoursesPage() {
                   <div className="mk-section-body">
                     {(detailCourse.kelas || []).length === 0 ? (
                       <div className="mk-empty-kelas">
-                        <span className="mk-empty-calendar" style={{ opacity: 0.5, fontSize: 24, lineHeight: 1 }}>
+                        <span className="mk-empty-calendar">
                           <Icon name="calendar" size={24} />
                         </span>
                         <p className="mk-empty-title">Belum ada kelas</p>
@@ -1051,10 +1050,10 @@ export default function CoursesPage() {
                             <div className="mk-kelas-info">
                               <div className="mk-kelas-nama">Kelas {kelas.kelas}</div>
                               <div className="mk-kelas-meta">
-                                <span>{HARI[kelas.hari]} A· {kelas.jamMulai}·?"{kelas.jamSelesai}</span>
-                                <span className="mk-divider">A·</span>
+                                <span>{HARI[kelas.hari]} · {kelas.jamMulai}–{kelas.jamSelesai}</span>
+                                <span className="mk-divider">·</span>
                                 <span>{kelas.lab?.kode || "Lab"}</span>
-                                <span className="mk-divider">A·</span>
+                                <span className="mk-divider">·</span>
                                 <span>{kelas.semester}</span>
                               </div>
                             </div>
@@ -1063,7 +1062,7 @@ export default function CoursesPage() {
                                 day: "2-digit",
                                 month: "short",
                                 year: "numeric",
-                              })} ·?"{" "}
+                              })} –{" "}
                               {new Date(kelas.tanggalSelesai).toLocaleDateString("id-ID", {
                                 day: "2-digit",
                                 month: "short",

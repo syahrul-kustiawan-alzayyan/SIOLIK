@@ -2,8 +2,9 @@
 
 import { Fragment, useCallback, useEffect, useMemo, useState } from "react";
 import { ApiError, api, withPeriode, getSelectedPeriodeId } from "@/lib/api";
-import { downloadCsv } from "@/lib/export";
+import { downloadApiFile, downloadCsv } from "@/lib/export";
 import { Icon } from "@/components/Icon";
+import { RoleBadge } from "@/components/RoleBadge";
 import { Modal, useConfirm } from "@/components/Modal";
 import { Pagination } from "@/components/Pagination";
 
@@ -24,6 +25,7 @@ type Rate = {
   peran: Peran;
   peranLabel: string;
   nominalPerPertemuan: number;
+  nominalTransportasi: number;
   scope: string;
   scopeKey: string;
   updatedAt: string;
@@ -52,6 +54,8 @@ type RekapRow = {
   tarif: number | null;
   tarifSumber: "override" | "default" | null;
   belumDiatur: boolean;
+  /** Tarif transportasi per hari untuk instruktur; 0 untuk asisten dosen. */
+  tarifTransportasi: number;
   total: number;
   pertemuan: Pertemuan[];
 };
@@ -70,6 +74,7 @@ type RekapData = CommonData & {
   summary: {
     totalPertemuan: number;
     totalNominal: number;
+    totalTransportasi: number;
     pengajarCount: number;
     mataKuliahCount: number;
     belumDiaturCount: number;
@@ -91,6 +96,10 @@ type RekapPerson = {
   prodi: Prodi | null;
   courses: RekapCourseRow[];
   pertemuanCount: number;
+  /** Transport dihitung sekali per hari mengajar, khusus instruktur. */
+  transportHari: number;
+  transportTarif: number;
+  transportTotal: number;
   total: number;
   belumDiaturCount: number;
 };
@@ -133,12 +142,15 @@ export default function InsentifPage() {
   const [me, setMe] = useState<any>(null);
   const [prodiId, setProdiId] = useState("");
   const [bulan, setBulan] = useState("");
+  const [pertemuanDari, setPertemuanDari] = useState("");
+  const [pertemuanSampai, setPertemuanSampai] = useState("");
   const [courseFilter, setCourseFilter] = useState("");
   const [search, setSearch] = useState("");
   const [ratesData, setRatesData] = useState<RatesData | null>(null);
   const [rekapData, setRekapData] = useState<RekapData | null>(null);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
+  const [exporting, setExporting] = useState(false);
   const [msg, setMsg] = useState<{ type: "success" | "danger"; text: string } | null>(null);
   const [editor, setEditor] = useState<{ peran: Peran; mataKuliahId: string; nominal: string } | null>(null);
   const [detail, setDetail] = useState<RekapCourseRow | null>(null);
@@ -169,12 +181,14 @@ export default function InsentifPage() {
       if (prodiId) params.set("prodiId", prodiId);
       if (withFilters) {
         if (courseFilter) params.set("mataKuliahId", courseFilter);
+        if (pertemuanDari) params.set("pertemuanDari", pertemuanDari);
+        if (pertemuanSampai) params.set("pertemuanSampai", pertemuanSampai);
         if (search.trim()) params.set("search", search.trim());
       }
       const query = params.toString();
       return query ? `?${query}` : "";
     },
-    [prodiId, courseFilter, search],
+    [prodiId, courseFilter, pertemuanDari, pertemuanSampai, search],
   );
 
   const load = useCallback(async () => {
@@ -240,25 +254,38 @@ export default function InsentifPage() {
     }
   }, [bulan, bulanOptions]);
 
-  const saveRate = async (mataKuliahId: string | null, peran: Peran, nominal: string) => {
-    const value = Number(nominal);
-    if (!Number.isInteger(value) || value < 0) {
-      setMsg({ type: "danger", text: "Nominal harus bilangan bulat tidak negatif." });
-      return false;
+  const saveRate = async (payload: {
+    peran: Peran;
+    mataKuliahId?: string | null;
+    nominalPerPertemuan?: string;
+    nominalTransportasi?: string;
+  }) => {
+    const body: Record<string, unknown> = {
+      periodeId: effectivePeriodeId,
+      mataKuliahId: payload.mataKuliahId || undefined,
+      peran: payload.peran,
+    };
+    if (payload.nominalPerPertemuan !== undefined) {
+      const value = Number(payload.nominalPerPertemuan);
+      if (!Number.isInteger(value) || value < 0) {
+        setMsg({ type: "danger", text: "Nominal harus bilangan bulat tidak negatif." });
+        return false;
+      }
+      body.nominalPerPertemuan = value;
+    }
+    if (payload.nominalTransportasi !== undefined) {
+      const value = Number(payload.nominalTransportasi);
+      if (!Number.isInteger(value) || value < 0) {
+        setMsg({ type: "danger", text: "Nominal transportasi harus bilangan bulat tidak negatif." });
+        return false;
+      }
+      body.nominalTransportasi = value;
     }
     setSaving(true);
     setMsg(null);
     try {
-      await api("/insentif/rates", {
-        method: "PUT",
-        body: {
-          periodeId: effectivePeriodeId,
-          mataKuliahId: mataKuliahId || undefined,
-          peran,
-          nominalPerPertemuan: value,
-        },
-      });
-      setEditor(null);
+      await api("/insentif/rates", { method: "PUT", body });
+      if (payload.mataKuliahId !== undefined) setEditor(null);
       await load();
       setMsg({ type: "success", text: "Tarif insentif disimpan." });
       return true;
@@ -289,6 +316,7 @@ export default function InsentifPage() {
 
   const people = useMemo(() => {
     const map = new Map<string, RekapPerson>();
+    const hariPerPerson = new Map<string, Set<string>>();
     for (const row of rekapData?.rows || []) {
       if (courseFilter && row.mataKuliah.id !== courseFilter) continue;
       const pertemuan = row.pertemuan.filter((p) => {
@@ -310,6 +338,9 @@ export default function InsentifPage() {
           prodi: row.prodi,
           courses: [],
           pertemuanCount: 0,
+          transportHari: 0,
+          transportTarif: 0,
+          transportTotal: 0,
           total: 0,
           belumDiaturCount: 0,
         };
@@ -328,10 +359,28 @@ export default function InsentifPage() {
       person.pertemuanCount += pertemuanCount;
       person.total += total;
       if (row.tarif === null) person.belumDiaturCount += 1;
+
+      // Transport hanya untuk instruktur dan dihitung dari tanggal unik.
+      if (row.peran === "INSTRUKTUR") {
+        if (row.tarifTransportasi > person.transportTarif) {
+          person.transportTarif = row.tarifTransportasi;
+        }
+        let hari = hariPerPerson.get(key);
+        if (!hari) {
+          hari = new Set<string>();
+          hariPerPerson.set(key, hari);
+        }
+        for (const p of pertemuan) if (p.tanggal) hari.add(p.tanggal);
+      }
     }
 
     const result = Array.from(map.values());
     for (const person of result) {
+      if (person.peran === "INSTRUKTUR") {
+        person.transportHari = hariPerPerson.get(person.key)?.size ?? 0;
+        person.transportTotal = person.transportHari * person.transportTarif;
+        person.total += person.transportTotal;
+      }
       person.courses.sort(
         (a, b) =>
           a.mataKuliah.kode.localeCompare(b.mataKuliah.kode) ||
@@ -358,17 +407,20 @@ export default function InsentifPage() {
     const userIds = new Set<string>();
     let totalPertemuan = 0;
     let totalNominal = 0;
+    let totalTransport = 0;
     let belumDiaturCount = 0;
     for (const person of people) {
       userIds.add(person.user.id);
       totalPertemuan += person.pertemuanCount;
       totalNominal += person.total;
+      totalTransport += person.transportTotal;
       belumDiaturCount += person.belumDiaturCount;
       for (const row of person.courses) courseIds.add(row.mataKuliah.id);
     }
     return {
       totalPertemuan,
       totalNominal,
+      totalTransport,
       pengajarCount: userIds.size,
       mataKuliahCount: courseIds.size,
       belumDiaturCount,
@@ -414,111 +466,147 @@ export default function InsentifPage() {
 
     if (visible.length === 0) {
       return (
-        <div key={peran} className="table-wrap insentif-role-wrap">
-          <table className="table" style={{ minWidth: 780 }}>
-            <thead>
-              <tr>
-                <th>Mata kuliah</th>
-                {showProdiFilter && <th>Prodi</th>}
-                <th className="num">Hadir</th>
-                <th className="num">Tarif</th>
-                <th className="num">Total</th>
-                <th>Aksi</th>
-              </tr>
-            </thead>
-            <tbody>
-              <tr>
-                <td colSpan={tableColspan}>
-                  <div className="empty">
-                    <div className="empty-title">Belum ada data</div>
-                    <div className="empty-text">
-                      Tidak ada pengajar {PERAN_LABEL[peran].toLowerCase()} yang cocok dengan filter saat ini.
+        <div key={peran} className="insentif-role-block">
+          <div className="table-wrap insentif-role-wrap">
+            <table className="table insentif-table">
+              <thead>
+                <tr>
+                  <th scope="col">Mata kuliah</th>
+                  {showProdiFilter && <th scope="col">Prodi</th>}
+                  <th scope="col" className="num">Hadir</th>
+                  <th scope="col" className="num">Tarif</th>
+                  <th scope="col" className="num">Total</th>
+                  <th scope="col">Aksi</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td colSpan={tableColspan}>
+                    <div className="empty">
+                      <div className="empty-title">Belum ada data</div>
+                      <div className="empty-text">
+                        Tidak ada pengajar {PERAN_LABEL[peran].toLowerCase()} yang cocok dengan filter saat ini.
+                      </div>
                     </div>
-                  </div>
-                </td>
-              </tr>
-            </tbody>
-          </table>
+                  </td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
         </div>
       );
     }
 
     return (
-      <div key={peran} className="table-wrap insentif-role-wrap">
-        <table className="table" style={{ minWidth: 780 }}>
-          <thead>
-            <tr>
-              <th>Mata kuliah</th>
-              {showProdiFilter && <th>Prodi</th>}
-              <th className="num">Hadir</th>
-              <th className="num">Tarif</th>
-              <th className="num">Total</th>
-              <th>Aksi</th>
-            </tr>
-          </thead>
-          <tbody className={`insentif-role-body insentif-role-${peran.toLowerCase()}`}>
-            <tr className="insentif-role-row">
-              <td colSpan={tableColspan}>
-                <span className={`badge badge-${peran === "INSTRUKTUR" ? "info" : "warning"}`}>
-                  {PERAN_LABEL[peran]}
-                </span>
-                <span className="insentif-role-meta">
-                  {visible.length} pengajar · {rupiah(groupTotal)}
-                </span>
-              </td>
-            </tr>
-            {visible.flatMap((person) => [
-              <tr key={`${person.key}-head`} className="insentif-person-row">
+      <div key={peran} className="insentif-role-block">
+        <div className="table-wrap insentif-role-wrap">
+          <table className="table insentif-table">
+            <thead>
+              <tr>
+                <th scope="col">Mata kuliah</th>
+                {showProdiFilter && <th scope="col">Prodi</th>}
+                <th scope="col" className="num">Hadir</th>
+                <th scope="col" className="num">Tarif</th>
+                <th scope="col" className="num">Total</th>
+                <th scope="col">Aksi</th>
+              </tr>
+            </thead>
+            <tbody className={`insentif-role-body insentif-role-${peran.toLowerCase()}`}>
+              <tr className="insentif-role-row">
                 <td colSpan={tableColspan}>
-                  <div className="insentif-person-head">
-                    <span className="insentif-avatar" aria-hidden="true">
-                      {person.user.nama.slice(0, 1).toUpperCase()}
-                    </span>
-                    <span className="insentif-person-id">
-                      <strong>{person.user.nama}</strong>
-                      <span className="krec-sub">{person.user.email}</span>
-                    </span>
-                    {showProdiFilter && (
-                      <span className="insentif-person-prodi">{person.prodi?.nama || "-"}</span>
-                    )}
-                    <span className="insentif-person-sum">
-                      <strong>{rupiah(person.total)}</strong>
-                      <span>{person.pertemuanCount} pertemuan</span>
+                  <div className="insentif-role-head">
+                    <RoleBadge peran={peran} />
+                    <span className="insentif-role-meta">
+                      {visible.length} pengajar · {rupiah(groupTotal)}
                     </span>
                   </div>
                 </td>
-              </tr>,
-              ...person.courses.map((row) => (
-                <Fragment key={`${person.key}-${row.key}`}>
-                  <tr className="insentif-course-row">
-                    <td className="insentif-course-cell">
-                      <span style={{ fontFamily: "var(--font-mono)" }}>{row.mataKuliah.kode}</span>{" "}
-                      {row.mataKuliah.nama}
-                    </td>
-                    {showProdiFilter && <td>{person.prodi?.nama || "-"}</td>}
-                    <td className="num">{row.pertemuanCount}</td>
-                    <td className="num">
-                      {rupiah(row.tarif)}
-                      {row.tarifSumber === "override" && (
-                        <div className="field-hint">Tarif MK</div>
+              </tr>
+              {visible.flatMap((person) => [
+                <tr key={`${person.key}-head`} className="insentif-person-row">
+                  <td colSpan={tableColspan}>
+                    <div className="insentif-person-head">
+                      <span className="insentif-avatar" aria-hidden="true">
+                        {person.user.nama.slice(0, 1).toUpperCase()}
+                      </span>
+                      <span className="insentif-person-id">
+                        <strong>{person.user.nama}</strong>
+                        <span className="krec-sub">{person.user.email}</span>
+                      </span>
+                      {showProdiFilter && (
+                        <span className="insentif-person-prodi">{person.prodi?.nama || "-"}</span>
                       )}
-                    </td>
-                    <td className="num">{rupiah(row.total)}</td>
-                    <td>
-                      <button
-                        type="button"
-                        className="btn btn-ghost btn-sm"
-                        onClick={() => setDetail(row)}
+                      <span className="insentif-person-sum">
+                        <strong>{rupiah(person.total)}</strong>
+                        <span>
+                          {person.pertemuanCount} pertemuan
+                          {person.transportHari > 0 && person.transportTarif > 0
+                            ? ` · transport ${person.transportHari} hari`
+                            : ""}
+                        </span>
+                      </span>
+                    </div>
+                  </td>
+                </tr>,
+                ...person.courses.map((row) => (
+                  <Fragment key={`${person.key}-${row.key}`}>
+                    <tr className="insentif-course-row">
+                      <td className="insentif-course-cell" data-label="Mata kuliah">
+                        <span className="insentif-course-kode">{row.mataKuliah.kode}</span>
+                        <span className="insentif-course-name">{row.mataKuliah.nama}</span>
+                      </td>
+                      {showProdiFilter && (
+                        <td data-label="Prodi">{row.prodi?.nama || "-"}</td>
+                      )}
+                      <td className="num" data-label="Hadir">{row.pertemuanCount}</td>
+                      <td className="num" data-label="Tarif">
+                        {rupiah(row.tarif)}
+                        {row.tarifSumber === "override" && (
+                          <div className="field-hint">Tarif MK</div>
+                        )}
+                      </td>
+                      <td className="num" data-label="Total">{rupiah(row.total)}</td>
+                      <td data-label="Aksi">
+                        <button
+                          type="button"
+                          className="btn btn-ghost btn-sm"
+                          onClick={() => setDetail(row)}
+                        >
+                          Detail
+                        </button>
+                      </td>
+                    </tr>
+                  </Fragment>
+                )),
+                ...(person.transportHari > 0 && person.transportTarif > 0
+                  ? [
+                      <tr
+                        key={`${person.key}-transport`}
+                        className="insentif-course-row insentif-transport-row"
                       >
-                        Detail
-                      </button>
-                    </td>
-                  </tr>
-                </Fragment>
-              )),
-            ])}
-          </tbody>
-        </table>
+                        <td className="insentif-course-cell" data-label="Mata kuliah">
+                          <span className="insentif-course-kode">TRANS</span>
+                          <span className="insentif-course-name">
+                            Transportasi (sekali per hari)
+                          </span>
+                        </td>
+                        {showProdiFilter && (
+                          <td data-label="Prodi">{person.prodi?.nama || "-"}</td>
+                        )}
+                        <td className="num" data-label="Hadir">{person.transportHari} hari</td>
+                        <td className="num" data-label="Tarif">
+                          {rupiah(person.transportTarif)}
+                          <div className="field-hint">per hari</div>
+                        </td>
+                        <td className="num" data-label="Total">{rupiah(person.transportTotal)}</td>
+                        <td className="insentif-transport-aksi" aria-hidden="true" />
+                      </tr>,
+                    ]
+                  : []),
+              ])}
+            </tbody>
+          </table>
+        </div>
         <Pagination
           total={list.length}
           page={pageState}
@@ -532,8 +620,8 @@ export default function InsentifPage() {
   }
 
   const exportCsv = () => {
-    const rows = people.flatMap((person) =>
-      person.courses.map((row) => ({
+    const rows = people.flatMap((person) => {
+      const courseRows: Record<string, unknown>[] = person.courses.map((row) => ({
         Pengajar: person.user.nama,
         Email: person.user.email,
         Peran: person.peranLabel,
@@ -545,15 +633,63 @@ export default function InsentifPage() {
         "Sumber tarif":
           row.tarifSumber === "override" ? "Mata kuliah" : row.tarifSumber === "default" ? "Default prodi" : "-",
         Total: row.total,
-      })),
-    );
+      }));
+      if (person.peran === "INSTRUKTUR" && person.transportHari > 0 && person.transportTarif > 0) {
+        courseRows.push({
+          Pengajar: person.user.nama,
+          Email: person.user.email,
+          Peran: person.peranLabel,
+          "Program studi": person.prodi?.nama || "",
+          "Kode MK": "TRANS",
+          "Mata kuliah": "Transportasi (sekali per hari)",
+          "Pertemuan tervalidasi": `${person.transportHari} hari`,
+          "Tarif per pertemuan": person.transportTarif,
+          "Sumber tarif": "Transport harian",
+          Total: person.transportTotal,
+        });
+      }
+      return courseRows;
+    });
     if (!rows.length) return;
     downloadCsv(`insentif-${new Date().toISOString().slice(0, 10)}.csv`, rows);
+  };
+
+  const exportExcel = async () => {
+    if (!people.length) return;
+    setExporting(true);
+    setMsg(null);
+    try {
+      const params = new URLSearchParams(withPeriode({}));
+      if (prodiId) params.set("prodiId", prodiId);
+      if (courseFilter) params.set("mataKuliahId", courseFilter);
+      if (pertemuanDari) params.set("pertemuanDari", pertemuanDari);
+      if (pertemuanSampai) params.set("pertemuanSampai", pertemuanSampai);
+      if (search.trim()) params.set("search", search.trim());
+      if (bulan) params.set("bulan", bulan);
+      const periode = rekapData?.periode?.kode || "periode";
+      await downloadApiFile(
+        `/insentif/export?${params.toString()}`,
+        `Rekap-Insentif-${periode}.xlsx`,
+      );
+      setMsg({ type: "success", text: "Rekap Excel berhasil diunduh." });
+    } catch (error) {
+      setMsg({
+        type: "danger",
+        text: error instanceof ApiError ? error.message : "Berkas Excel gagal diunduh.",
+      });
+    } finally {
+      setExporting(false);
+    }
   };
 
   const defaultRates = useMemo(
     () => (ratesData?.rates || []).filter((rate) => !rate.mataKuliahId),
     [ratesData],
+  );
+  const transportRate = useMemo(
+    () =>
+      defaultRates.find((rate) => rate.peran === "INSTRUKTUR")?.nominalTransportasi ?? 0,
+    [defaultRates],
   );
   const overrideRates = useMemo(
     () => (ratesData?.rates || []).filter((rate) => !!rate.mataKuliahId),
@@ -572,14 +708,14 @@ export default function InsentifPage() {
           <h1 className="page-title">Insentif Instruktur &amp; Asisten</h1>
           <p className="page-subtitle">
             Tarif per pertemuan dihitung dari kehadiran tim pengajar yang berstatus hadir, divalidasi KM, dan disetujui
-            kaprodi.
+            kaprodi. Instruktur juga menerima transport sekali per hari; asisten dosen tidak.
           </p>
         </div>
       </div>
 
       {msg && <div className={`alert alert-${msg.type}`}>{msg.text}</div>}
 
-      <div className="card reveal">
+      <div className="card reveal insentif-scope-card">
         <div className="card-head">
           <div>
             <div className="card-title">Cakupan insentif</div>
@@ -591,13 +727,13 @@ export default function InsentifPage() {
         </div>
         <div className="krec-tools">
           {!isPengajar && (
-            <div className="chip-row" role="tablist" aria-label="Bagian insentif">
+            <div className="chip-row insentif-section-tabs" role="tablist" aria-label="Bagian insentif">
               <button
                 type="button"
                 id="insentif-tab-tarif"
                 role="tab"
                 aria-selected={tab === "tarif"}
-                className={`chip ${tab === "tarif" ? "is-active" : ""}`}
+                className={`chip insentif-section-tab ${tab === "tarif" ? "is-active" : ""}`}
                 onClick={() => changeTab("tarif")}
               >
                 Tarif
@@ -607,7 +743,7 @@ export default function InsentifPage() {
                 id="insentif-tab-rekap"
                 role="tab"
                 aria-selected={tab === "rekap"}
-                className={`chip ${tab === "rekap" ? "is-active" : ""}`}
+                className={`chip insentif-section-tab ${tab === "rekap" ? "is-active" : ""}`}
                 onClick={() => changeTab("rekap")}
               >
                 Rekap
@@ -638,14 +774,16 @@ export default function InsentifPage() {
               <div className="ops-stat-value">
                 {rupiah(defaultRates.find((r) => r.peran === "INSTRUKTUR")?.nominalPerPertemuan ?? null)}
               </div>
-              <div className="ops-stat-note">Per pertemuan, default prodi</div>
+              <div className="ops-stat-note">
+                Per pertemuan{transportRate > 0 ? ` · transport ${rupiah(transportRate)}/hari` : ""}
+              </div>
             </div>
             <div className="ops-stat">
               <div className="ops-stat-label">Tarif asisten dosen</div>
               <div className="ops-stat-value">
                 {rupiah(defaultRates.find((r) => r.peran === "ASISTEN_DOSEN")?.nominalPerPertemuan ?? null)}
               </div>
-              <div className="ops-stat-note">Per pertemuan, default prodi</div>
+              <div className="ops-stat-note">Per pertemuan, tanpa transport</div>
             </div>
             <div className="ops-stat">
               <div className="ops-stat-label">Tarif khusus MK</div>
@@ -658,27 +796,36 @@ export default function InsentifPage() {
             <div className="card-head">
               <div>
                 <div className="card-title">Tarif default prodi</div>
-                <div className="card-note">Dipakai untuk semua mata kuliah yang belum memiliki tarif khusus.</div>
+                <div className="card-note">
+                  Dipakai untuk semua mata kuliah yang belum memiliki tarif khusus. Transport instruktur
+                  dihitung terpisah sekali per hari.
+                </div>
               </div>
             </div>
-            <div className="form-grid">
+            <div className="insentif-rate-grid">
               {PERAN.map((peran) => {
                 const rate = defaultRates.find((r) => r.peran === peran);
                 const badgeClass =
                   peran === "INSTRUKTUR" ? "badge-info" : "badge-warning";
+                const sudahDiatur =
+                  rate?.nominalPerPertemuan !== null && rate?.nominalPerPertemuan !== 0;
                 return (
-                  <div className="form-row" key={peran}>
-                    <div className="field">
-                      <div style={{ display: "flex", alignItems: "baseline", gap: 8, marginBottom: 6 }}>
-                        <label className="field-label" htmlFor={`rate-default-${peran}`}>
+                  <div className="insentif-rate-card" key={peran}>
+                    <div className="insentif-rate-head">
+                      <div>
+                        <label className="insentif-rate-label" htmlFor={`rate-default-${peran}`}>
                           {PERAN_LABEL[peran]}
                         </label>
-                        <span className={`badge ${badgeClass}`} style={{ fontSize: 11 }}>
-                          {rate?.nominalPerPertemuan === null || rate?.nominalPerPertemuan === 0
-                            ? "Belum diatur"
-                            : rupiah(rate?.nominalPerPertemuan ?? null)}
-                        </span>
+                        <p className="insentif-rate-note">Default prodi per pertemuan tervalidasi</p>
                       </div>
+                      <span className={`badge ${badgeClass}`}>
+                        {sudahDiatur ? rupiah(rate?.nominalPerPertemuan ?? null) : "Belum diatur"}
+                      </span>
+                    </div>
+                    <div className="insentif-rate-control">
+                      <span className="insentif-rate-currency" aria-hidden="true">
+                        Rp
+                      </span>
                       <input
                         id={`rate-default-${peran}`}
                         className="input"
@@ -689,26 +836,76 @@ export default function InsentifPage() {
                         key={`${peran}-${rate?.id || "none"}`}
                         disabled={!ratesData?.canWrite || saving}
                       />
-                      <div className="field-hint">Nominal rupiah per pertemuan tervalidasi.</div>
+                      <button
+                        type="button"
+                        className="btn btn-secondary"
+                        id={`rate-save-${peran}`}
+                        disabled={!ratesData?.canWrite || saving}
+                        onClick={() =>
+                          saveRate({
+                            peran,
+                            nominalPerPertemuan:
+                              (document.getElementById(`rate-default-${peran}`) as HTMLInputElement)?.value ||
+                              "0",
+                          })
+                        }
+                      >
+                        Simpan
+                      </button>
                     </div>
-                    <button
-                      type="button"
-                      className="btn btn-secondary"
-                      id={`rate-save-${peran}`}
-                      disabled={!ratesData?.canWrite || saving}
-                      onClick={() =>
-                        saveRate(
-                          null,
-                          peran,
-                          (document.getElementById(`rate-default-${peran}`) as HTMLInputElement)?.value || "0",
-                        )
-                      }
-                    >
-                      Simpan
-                    </button>
+                    <p className="field-hint">Nominal rupiah per pertemuan tervalidasi.</p>
                   </div>
                 );
               })}
+              <div className="insentif-rate-card insentif-rate-card-transport">
+                <div className="insentif-rate-head">
+                  <div>
+                    <label className="insentif-rate-label" htmlFor="rate-transport-INSTRUKTUR">
+                      Transport instruktur
+                    </label>
+                    <p className="insentif-rate-note">
+                      Sekali per hari mengajar. Beberapa sesi pada hari yang sama tetap dihitung satu.
+                    </p>
+                  </div>
+                  <span className="badge badge-info">
+                    {transportRate > 0 ? `${rupiah(transportRate)} / hari` : "Belum diatur"}
+                  </span>
+                </div>
+                <div className="insentif-rate-control">
+                  <span className="insentif-rate-currency" aria-hidden="true">
+                    Rp
+                  </span>
+                  <input
+                    id="rate-transport-INSTRUKTUR"
+                    className="input"
+                    type="number"
+                    min={0}
+                    step={1000}
+                    defaultValue={transportRate}
+                    key={`transport-${defaultRates.find((r) => r.peran === "INSTRUKTUR")?.id || "none"}`}
+                    disabled={!ratesData?.canWrite || saving}
+                  />
+                  <button
+                    type="button"
+                    className="btn btn-secondary"
+                    id="rate-transport-save-INSTRUKTUR"
+                    disabled={!ratesData?.canWrite || saving}
+                    onClick={() =>
+                      saveRate({
+                        peran: "INSTRUKTUR",
+                        nominalTransportasi:
+                          (document.getElementById("rate-transport-INSTRUKTUR") as HTMLInputElement)
+                            ?.value || "0",
+                      })
+                    }
+                  >
+                    Simpan
+                  </button>
+                </div>
+                <p className="field-hint">
+                  Hanya untuk instruktur. Asisten dosen tidak menerima insentif transportasi.
+                </p>
+              </div>
             </div>
           </div>
 
@@ -727,8 +924,8 @@ export default function InsentifPage() {
                 <Icon name="plus" size={14} /> Atur tarif
               </button>
             </div>
-            <div className="table-wrap">
-              <table className="table">
+            <div className="table-wrap insentif-override-wrap">
+              <table className="table insentif-override-table">
                 <thead>
                   <tr>
                     <th>Mata kuliah</th>
@@ -751,18 +948,18 @@ export default function InsentifPage() {
                   )}
                   {overrideRates.map((rate) => (
                     <tr key={rate.id}>
-                      <td>
+                      <td data-label="Mata kuliah">
                         <span className="mono" style={{ fontFamily: "var(--font-mono)" }}>
                           {rate.mataKuliah?.kode || "-"}
                         </span>{" "}
                         {rate.mataKuliah?.nama || "-"}
                       </td>
-                      <td>{rate.peranLabel}</td>
-                      <td className="num">{rupiah(rate.nominalPerPertemuan)}</td>
-                      <td>
+                      <td data-label="Peran">{rate.peranLabel}</td>
+                      <td className="num" data-label="Tarif">{rupiah(rate.nominalPerPertemuan)}</td>
+                      <td data-label="Sumber">
                         <span className="badge badge-info">Override MK</span>
                       </td>
-                      <td>
+                      <td data-label="Aksi">
                         <div className="table-actions">
                           <button
                             type="button"
@@ -808,7 +1005,11 @@ export default function InsentifPage() {
             <div className="ops-stat">
               <div className="ops-stat-label">Total insentif</div>
               <div className="ops-stat-value">{rupiah(ringkasan.totalNominal)}</div>
-              <div className="ops-stat-note">Sesuai tarif berlaku</div>
+              <div className="ops-stat-note">
+                {ringkasan.totalTransport > 0
+                  ? `Termasuk transport ${rupiah(ringkasan.totalTransport)}`
+                  : "Sesuai tarif berlaku"}
+              </div>
             </div>
             <div className="ops-stat">
               <div className="ops-stat-label">Pengajar</div>
@@ -822,16 +1023,26 @@ export default function InsentifPage() {
             </div>
           </div>
 
-          <div className="card reveal reveal-2">
+          <div className="card reveal reveal-2 insentif-rekap-card">
             <div className="card-head">
               <div>
                 <div className="card-title">Rekap insentif</div>
                 <div className="card-note">
                   Dikelompokkan berdasarkan peran, lalu per pengajar. Gunakan filter Bulan untuk membatasi periode.
-                  Hanya pertemuan hadir yang divalidasi KM dan disetujui kaprodi yang dihitung.
+                  Hanya pertemuan hadir yang divalidasi KM dan disetujui kaprodi yang dihitung. Transport instruktur
+                  dihitung sekali per hari, bukan per sesi.
                 </div>
               </div>
               <div style={{ display: "flex", gap: 6, flexWrap: "wrap" }}>
+                <button
+                  type="button"
+                  className="btn btn-primary btn-sm"
+                  onClick={() => void exportExcel()}
+                  disabled={!people.length || exporting}
+                >
+                  <Icon name="report" size={14} />{" "}
+                  {exporting ? "Menyiapkan..." : "Ekspor Excel"}
+                </button>
                 <button
                   type="button"
                   className="btn btn-ghost btn-sm"
@@ -905,6 +1116,32 @@ export default function InsentifPage() {
                     </option>
                   ))}
                 </select>
+              </div>
+              <div className="field krec-filter" style={{ display: "flex", gap: 8, alignItems: "flex-end" }}>
+                <label className="field-label" style={{ marginBottom: 6, width: 100 }}>
+                  Pertemuan
+                </label>
+                <div style={{ display: "flex", gap: 6, flex: 1 }}>
+                  <input
+                    id="insentif-pertemuan-dari"
+                    className="input"
+                    type="number"
+                    min={1}
+                    placeholder="Dari"
+                    value={pertemuanDari}
+                    onChange={(e) => setPertemuanDari(e.target.value)}
+                  />
+                  <span style={{ alignSelf: "center", fontSize: 12, color: "var(--ink-soft)" }}>–</span>
+                  <input
+                    id="insentif-pertemuan-sampai"
+                    className="input"
+                    type="number"
+                    min={1}
+                    placeholder="Sampai"
+                    value={pertemuanSampai}
+                    onChange={(e) => setPertemuanSampai(e.target.value)}
+                  />
+                </div>
               </div>
               <div className="field krec-search">
                 <label className="field-label" htmlFor="insentif-search">
@@ -1007,7 +1244,11 @@ export default function InsentifPage() {
               disabled={saving || !editor?.mataKuliahId}
               onClick={() => {
                 if (!editor) return;
-                void saveRate(editor.mataKuliahId, editor.peran, editor.nominal);
+                void saveRate({
+                  peran: editor.peran,
+                  mataKuliahId: editor.mataKuliahId,
+                  nominalPerPertemuan: editor.nominal,
+                });
               }}
             >
               Simpan tarif

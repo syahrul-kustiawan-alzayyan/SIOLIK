@@ -552,22 +552,22 @@ export default function KoordinatorPage() {
               </Link>
             </div>
           </div>
-          <div style={{ display: "flex", gap: 12, flexWrap: "wrap", marginBottom: 14 }}>
-            <div style={{ display: "flex", flexDirection: "column", gap: 2, minWidth: 110 }}>
-              <span style={{ fontSize: 11, fontWeight: 700, letterSpacing: "0.06em", textTransform: "uppercase", color: "var(--ink-soft)" }}>Instruktur</span>
-              <span style={{ fontFamily: "var(--font-mono)", fontSize: 20, fontWeight: 700, color: "var(--ink)" }}>
+          <div className="mini-stat-row">
+            <div className="mini-stat">
+              <span className="mini-stat-label">Instruktur</span>
+              <span className="mini-stat-value">
                 {instructorCount}
               </span>
             </div>
-            <div style={{ display: "flex", flexDirection: "column", gap: 2, minWidth: 110 }}>
-              <span style={{ fontSize: 11, fontWeight: 700, letterSpacing: "0.06em", textTransform: "uppercase", color: "var(--ink-soft)" }}>Asisten Dosen</span>
-              <span style={{ fontFamily: "var(--font-mono)", fontSize: 20, fontWeight: 700, color: "var(--ink)" }}>
+            <div className="mini-stat">
+              <span className="mini-stat-label">Asisten Dosen</span>
+              <span className="mini-stat-value">
                 {asistenCount}
               </span>
             </div>
-            <div style={{ display: "flex", flexDirection: "column", gap: 2, minWidth: 110 }}>
-              <span style={{ fontSize: 11, fontWeight: 700, letterSpacing: "0.06em", textTransform: "uppercase", color: "var(--ink-soft)" }}>Total Sesi</span>
-              <span style={{ fontFamily: "var(--font-mono)", fontSize: 20, fontWeight: 700, color: "var(--ink)" }}>
+            <div className="mini-stat">
+              <span className="mini-stat-label">Total Sesi</span>
+              <span className="mini-stat-value">
                 {totalCourseSessions}
               </span>
             </div>

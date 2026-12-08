@@ -5,6 +5,8 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { api, getSelectedPeriodeId, withPeriode } from "@/lib/api";
 import { Icon } from "@/components/Icon";
+import { RoleBadge } from "@/components/RoleBadge";
+import { sortPengajar } from "@/lib/sort-pengajar";
 import QRCode from "qrcode";
 
 const STATUS_OPTIONS = [
@@ -168,7 +170,7 @@ function ClassSessionItem({
               />
             </div>
             <div className="team-member-list">
-              {s.members.map((m) => (
+              {sortPengajar(s.members).map((m) => (
                 <div key={m.attendanceId} className="team-member-row">
                   <span className="team-avatar" aria-hidden="true">
                     {initials(m.nama)}
@@ -248,7 +250,7 @@ function ClassSessionItem({
               {s.materi ? cleanText(s.materi) : "Materi belum diisi"}
             </p>
             <div className="class-session-members">
-              {s.members.map((m) => (
+              {sortPengajar(s.members).map((m) => (
                 <span
                   key={m.id}
                   className={`class-member ${
@@ -263,9 +265,7 @@ function ClassSessionItem({
                     {m.nama.split(" ")[0]}
                   </span>
                   {m.peran && (
-                    <span className="class-member-role">
-                      {m.peran === "INSTRUKTUR" ? "Instruktur" : "Asisten dosen"}
-                    </span>
+                    <RoleBadge peran={m.peran} className="class-member-role" />
                   )}
                 </span>
               ))}

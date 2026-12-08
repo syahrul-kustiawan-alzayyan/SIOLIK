@@ -8,6 +8,7 @@ import { PublicShell } from "@/components/PublicShell";
 import { CopyCode } from "@/components/CopyCode";
 import { Modal } from "@/components/Modal";
 import { labDisplayName } from "@/lib/lab-label";
+import { usePageCopy } from "@/lib/use-page-copy";
 
 const KATEGORI = [
   { value: "PERANGKAT", label: "Perangkat" },
@@ -61,6 +62,11 @@ export default function KendalaInfoPage() {
   const [msg, setMsg] = useState<{ type: string; text: string } | null>(null);
   const [submitting, setSubmitting] = useState(false);
   const [created, setCreated] = useState<{ nomorTiket: string; createdAt: string } | null>(null);
+  const copy = usePageCopy("kendala", {
+    eyebrow: "Informasi laboratorium",
+    title: "Pelaporan kendala laboratorium",
+    note: "Laporkan kerusakan perangkat, gangguan jaringan, atau masalah fasilitas. Tidak perlu masuk - isi deskripsi dan minimal salah satu kontak (email atau NIM) kami catat untuk verifikasi status nanti.",
+  });
 
   const [statusNomor, setStatusNomor] = useState("");
   const [statusIdentitas, setStatusIdentitas] = useState("");
@@ -162,16 +168,12 @@ export default function KendalaInfoPage() {
         <div className="section-head" style={{ marginTop: 12 }}>
           <div>
             <p className="hero-eyebrow" style={{ marginBottom: 8 }}>
-              Informasi laboratorium
+              {copy.eyebrow}
             </p>
             <h1 className="page-title" style={{ margin: 0 }}>
-              Pelaporan kendala laboratorium
+              {copy.title}
             </h1>
-            <p className="section-note">
-              Laporkan kerusakan perangkat, gangguan jaringan, atau masalah fasilitas. Tidak perlu
-              masuk - isi deskripsi dan minimal salah satu kontak (email atau NIM) kami catat untuk
-              verifikasi status nanti.
-            </p>
+            <p className="section-note">{copy.note}</p>
           </div>
           <button
             type="button"

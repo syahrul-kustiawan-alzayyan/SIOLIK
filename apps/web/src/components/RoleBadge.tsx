@@ -23,10 +23,9 @@ function normalizePeran(peran?: string | null) {
 }
 
 /**
- * Badge peran pengajar dengan dua tampilan berbeda: instruktur memakai pil
- * padat biru tua, asisten dosen memakai pil garis putus-putus biru muda.
- * Perbedaan bentuk dan warna membuat keduanya langsung terbaca tanpa
- * bergantung pada warna saja.
+ * Badge peran pengajar dengan bentuk pil yang sama: instruktur biru dan asisten
+ * dosen oranye. Perbedaan warna membuat peran langsung terbaca, sementara
+ * bentuk yang seragam menjaga tampilan daftar tim tetap konsisten.
  */
 export function RoleBadge({
   peran,

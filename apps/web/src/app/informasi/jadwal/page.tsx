@@ -7,6 +7,7 @@ import { Icon } from "@/components/Icon";
 import { PublicShell } from "@/components/PublicShell";
 import { ScheduleGrid, hourRangeFor } from "@/components/ScheduleGrid";
 import { ScheduleDetailModal } from "@/components/ScheduleDetailModal";
+import { usePageCopy } from "@/lib/use-page-copy";
 
 const HARI = ["Minggu", "Senin", "Selasa", "Rabu", "Kamis", "Jumat", "Sabtu"];
 
@@ -16,6 +17,11 @@ export default function JadwalPage() {
   const [detail, setDetail] = useState<any>(null);
   const [filterLab, setFilterLab] = useState("");
   const [day, setDay] = useState<number>(new Date().getDay());
+  const copy = usePageCopy("jadwal", {
+    eyebrow: "Informasi laboratorium",
+    title: "Jadwal laboratorium",
+    note: "Jadwal praktikum yang sedang berjalan. Slot di luar jadwal ini dapat diajukan melalui halaman peminjaman.",
+  });
 
   useEffect(() => {
     api<any[]>("/labs").then(setLabs).catch(() => {});
@@ -39,15 +45,12 @@ export default function JadwalPage() {
         <div className="section-head" style={{ marginTop: 12 }}>
           <div>
             <p className="hero-eyebrow" style={{ marginBottom: 8 }}>
-              Informasi laboratorium
+              {copy.eyebrow}
             </p>
             <h1 className="page-title" style={{ margin: 0 }}>
-              Jadwal laboratorium
+              {copy.title}
             </h1>
-            <p className="section-note">
-              Jadwal praktikum yang sedang berjalan. Slot di luar jadwal ini dapat diajukan melalui
-              halaman peminjaman.
-            </p>
+            <p className="section-note">{copy.note}</p>
           </div>
           <div className="field" style={{ minWidth: 240, maxWidth: 320, flex: "0 1 320px" }}>
             <label htmlFor="landing-lab">Filter lab</label>
