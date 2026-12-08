@@ -36,14 +36,14 @@ const NAV: NavItem[] = [
   { href: "/dosen", label: "Dosen", icon: "users", roles: ["ADMIN_SYSTEM", "COORDINATOR", "KAPRODI", "DEKAN"], group: "Manajemen Data", coordGroup: "Manajemen Pengajar", hiddenFor: ["INSTRUKTUR", "ASISTEN_DOSEN"] },
   { href: "/staff", label: "Asisten & Dosen", icon: "staff", roles: ["ADMIN_SYSTEM", "COORDINATOR", "KAPRODI", "DEKAN"], group: "Manajemen Data", coordGroup: "Manajemen Pengajar", hiddenFor: ["INSTRUKTUR", "ASISTEN_DOSEN"] },
   { href: "/bookings", label: "Peminjaman", icon: "booking", roles: ["ADMIN_SYSTEM", "COORDINATOR", "USER", "LEADER", "DEKAN"], group: "Operasi Laboratorium", coordGroup: "Operasi Laboratorium", hiddenFor: ["INSTRUKTUR", "ASISTEN_DOSEN"] },
-  { href: "/attendance", label: "Absensi", kaprodiLabel: "Rekap Absensi", dekanLabel: "Rekap Absensi", icon: "scan-line", roles: ["ADMIN_SYSTEM", "USER", "LEADER", "INSTRUKTUR", "ASISTEN_DOSEN", "KAPRODI", "DEKAN"], group: "Operasi Laboratorium" },
+  { href: "/attendance", label: "Absensi", kaprodiLabel: "Rekap Absensi", dekanLabel: "Praktikum", icon: "scan-line", roles: ["ADMIN_SYSTEM", "USER", "LEADER", "INSTRUKTUR", "ASISTEN_DOSEN", "KAPRODI", "DEKAN"], group: "Operasi Laboratorium" },
   { href: "/issues", label: "Kendala", icon: "issue", roles: ["ADMIN_SYSTEM", "COORDINATOR", "USER", "LEADER", "DEKAN"], group: "Operasi Laboratorium", coordGroup: "Operasi Laboratorium", hiddenFor: ["INSTRUKTUR", "ASISTEN_DOSEN"] },
   { href: "/instruktur/matakuliah", label: "Mata Kuliah Saya", icon: "book", roles: ["INSTRUKTUR", "ASISTEN_DOSEN"], group: "Operasi Laboratorium" },
   { href: "/recruitment", label: "Rekrutmen", icon: "recruitment", roles: null, group: "Manajemen Data", coordGroup: "Manajemen Pengajar", hiddenFor: ["INSTRUKTUR", "ASISTEN_DOSEN"] },
-  { href: "/labs", label: "Lab", icon: "cpu", roles: ["ADMIN_SYSTEM", "COORDINATOR", "KAPRODI", "DEKAN"], group: "Manajemen Data", coordGroup: "Data Referensi", hiddenFor: ["INSTRUKTUR", "ASISTEN_DOSEN"] },
+  { href: "/labs", label: "Lab", icon: "cpu", roles: ["ADMIN_SYSTEM", "COORDINATOR", "KAPRODI"], group: "Manajemen Data", coordGroup: "Data Referensi", hiddenFor: ["INSTRUKTUR", "ASISTEN_DOSEN"] },
   { href: "/inventory", label: "Inventaris", icon: "database", roles: ["ADMIN_SYSTEM", "COORDINATOR", "KAPRODI", "DEKAN"], group: "Manajemen Data", coordGroup: "Data Referensi", hiddenFor: ["INSTRUKTUR", "ASISTEN_DOSEN"] },
   { href: "/attendance/admin", label: "Admin Absensi", icon: "attendance", roles: ["ADMIN_SYSTEM", "LEADER"], group: "Manajemen Data" },
-  { href: "/insentif", label: "Insentif", icon: "binary", roles: ["ADMIN_SYSTEM", "LEADER", "KAPRODI", "DEKAN"], group: "Manajemen Data" },
+  { href: "/insentif", label: "Insentif", icon: "binary", roles: ["ADMIN_SYSTEM", "LEADER", "KAPRODI"], group: "Manajemen Data" },
 
   // --- Wawasan & Sistem ---
   { href: "/reports", label: "Laporan", icon: "network", roles: ["ADMIN_SYSTEM", "LEADER"], group: "Wawasan & Sistem" },
@@ -358,7 +358,12 @@ export default function Chrome({ children }: { children: React.ReactNode }) {
   });
   const groupOf = (n: NavItem) => {
     if (role === "COORDINATOR" && n.coordGroup) return n.coordGroup;
-    if (isDekan) return "Menu Dekan";
+    if (isDekan) {
+      if (n.href === "/dekan") return "Dasbor";
+      if (n.href === "/schedules" || n.href === "/issues" || n.href === "/bookings" || n.href === "/attendance") return "Operasi Laboratorium";
+      if (n.href === "/courses" || n.href === "/dosen" || n.href === "/staff" || n.href === "/inventory") return "Manajemen Data";
+      return "Menu Dekan";
+    }
     if (isKaprodi) {
       // Section khusus kaprodi, tidak mengikuti section koordinator
       if (n.href === "/kaprodi" || n.href === "/schedules" || n.href === "/attendance" || n.href === "/issues") return "Dasbor & Operasi";

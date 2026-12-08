@@ -11,7 +11,7 @@ export class InsentifController {
   constructor(private svc: InsentifService) {}
 
   @Get("rates")
-  @Roles("KAPRODI", "DEKAN")
+  @Roles("KAPRODI")
   rates(@Query() q: any, @Req() req: Request) {
     return this.svc.rates((req as any).user, q);
   }
@@ -29,13 +29,13 @@ export class InsentifController {
   }
 
   @Get("rekap")
-  @Roles("KAPRODI", "DEKAN", "ADMIN_SYSTEM", "LEADER", "INSTRUKTUR", "ASISTEN_DOSEN")
+  @Roles("KAPRODI", "ADMIN_SYSTEM", "LEADER", "INSTRUKTUR", "ASISTEN_DOSEN")
   rekap(@Query() q: any, @Req() req: Request) {
     return this.svc.rekap((req as any).user, q);
   }
 
   @Get("export")
-  @Roles("KAPRODI", "DEKAN", "ADMIN_SYSTEM", "LEADER", "INSTRUKTUR", "ASISTEN_DOSEN")
+  @Roles("KAPRODI", "ADMIN_SYSTEM", "LEADER", "INSTRUKTUR", "ASISTEN_DOSEN")
   async exportXlsx(@Query() q: any, @Req() req: Request, @Res() res: Response) {
     const { buffer, filename } = await this.svc.exportXlsx((req as any).user, q);
     const asciiName = filename.replace(/[^\x20-\x7E]/g, "_");

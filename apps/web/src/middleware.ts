@@ -22,12 +22,12 @@ const ROLE_RULES: { prefix: string; roles: string[] }[] = [
   { prefix: "/konten", roles: ["ADMIN_SYSTEM"] },
   { prefix: "/pengaturan", roles: ["ADMIN_SYSTEM"] },
   { prefix: "/audit", roles: ["ADMIN_SYSTEM"] },
-  { prefix: "/labs", roles: ["ADMIN_SYSTEM", "COORDINATOR", "DEKAN"] },
+  { prefix: "/labs", roles: ["ADMIN_SYSTEM", "COORDINATOR"] },
   { prefix: "/inventory", roles: ["ADMIN_SYSTEM", "COORDINATOR", "USER", "LEADER", "INSTRUKTUR", "ASISTEN_DOSEN", "DEKAN"] },
   { prefix: "/reports", roles: ["ADMIN_SYSTEM", "LEADER"] },
   { prefix: "/prodi", roles: ["ADMIN_SYSTEM", "LEADER"] },
   { prefix: "/kaprodi", roles: ["ADMIN_SYSTEM", "LEADER", "KAPRODI"] },
-  { prefix: "/insentif", roles: ["ADMIN_SYSTEM", "LEADER", "KAPRODI", "DEKAN", "INSTRUKTUR", "ASISTEN_DOSEN"] },
+  { prefix: "/insentif", roles: ["ADMIN_SYSTEM", "LEADER", "KAPRODI", "INSTRUKTUR", "ASISTEN_DOSEN"] },
   { prefix: "/notifications", roles: ["ADMIN_SYSTEM", "COORDINATOR", "USER", "LEADER", "INSTRUKTUR", "ASISTEN_DOSEN", "KAPRODI", "DEKAN"] },
 ];
 

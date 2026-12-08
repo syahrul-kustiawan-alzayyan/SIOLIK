@@ -28,6 +28,7 @@ export default function AttendancePage() {
   const [enrollSesi, setEnrollSesi] = useState<any>(null);
   const [enrollments, setEnrollments] = useState<any[]>([]);
   const [users, setUsers] = useState<any[]>([]);
+  const [schedules, setSchedules] = useState<any[]>([]);
   const [pickUser, setPickUser] = useState("");
   const [historyOpen, setHistoryOpen] = useState(false);
   const [historyPage, setHistoryPage] = useState(1);
@@ -70,6 +71,9 @@ export default function AttendancePage() {
       }
       if (["ADMIN_SYSTEM", "COORDINATOR"].includes(m?.user?.role)) {
         api<any[]>("/users?pageSize=100").then(setUsers).catch(() => {});
+      }
+      if (m?.user?.role === "DEKAN") {
+        api<any[]>("/schedules" + (Object.keys(withPeriode({})).length ? "?" + new URLSearchParams(withPeriode({}) as Record<string, string>).toString() : "")).then(setSchedules).catch(() => setSchedules([]));
       }
     } catch (e: any) {
       setMsg({ type: "danger", text: e.message });
@@ -183,37 +187,19 @@ export default function AttendancePage() {
     }
   }
 
-  // Dekan: tampilkan rekap kehadiran lintas prodi (baca-saja).
+  // Dekan: tampilkan jadwal praktikum lintas prodi (baca-saja).
   if (isDekan) {
-    const hadir = list.filter((a) => a.status === "HADIR").length;
-    const total = list.length;
-    const tidakHadir = Math.max(0, total - hadir);
-    const rate = total ? Math.round((hadir / total) * 100) : 0;
-
-    // Group by mata kuliah (computed inline, not via useMemo, to keep hooks
-    // unconditional at the top level of the component).
-    const byMk = (() => {
-      const map = new Map<string, { kode: string; nama: string; hadir: number; total: number }>();
-      for (const a of list) {
-        const mk = a.sesi?.mataKuliah || "-";
-        if (!map.has(mk)) map.set(mk, { kode: mk, nama: mk, hadir: 0, total: 0 });
-        const cur = map.get(mk)!;
-        cur.total += 1;
-        if (a.status === "HADIR") cur.hadir += 1;
-      }
-      return Array.from(map.values()).map((m) => ({
-        ...m,
-        rate: m.total ? Math.round((m.hadir / m.total) * 100) : 0,
-      }));
-    })();
+    const totalCourses = new Set(schedules.map((s) => s.course?.id)).size;
+    const totalLabs = new Set(schedules.map((s) => s.lab?.id)).size;
+    const totalInstruktur = new Set(schedules.map((s) => s.course?.instruktur?.id).filter(Boolean)).size;
 
     return (
       <>
         <div className="page-header">
           <div>
-            <h1 className="page-title">Rekap Absensi</h1>
+            <h1 className="page-title">Praktikum</h1>
             <p className="page-subtitle">
-              Kehadiran instruktur dan asisten dosen di seluruh program studi (baca-saja).
+              Data sesi mata kuliah praktikum di seluruh program studi (baca-saja).
             </p>
           </div>
         </div>
@@ -221,81 +207,78 @@ export default function AttendancePage() {
         <div className="ops-strip reveal">
           <div className="ops-stat">
             <span className="ops-stat-label">
-              <Icon name="calendar" size={14} /> Total catatan
+              <Icon name="calendar" size={14} /> Sesi Praktikum
             </span>
-            <span className="ops-stat-value">{total}</span>
-            <span className="ops-stat-note">catatan kehadiran</span>
+            <span className="ops-stat-value">{schedules.length}</span>
+            <span className="ops-stat-note">sesi jadwal praktikum</span>
           </div>
           <div className="ops-stat">
             <span className="ops-stat-label">
-              <Icon name="check" size={14} /> Hadir
+              <Icon name="book" size={14} /> Mata Kuliah
             </span>
-            <span className="ops-stat-value">{hadir}</span>
-            <span className="ops-stat-note">{rate}% tingkat kehadiran</span>
+            <span className="ops-stat-value">{totalCourses}</span>
+            <span className="ops-stat-note">mata kuliah praktikum</span>
           </div>
           <div className="ops-stat">
             <span className="ops-stat-label">
-              <Icon name="alert" size={14} /> Tidak hadir
+              <Icon name="cpu" size={14} /> Laboratorium
             </span>
-            <span className="ops-stat-value">{tidakHadir}</span>
-            <span className="ops-stat-note">{total ? Math.round((tidakHadir / total) * 100) : 0}%</span>
+            <span className="ops-stat-value">{totalLabs}</span>
+            <span className="ops-stat-note">lab yang digunakan</span>
           </div>
           <div className="ops-stat">
             <span className="ops-stat-label">
-              <Icon name="book" size={14} /> Mata kuliah
+              <Icon name="staff" size={14} /> Instruktur
             </span>
-            <span className="ops-stat-value">{byMk.length}</span>
-            <span className="ops-stat-note">mata kuliah tercatat</span>
+            <span className="ops-stat-value">{totalInstruktur}</span>
+            <span className="ops-stat-note">pengajar praktikum</span>
           </div>
         </div>
 
         <div className="card reveal reveal-2">
           <div className="card-head">
             <div>
-              <h2 className="card-title">Riwayat Kehadiran</h2>
-              <p className="card-note">Semua catatan kehadiran instruktur dan asisten dosen (baca-saja).</p>
+              <h2 className="card-title">Jadwal Praktikum</h2>
+              <p className="card-note">Seluruh sesi praktikum dari semua program studi (baca-saja).</p>
             </div>
           </div>
           <div className="table-wrap">
             <table className="table">
               <thead>
                 <tr>
-                  <th>Mata kuliah</th>
+                  <th>Mata Kuliah</th>
                   <th>Kelas</th>
-                  <th>Pengajar</th>
-                  <th>Peran</th>
-                  <th>Tanggal</th>
-                  <th>Status</th>
+                  <th>Instruktur</th>
+                  <th>Lab</th>
+                  <th>Hari</th>
+                  <th>Jam</th>
+                  <th>Semester</th>
                 </tr>
               </thead>
               <tbody>
-                {visibleHistory.length === 0 ? (
+                {schedules.length === 0 ? (
                   <tr>
-                    <td colSpan={6}>
+                    <td colSpan={7}>
                       <div className="empty" style={{ padding: 24 }}>
                         <Icon name="calendar" size={24} />
-                        <p className="empty-title">Belum ada catatan kehadiran</p>
-                        <p className="empty-text">Data akan tampil setelah instruktur mencatat pertemuan.</p>
+                        <p className="empty-title">Belum ada jadwal praktikum</p>
+                        <p className="empty-text">Data jadwal akan tampil setelah ada jadwal yang dibuat.</p>
                       </div>
                     </td>
                   </tr>
                 ) : (
-                  visibleHistory.map((a) => (
-                    <tr key={a.id}>
+                  schedules.map((s) => (
+                    <tr key={s.id}>
                       <td>
-                        <span className="badge badge-muted mono">{a.sesi?.mataKuliah || "-"}</span>
+                        <span className="badge badge-muted mono">{s.course?.kode || "-"}</span>
+                        <span className="dosen-course-name">{s.course?.nama || "-"}</span>
                       </td>
-                      <td className="num">{a.sesi?.kelas || "-"}</td>
-                      <td>{a.user?.nama || "-"}</td>
-                      <td>
-                        <RoleBadge peran={a.user?.peran || a.user?.role || ""} />
-                      </td>
-                      <td className="num">{a.tanggal ? new Date(a.tanggal).toLocaleDateString("id-ID", { day: "2-digit", month: "short", year: "numeric" }) : "-"}</td>
-                      <td>
-                        <span className={`badge ${a.status === "HADIR" ? "badge-success" : "badge-danger"}`}>
-                          {a.status === "HADIR" ? "Hadir" : "Tidak hadir"}
-                        </span>
-                      </td>
+                      <td className="num">{s.kelas || "-"}</td>
+                      <td>{s.course?.instruktur?.nama || "-"}</td>
+                      <td>{s.lab?.kode || "-"}</td>
+                      <td className="num">{HARI[s.hari ?? 0] || "-"}</td>
+                      <td className="num">{s.jamMulai}–{s.jamSelesai}</td>
+                      <td className="num">{s.semester || "-"}</td>
                     </tr>
                   ))
                 )}
@@ -303,18 +286,6 @@ export default function AttendancePage() {
             </table>
           </div>
         </div>
-
-        {!loading && visibleHistory.length > historyPageSize && (
-          <Pagination
-            total={list.length}
-            page={currentHistoryPage}
-            pageSize={historyPageSize}
-            onChange={(nextPage, nextSize) => {
-              setHistoryPage(nextPage);
-              setHistoryPageSize(nextSize);
-            }}
-          />
-        )}
       </>
     );
   }
