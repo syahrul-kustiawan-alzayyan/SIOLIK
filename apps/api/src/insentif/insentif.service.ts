@@ -1,6 +1,12 @@
 import { BadRequestException, ForbiddenException, Injectable, NotFoundException } from "@nestjs/common";
 import { PrismaService } from "../prisma/prisma.service";
 import { AuditService } from "../audit/audit.service";
+import {
+  buildInsentifWorkbook,
+  insentifFilename,
+  type InsentifRateRow,
+  type InsentifWorkbookOptions,
+} from "./insentif-workbook";
 
 type Actor = { sub?: string; role?: string; prodiId?: string | null };
 type Peran = "INSTRUKTUR" | "ASISTEN_DOSEN";
@@ -155,6 +161,7 @@ export class InsentifService {
       peran: rate.peran,
       peranLabel: PERAN_LABEL[rate.peran as Peran] || rate.peran,
       nominalPerPertemuan: rate.nominalPerPertemuan,
+      nominalTransportasi: rate.nominalTransportasi ?? 0,
       scopeKey: rate.scopeKey,
       scope: rate.mataKuliahId ? "Mata kuliah" : "Default prodi",
       createdBy: rate.createdBy,
@@ -193,9 +200,18 @@ export class InsentifService {
       throw new BadRequestException("Peran harus INSTRUKTUR atau ASISTEN_DOSEN");
     }
 
-    const nominal = Number(body?.nominalPerPertemuan);
-    if (!Number.isFinite(nominal) || !Number.isInteger(nominal) || nominal < 0) {
-      throw new BadRequestException("Nominal harus bilangan bulat tidak negatif");
+    const hasNominal = body?.nominalPerPertemuan !== undefined && body?.nominalPerPertemuan !== null;
+    const hasTransportasi =
+      body?.nominalTransportasi !== undefined && body?.nominalTransportasi !== null;
+
+    let nominal: number | undefined;
+    if (hasNominal) {
+      nominal = Number(body.nominalPerPertemuan);
+      if (!Number.isFinite(nominal) || !Number.isInteger(nominal) || nominal < 0) {
+        throw new BadRequestException("Nominal harus bilangan bulat tidak negatif");
+      }
+    } else if (!hasTransportasi) {
+      throw new BadRequestException("Nominal wajib diisi");
     }
 
     let mataKuliahId: string | null = null;
@@ -211,13 +227,36 @@ export class InsentifService {
       mataKuliahId = course.id;
     }
 
+    let nominalTransportasi: number | undefined;
+    if (hasTransportasi) {
+      nominalTransportasi = Number(body.nominalTransportasi);
+      if (
+        !Number.isFinite(nominalTransportasi) ||
+        !Number.isInteger(nominalTransportasi) ||
+        nominalTransportasi < 0
+      ) {
+        throw new BadRequestException("Nominal transportasi harus bilangan bulat tidak negatif");
+      }
+      if (peran !== "INSTRUKTUR" || mataKuliahId) {
+        throw new BadRequestException(
+          "Transportasi hanya berlaku untuk tarif default prodi peran instruktur",
+        );
+      }
+    }
+
     const key = scopeKey(scope.prodiIds[0], mataKuliahId, periodeId, peran);
     const existing = await this.prisma.incentiveRate.findUnique({ where: { scopeKey: key } });
-    const data = {
-      nominalPerPertemuan: nominal,
+    const data: {
+      nominalPerPertemuan?: number;
+      nominalTransportasi?: number;
+      updatedBy: string | null;
+      updatedAt: Date;
+    } = {
       updatedBy: actor.sub || null,
       updatedAt: new Date(),
     };
+    if (hasNominal) data.nominalPerPertemuan = nominal;
+    if (hasTransportasi) data.nominalTransportasi = nominalTransportasi;
 
     const saved = existing
       ? await this.prisma.incentiveRate.update({
@@ -235,7 +274,8 @@ export class InsentifService {
             mataKuliahId,
             periodeId,
             peran,
-            nominalPerPertemuan: nominal,
+            nominalPerPertemuan: nominal ?? 0,
+            nominalTransportasi: nominalTransportasi ?? 0,
             scopeKey: key,
             createdBy: actor.sub || null,
             updatedBy: actor.sub || null,
@@ -313,6 +353,23 @@ export class InsentifService {
       };
     }
 
+    if (q?.pertemuanDari != null || q?.pertemuanSampai != null) {
+      const dari = q?.pertemuanDari != null ? Number(q.pertemuanDari) : undefined;
+      const sampai = q?.pertemuanSampai != null ? Number(q.pertemuanSampai) : undefined;
+      if (dari != null && (!Number.isInteger(dari) || dari < 1)) {
+        throw new BadRequestException("Pertemuan dari harus bilangan bulat positif");
+      }
+      if (sampai != null && (!Number.isInteger(sampai) || sampai < 1)) {
+        throw new BadRequestException("Pertemuan sampai harus bilangan bulat positif");
+      }
+      if (dari != null && sampai != null && dari > sampai) {
+        throw new BadRequestException("Pertemuan dari tidak boleh lebih besar dari pertemuan sampai");
+      }
+      where.pertemuanKe = {};
+      if (dari != null) where.pertemuanKe.gte = dari;
+      if (sampai != null) where.pertemuanKe.lte = sampai;
+    }
+
     const attendances = await this.prisma.attendance.findMany({
       where,
       include: {
@@ -339,10 +396,20 @@ export class InsentifService {
         mataKuliahId: true,
         peran: true,
         nominalPerPertemuan: true,
+        nominalTransportasi: true,
       },
     });
     const rateMap = new Map(
       rates.map((r) => [scopeKey(r.prodiId, r.mataKuliahId, common.periodeId, r.peran as Peran), r.nominalPerPertemuan]),
+    );
+    // Transportasi hanya memakai tarif default prodi untuk instruktur, bukan override MK.
+    const transportMap = new Map(
+      rates
+        .filter(
+          (r) =>
+            r.peran === "INSTRUKTUR" && !r.mataKuliahId && (r.nominalTransportasi ?? 0) > 0,
+        )
+        .map((r) => [r.prodiId, r.nominalTransportasi] as const),
     );
 
     type Row = {
@@ -414,6 +481,8 @@ export class InsentifService {
           tarif,
           tarifSumber: override !== null ? "override" : fallback !== null ? "default" : null,
           belumDiatur: tarif === null,
+          tarifTransportasi:
+            bucket.peran === "INSTRUKTUR" ? (transportMap.get(bucket.prodiId) ?? 0) : 0,
           total: (tarif ?? 0) * pertemuanCount,
           pertemuan: bucket.pertemuan,
         };
@@ -434,14 +503,78 @@ export class InsentifService {
         return a.peran.localeCompare(b.peran);
       });
 
+    // Transport dihitung sekali per pengajar per hari, bukan per sesi/kelas.
+    // Bila pengajar mencakup beberapa prodi, pakai tarif transport tertinggi
+    // agar satu hari tetap satu kali bayar dan hasilnya deterministik.
+    const hariTransportasi = new Map<string, { tarif: number; tanggal: Set<string> }>();
+    for (const row of rows) {
+      if (row.peran !== "INSTRUKTUR" || row.tarifTransportasi <= 0) continue;
+      let entry = hariTransportasi.get(row.user.id);
+      if (!entry) {
+        entry = { tarif: row.tarifTransportasi, tanggal: new Set<string>() };
+        hariTransportasi.set(row.user.id, entry);
+      } else if (row.tarifTransportasi > entry.tarif) {
+        entry.tarif = row.tarifTransportasi;
+      }
+      for (const pertemuan of row.pertemuan) entry.tanggal.add(pertemuan.tanggal);
+    }
+    const totalTransportasi = Array.from(hariTransportasi.values()).reduce(
+      (sum, entry) => sum + entry.tarif * entry.tanggal.size,
+      0,
+    );
+
     const summary = {
       totalPertemuan: rows.reduce((sum, r) => sum + r.pertemuanCount, 0),
-      totalNominal: rows.reduce((sum, r) => sum + r.total, 0),
+      totalNominal: rows.reduce((sum, r) => sum + r.total, 0) + totalTransportasi,
+      totalTransportasi,
       pengajarCount: rows.length,
       mataKuliahCount: new Set(rows.map((r) => r.mataKuliah.id)).size,
       belumDiaturCount: rows.filter((r) => r.belumDiatur).length,
     };
 
     return { ...common, canWrite: actor?.role === "KAPRODI", summary, rows };
+  }
+
+  /**
+   * Berkas Excel memakai data rekap yang sama dengan layar, sehingga filter
+   * prodi, mata kuliah, bulan, dan pencarian selalu identik dengan tampilan.
+   */
+  async exportXlsx(actor: Actor, q: any) {
+    const data = await this.rekap(actor, q);
+
+    // Tarif hanya boleh dibaca kaprodi/dekan; pengajar tetap mendapat rekap
+    // pribadinya tanpa lembar tarif.
+    const canReadRates = actor?.role === "KAPRODI" || actor?.role === "DEKAN";
+    const rates: InsentifRateRow[] = canReadRates
+      ? (await this.rates(actor, q)).rates
+      : [];
+
+    const prodiIds = data.prodis.map((prodi: { id: string }) => prodi.id);
+    const kaprodiRows = prodiIds.length
+      ? await this.prisma.prodi.findMany({
+          where: { id: { in: prodiIds } },
+          select: { id: true, kaproci: { select: { nama: true } } },
+        })
+      : [];
+    const kaprodiByProdi = new Map<string, string | null>(
+      kaprodiRows.map((prodi) => [prodi.id, prodi.kaproci?.nama || null]),
+    );
+
+    const options: InsentifWorkbookOptions = {
+      rates,
+      filters: {
+        prodiId: typeof q?.prodiId === "string" ? q.prodiId : undefined,
+        mataKuliahId: typeof q?.mataKuliahId === "string" ? q.mataKuliahId : undefined,
+        bulan: typeof q?.bulan === "string" ? q.bulan : undefined,
+        pertemuanDari: typeof q?.pertemuanDari === "string" ? Number(q.pertemuanDari) : undefined,
+        pertemuanSampai: typeof q?.pertemuanSampai === "string" ? Number(q.pertemuanSampai) : undefined,
+        search: typeof q?.search === "string" ? q.search.trim() : undefined,
+      },
+      kaprodiByProdi,
+      printedAt: new Date(),
+    };
+
+    const buffer = await buildInsentifWorkbook(data, options);
+    return { buffer, filename: insentifFilename(data, options) };
   }
 }

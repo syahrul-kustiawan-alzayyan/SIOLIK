@@ -109,6 +109,12 @@ export class AttendanceController {
     return this.svc.adminCourseDetail(courseId);
   }
 
+  @Post("admin/adjust")
+  @Roles("ADMIN_SYSTEM", "LEADER")
+  adminAdjust(@Body() body: any, @Req() req: Request) {
+    return this.svc.adminAdjustSession(body, (req as any).user);
+  }
+
   @Get("kaprodi/recap")
   @Roles("KAPRODI", "DEKAN")
   kaprodiRecap(@Query() q: any, @Req() req: Request) {

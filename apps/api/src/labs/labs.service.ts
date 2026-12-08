@@ -2,6 +2,29 @@ import { Injectable, BadRequestException } from "@nestjs/common";
 import { PrismaService } from "../prisma/prisma.service";
 import { AuditService } from "../audit/audit.service";
 
+const MAX_FOTO_LAB = 8;
+
+/**
+ * Membersihkan daftar foto lab. Hanya URL unggahan internal atau URL http(s)
+ * yang diterima agar nilai dari klien tidak masuk apa adanya ke database.
+ */
+function sanitizeFotoUrls(value: unknown): string[] {
+  if (!Array.isArray(value)) {
+    throw new BadRequestException("Daftar foto lab tidak valid");
+  }
+  const urls = value
+    .filter((item): item is string => typeof item === "string")
+    .map((item) => item.trim())
+    .filter(Boolean);
+  if (urls.length > MAX_FOTO_LAB) {
+    throw new BadRequestException(`Maksimal ${MAX_FOTO_LAB} foto per lab`);
+  }
+  if (urls.some((url) => !url.startsWith("/uploads/") && !/^https?:\/\//i.test(url))) {
+    throw new BadRequestException("URL foto lab tidak valid");
+  }
+  return urls;
+}
+
 @Injectable()
 export class LabsService {
   constructor(private prisma: PrismaService, private audit: AuditService) {}
@@ -14,13 +37,36 @@ export class LabsService {
 
   findOne(id: string) { return this.prisma.lab.findUnique({ where: { id } }); }
 
-  async create(data: { kode: string; nama: string; kapasitas: number; lokasi: string; foto?: string }, actorId?: string) {
+  async create(
+    data: {
+      kode: string;
+      nama: string;
+      kapasitas: number;
+      lokasi: string;
+      status?: any;
+      foto?: string | null;
+      fotoUrls?: string[];
+    },
+    actorId?: string,
+  ) {
     const exists = await this.prisma.lab.findUnique({ where: { kode: data.kode } });
     if (exists) throw new BadRequestException("Kode lab sudah ada");
     const current = await this.prisma.periode.findFirst({ where: { isCurrent: true }, select: { id: true } });
+    const fotoUrls =
+      data.fotoUrls !== undefined
+        ? sanitizeFotoUrls(data.fotoUrls)
+        : data.foto
+          ? sanitizeFotoUrls([data.foto])
+          : [];
     const lab = await this.prisma.lab.create({
       data: {
-        ...data,
+        kode: data.kode,
+        nama: data.nama,
+        kapasitas: Number(data.kapasitas),
+        lokasi: data.lokasi,
+        status: data.status,
+        foto: fotoUrls[0] ?? null,
+        fotoUrls,
         periodeId: (data as any).periodeId ?? current?.id ?? null,
         qrToken: `qr-${data.kode.toLowerCase()}-${Date.now()}`,
       },
@@ -29,14 +75,44 @@ export class LabsService {
     return lab;
   }
 
-  async update(id: string, data: { nama?: string; kapasitas?: number; lokasi?: string; status?: any; foto?: string; kode?: string }, actorId?: string) {
+  async update(
+    id: string,
+    data: {
+      nama?: string;
+      kapasitas?: number;
+      lokasi?: string;
+      status?: any;
+      foto?: string | null;
+      fotoUrls?: string[];
+      kode?: string;
+    },
+    actorId?: string,
+  ) {
     const before = await this.prisma.lab.findUnique({ where: { id } });
     if (!before) throw new BadRequestException("Lab tidak ditemukan");
     if (data.kode && data.kode !== before.kode) {
       const exists = await this.prisma.lab.findUnique({ where: { kode: data.kode } });
       if (exists) throw new BadRequestException("Kode lab sudah digunakan oleh lab lain");
     }
-    const lab = await this.prisma.lab.update({ where: { id }, data });
+
+    const patch: any = {};
+    if (data.kode !== undefined) patch.kode = data.kode;
+    if (data.nama !== undefined) patch.nama = data.nama;
+    if (data.kapasitas !== undefined) patch.kapasitas = Number(data.kapasitas);
+    if (data.lokasi !== undefined) patch.lokasi = data.lokasi;
+    if (data.status !== undefined) patch.status = data.status;
+    if (data.fotoUrls !== undefined) {
+      const fotoUrls = sanitizeFotoUrls(data.fotoUrls);
+      patch.fotoUrls = fotoUrls;
+      patch.foto = fotoUrls[0] ?? null;
+    } else if (data.foto !== undefined) {
+      // Kompatibilitas klien lama: satu foto tetap menjadi galeri satu item.
+      const foto = data.foto?.trim() || null;
+      patch.foto = foto;
+      patch.fotoUrls = foto ? [foto] : [];
+    }
+
+    const lab = await this.prisma.lab.update({ where: { id }, data: patch });
     if (actorId) await this.audit.log({ actorId, action: "UPDATE_LAB", objectType: "Lab", objectId: id, oldValue: before, newValue: lab });
     return lab;
   }

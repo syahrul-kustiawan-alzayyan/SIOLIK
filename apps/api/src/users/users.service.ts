@@ -3,7 +3,7 @@ import * as bcrypt from "bcrypt";
 import { PrismaService } from "../prisma/prisma.service";
 import { AuditService } from "../audit/audit.service";
 
-type Actor = { id: string; role: string };
+type Actor = { id: string; role: string; prodiId?: string | null };
 
 /** Sub-role akun yang boleh dibuat/dikelola koordinator. */
 const PROVISIONABLE_SUBROLES = ["MAHASISWA", "INSTRUKTUR", "ASISTEN_DOSEN"];
@@ -40,6 +40,80 @@ export class UsersService {
       skip: (page - 1) * pageSize,
       take: pageSize,
     });
+  }
+
+  /**
+   * Daftar dosen beserta prodi dan mata kuliah yang diampu.
+   *
+   * Akun berperan KAPRODI tidak dimasukkan meskipun memiliki sub-peran DOSEN,
+   * karena peran utamanya adalah pimpinan program studi. Kaprodi yang membuka
+   * halaman ini hanya menerima dosen yang terhubung ke prodinya. Relasi prodi
+   * diambil dari dua sumber karena akun dosen lama belum tentu memiliki
+   * `prodiId`: prodi akun itu sendiri dan prodi mata kuliah yang diampu.
+   */
+  async findDosen(actor?: Actor) {
+    const scopeProdiId = actor?.role === "KAPRODI" ? actor.prodiId : null;
+    if (actor?.role === "KAPRODI" && !scopeProdiId) {
+      throw new ForbiddenException("Akun kaprodi belum terhubung dengan prodi");
+    }
+
+    const dosen = await this.prisma.user.findMany({
+      where: { deletedAt: null, subRoles: { has: "DOSEN" }, role: { not: "KAPRODI" } },
+      select: {
+        id: true,
+        nama: true,
+        email: true,
+        nim: true,
+        role: true,
+        subRoles: true,
+        status: true,
+        prodiId: true,
+        createdAt: true,
+        prodi: { select: { id: true, kode: true, nama: true } },
+        mataKuliahDosen: {
+          where: { deletedAt: null },
+          select: {
+            id: true,
+            kode: true,
+            nama: true,
+            sks: true,
+            semester: true,
+            status: true,
+            prodiId: true,
+            prodi: { select: { id: true, kode: true, nama: true } },
+            periode: { select: { id: true, nama: true } },
+          },
+          orderBy: [{ kode: "asc" }],
+        },
+      },
+      orderBy: { nama: "asc" },
+    });
+
+    const scoped = scopeProdiId
+      ? dosen.filter(
+          (d) =>
+            d.prodiId === scopeProdiId ||
+            d.mataKuliahDosen.some((course) => course.prodiId === scopeProdiId),
+        )
+      : dosen;
+
+    const items = scoped.map((d) => {
+      const prodiMap = new Map<string, { id: string; kode: string; nama: string }>();
+      if (d.prodi) prodiMap.set(d.prodi.id, d.prodi);
+      for (const course of d.mataKuliahDosen) {
+        if (course.prodi) prodiMap.set(course.prodi.id, course.prodi);
+      }
+      return { ...d, prodiList: [...prodiMap.values()] };
+    });
+
+    const scopeProdi = scopeProdiId
+      ? await this.prisma.prodi.findUnique({
+          where: { id: scopeProdiId },
+          select: { id: true, kode: true, nama: true },
+        })
+      : null;
+
+    return { items, scope: { prodi: scopeProdi } };
   }
 
   findOne(id: string) {

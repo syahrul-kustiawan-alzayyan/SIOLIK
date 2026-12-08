@@ -14,6 +14,14 @@ export class UsersController {
   @Roles("ADMIN_SYSTEM", "COORDINATOR", "KAPRODI")
   findAll(@Query() q: any) { return this.users.findAll(q); }
 
+  // Rute statis harus dideklarasikan sebelum ":id" agar tidak tertangkap sebagai id.
+  @Get("dosen")
+  @Roles("ADMIN_SYSTEM", "COORDINATOR", "KAPRODI")
+  findDosen(@Req() req: Request) {
+    const user = (req as any).user;
+    return this.users.findDosen({ id: user.sub, role: user.role, prodiId: user.prodiId });
+  }
+
   @Get(":id")
   @Roles("ADMIN_SYSTEM", "COORDINATOR", "KAPRODI")
   findOne(@Param("id") id: string) { return this.users.findOne(id); }

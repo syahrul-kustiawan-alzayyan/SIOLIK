@@ -20,8 +20,9 @@ import { ProdiModule } from "./prodi/prodi.module";
 import { PeriodeModule } from "./periode/periode.module";
 import { SystemBugModule } from "./system-bug/system-bug.module";
 import { InsentifModule } from "./insentif/insentif.module";
+import { ContentModule } from "./content/content.module";
 
 @Module({
-  imports: [ConfigModule.forRoot({ isGlobal: true }), PrismaModule, AuthModule, UsersModule, HealthModule, AuditModule, LabsModule, SchedulesModule, CoursesModule, BookingsModule, NotificationsModule, IssuesModule, InventoryModule, AttendanceModule, ReportsModule, RecruitmentModule, FilesModule, ProdiModule, PeriodeModule, SystemBugModule, InsentifModule],
+  imports: [ConfigModule.forRoot({ isGlobal: true }), PrismaModule, AuthModule, UsersModule, HealthModule, AuditModule, LabsModule, SchedulesModule, CoursesModule, BookingsModule, NotificationsModule, IssuesModule, InventoryModule, AttendanceModule, ReportsModule, RecruitmentModule, FilesModule, ProdiModule, PeriodeModule, SystemBugModule, InsentifModule, ContentModule],
 })
 export class AppModule {}
