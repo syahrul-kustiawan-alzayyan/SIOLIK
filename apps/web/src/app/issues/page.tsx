@@ -5,6 +5,10 @@ import { api, fileUrl, uploadFile, withPeriode } from "@/lib/api";
 import { Icon } from "@/components/Icon";
 import { Modal } from "@/components/Modal";
 import { Pagination } from "@/components/Pagination";
+import { BarChart } from "@/components/charts/BarChart";
+import { ChartCard } from "@/components/charts/ChartCard";
+import { DonutGauge } from "@/components/charts/DonutGauge";
+import { issueStatusSegments } from "@/lib/dashboard-charts";
 
 const KATEGORI = [
   { value: "PERANGKAT", label: "Perangkat" },
@@ -72,6 +76,7 @@ export default function IssuesPage() {
   const [loading, setLoading] = useState(true);
 
   const isCoord = me && ["COORDINATOR", "ADMIN_SYSTEM"].includes(me.role);
+  const isDekan = me && me.role === "DEKAN";
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -88,7 +93,7 @@ export default function IssuesPage() {
       setIssues(list);
       setLabs(labList);
       setMe(meRes.user);
-      if (["COORDINATOR", "ADMIN_SYSTEM"].includes(meRes.user.role)) {
+      if (!isDekan && ["COORDINATOR", "ADMIN_SYSTEM"].includes(meRes.user.role)) {
         const [inv, us] = await Promise.all([
           api<any[]>("/inventory").catch(() => []),
           api<any[]>("/users?pageSize=100").catch(() => []),
@@ -255,9 +260,11 @@ export default function IssuesPage() {
           </p>
         </div>
         <div className="page-actions">
-          <button className="btn" onClick={() => setShowForm(true)}>
-            <Icon name="plus" size={16} /> Lapor kendala
-          </button>
+          {!isDekan && (
+            <button className="btn" onClick={() => setShowForm(true)}>
+              <Icon name="plus" size={16} /> Lapor kendala
+            </button>
+          )}
         </div>
       </div>
 
@@ -298,7 +305,20 @@ export default function IssuesPage() {
         </div>
       </div>
 
-      {showForm && (
+      {isDekan && (
+        <div className="chart-grid" style={{ marginBottom: 20 }}>
+          <ChartCard title="Status tiket lintas prodi" note="Distribusi tiket kendala menurut tahap penanganan.">
+            <DonutGauge
+              segments={issueStatusSegments(issues)}
+              label="Status tiket"
+              centerValue={String(issues.length)}
+              centerLabel="tiket"
+            />
+          </ChartCard>
+        </div>
+      )}
+
+      {!isDekan && showForm && (
         <Modal
           open
           onClose={() => setShowForm(false)}
@@ -552,12 +572,12 @@ export default function IssuesPage() {
                         <button className="btn btn-secondary btn-sm" onClick={() => openDetail(iss.id)}>
                           Detail
                         </button>
-                        {action && (
+                        {!isDekan && action && (
                           <button className="btn btn-sm" onClick={action.run}>
                             {action.label}
                           </button>
                         )}
-                        {!isCoord && iss.status === "SELESAI" && iss.pelapor?.email === me?.email && (
+                        {!isDekan && !isCoord && iss.status === "SELESAI" && iss.pelapor?.email === me?.email && (
                           <button className="btn btn-secondary btn-sm" onClick={() => reopen(iss.id)}>
                             Buka kembali
                           </button>
@@ -639,22 +659,22 @@ export default function IssuesPage() {
           size="lg"
           footer={
             <>
-              {detail && isCoord && detail.status === "BARU" && (
+              {!isDekan && detail && isCoord && detail.status === "BARU" && (
                 <button type="button" className="btn" onClick={() => { setPjId(""); setVerifyId(detail.id); }}>
                   Verifikasi
                 </button>
               )}
-              {detail && isCoord && detail.status === "DIVERIFIKASI" && (
+              {!isDekan && detail && isCoord && detail.status === "DIVERIFIKASI" && (
                 <button type="button" className="btn" onClick={() => updateStatus(detail.id, "DALAM_PENANGANAN")}>
                   Mulai tangani
                 </button>
               )}
-              {detail && isCoord && detail.status === "DALAM_PENANGANAN" && (
+              {!isDekan && detail && isCoord && detail.status === "DALAM_PENANGANAN" && (
                 <button type="button" className="btn" onClick={() => updateStatus(detail.id, "SELESAI")}>
                   Tandai selesai
                 </button>
               )}
-              {detail && detail.status === "SELESAI" && detail.pelapor?.email === me?.email && (
+              {!isDekan && detail && detail.status === "SELESAI" && detail.pelapor?.email === me?.email && (
                 <button type="button" className="btn btn-secondary" onClick={() => reopen(detail.id)}>
                   Buka kembali
                 </button>

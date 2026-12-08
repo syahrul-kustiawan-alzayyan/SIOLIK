@@ -6,6 +6,10 @@ import { Icon } from "@/components/Icon";
 import { Modal, useConfirm } from "@/components/Modal";
 import { Pagination } from "@/components/Pagination";
 import { downloadCsv } from "@/lib/export";
+import { BarChart } from "@/components/charts/BarChart";
+import { ChartCard } from "@/components/charts/ChartCard";
+import { DonutGauge } from "@/components/charts/DonutGauge";
+import { bookingStatusSegments } from "@/lib/dashboard-charts";
 
 const STATUS = ["DIAJUKAN", "DISETUJUI", "DITOLAK", "DIBATALKAN", "SELESAI"];
 const STATUS_LABEL: Record<string, string> = {
@@ -111,6 +115,7 @@ export default function BookingsPage() {
   }, [form.labId, form.tanggal, form.jamMulai, form.jamSelesai]);
 
   const isCoord = me && ["COORDINATOR", "ADMIN_SYSTEM"].includes(me.role);
+  const isDekan = me && me.role === "DEKAN";
 
   async function create(e: React.FormEvent) {
     e.preventDefault();
@@ -217,7 +222,11 @@ export default function BookingsPage() {
         <div>
           <h1 className="page-title">Peminjaman Lab</h1>
           <p className="page-subtitle">
-            {isCoord ? "Tinjau pengajuan, cegah bentrok, dan jaga jejak keputusan." : "Ajukan pemakaian lab di luar jadwal praktikum dan pantau statusnya."}
+            {isDekan
+              ? "Pantau pengajuan peminjaman lab di seluruh program studi (baca-saja)."
+              : isCoord
+                ? "Tinjau pengajuan, cegah bentrok, dan jaga jejak keputusan."
+                : "Ajukan pemakaian lab di luar jadwal praktikum dan pantau statusnya."}
           </p>
         </div>
         <div className="page-actions">
@@ -250,67 +259,68 @@ export default function BookingsPage() {
       )}
 
       <div className="split">
-        <div className="card card-flush">
-          <div className="card-head">
-            <div>
-              <h2 className="card-title">Ajukan peminjaman</h2>
-              <p className="card-note">Slot dicek otomatis terhadap jadwal praktikum dan peminjaman disetujui.</p>
+        {!isDekan && (
+          <div className="card card-flush">
+            <div className="card-head">
+              <div>
+                <h2 className="card-title">Ajukan peminjaman</h2>
+                <p className="card-note">Slot dicek otomatis terhadap jadwal praktikum dan peminjaman disetujui.</p>
+              </div>
             </div>
+            <form onSubmit={create} className="form-grid" style={{ padding: "0 20px 20px" }}>
+              <div className="form-row">
+                <div className="field">
+                  <label htmlFor="b-lab">Lab</label>
+                  <select id="b-lab" value={form.labId} onChange={(e) => setForm({ ...form, labId: e.target.value })} required>
+                    <option value="">Pilih lab</option>
+                    {labs.map((l) => (
+                      <option key={l.id} value={l.id}>
+                        {l.kode} - {l.nama}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+                <div className="field">
+                  <label htmlFor="b-tanggal">Tanggal</label>
+                  <input id="b-tanggal" className="input" type="date" value={form.tanggal} onChange={(e) => setForm({ ...form, tanggal: e.target.value })} required />
+                </div>
+                <div className="field">
+                  <label htmlFor="b-mulai">Mulai</label>
+                  <input id="b-mulai" className="input" type="time" value={form.jamMulai} onChange={(e) => setForm({ ...form, jamMulai: e.target.value })} required />
+                </div>
+                <div className="field">
+                  <label htmlFor="b-selesai">Selesai</label>
+                  <input id="b-selesai" className="input" type="time" value={form.jamSelesai} onChange={(e) => setForm({ ...form, jamSelesai: e.target.value })} required />
+                </div>
+              </div>
+
+              {checking && <p className="field-hint">Memeriksa ketersediaan…</p>}
+              {!checking && availability && (
+                <div className={`alert ${availability.ok ? "alert-success" : "alert-danger"}`} style={{ margin: 0 }}>
+                  {availability.ok ? "Slot tersedia." : availability.reason}
+                </div>
+              )}
+
+              <div className="field">
+                <label htmlFor="b-keperluan">Keperluan</label>
+                <input id="b-keperluan" className="input" value={form.keperluan} onChange={(e) => setForm({ ...form, keperluan: e.target.value })} required />
+              </div>
+              <div className="form-row">
+                <div className="field">
+                  <label htmlFor="b-peserta">Jumlah peserta</label>
+                  <input id="b-peserta" className="input" type="number" min={1} value={form.jumlahPeserta} onChange={(e) => setForm({ ...form, jumlahPeserta: e.target.value })} />
+                </div>
+                <div className="field">
+                  <label htmlFor="b-khusus">Kebutuhan khusus</label>
+                  <input id="b-khusus" className="input" value={form.kebutuhanKhusus} onChange={(e) => setForm({ ...form, kebutuhanKhusus: e.target.value })} />
+                </div>
+              </div>
+              <button className="btn" type="submit" disabled={availability?.ok === false || checking}>
+                <Icon name="booking" size={15} /> Kirim pengajuan
+              </button>
+            </form>
           </div>
-          <form onSubmit={create} className="form-grid" style={{ padding: "0 20px 20px" }}>
-            <div className="form-row">
-              <div className="field">
-                <label htmlFor="b-lab">Lab</label>
-                <select id="b-lab" value={form.labId} onChange={(e) => setForm({ ...form, labId: e.target.value })} required>
-                  <option value="">Pilih lab</option>
-                  {labs.map((l) => (
-                    <option key={l.id} value={l.id}>
-                      {l.kode} - {l.nama}
-                    </option>
-                  ))}
-                </select>
-              </div>
-              <div className="field">
-                <label htmlFor="b-tanggal">Tanggal</label>
-                <input id="b-tanggal" className="input" type="date" value={form.tanggal} onChange={(e) => setForm({ ...form, tanggal: e.target.value })} required />
-              </div>
-              <div className="field">
-                <label htmlFor="b-mulai">Mulai</label>
-                <input id="b-mulai" className="input" type="time" value={form.jamMulai} onChange={(e) => setForm({ ...form, jamMulai: e.target.value })} required />
-              </div>
-              <div className="field">
-                <label htmlFor="b-selesai">Selesai</label>
-                <input id="b-selesai" className="input" type="time" value={form.jamSelesai} onChange={(e) => setForm({ ...form, jamSelesai: e.target.value })} required />
-              </div>
-            </div>
-
-            {checking && <p className="field-hint">Memeriksa ketersediaan…</p>}
-            {!checking && availability && (
-              <div className={`alert ${availability.ok ? "alert-success" : "alert-danger"}`} style={{ margin: 0 }}>
-                {availability.ok ? "Slot tersedia." : availability.reason}
-              </div>
-            )}
-
-            <div className="field">
-              <label htmlFor="b-keperluan">Keperluan</label>
-              <input id="b-keperluan" className="input" value={form.keperluan} onChange={(e) => setForm({ ...form, keperluan: e.target.value })} required />
-            </div>
-            <div className="form-row">
-              <div className="field">
-                <label htmlFor="b-peserta">Jumlah peserta</label>
-                <input id="b-peserta" className="input" type="number" min={1} value={form.jumlahPeserta} onChange={(e) => setForm({ ...form, jumlahPeserta: e.target.value })} />
-              </div>
-              <div className="field">
-                <label htmlFor="b-khusus">Kebutuhan khusus</label>
-                <input id="b-khusus" className="input" value={form.kebutuhanKhusus} onChange={(e) => setForm({ ...form, kebutuhanKhusus: e.target.value })} />
-              </div>
-            </div>
-            <button className="btn" type="submit" disabled={availability?.ok === false || checking}>
-              <Icon name="booking" size={15} /> Kirim pengajuan
-            </button>
-          </form>
-        </div>
-
+        )}
         <div className="card">
           <h2 className="card-title">Ringkasan</h2>
           <p className="card-note" style={{ marginBottom: 14 }}>
@@ -332,6 +342,19 @@ export default function BookingsPage() {
           </p>
         </div>
       </div>
+
+      {isDekan && (
+        <div className="chart-grid" style={{ marginBottom: 20 }}>
+          <ChartCard title="Status peminjaman lintas prodi" note="Distribusi pengajuan menurut keputusan.">
+            <DonutGauge
+              segments={bookingStatusSegments(bookings)}
+              label="Status pengajuan"
+              centerValue={String(bookings.length)}
+              centerLabel="pengajuan"
+            />
+          </ChartCard>
+        </div>
+      )}
 
       <div className="chip-row" style={{ margin: "20px 0 12px" }}>
         <button className={`chip ${filterStatus === "" ? "is-active" : ""}`} onClick={() => setFilterStatus("")} type="button">
@@ -398,7 +421,7 @@ export default function BookingsPage() {
                   </td>
                   <td>
                     <div className="table-actions">
-                      {isCoord && b.status === "DIAJUKAN" && (
+                      {!isDekan && isCoord && b.status === "DIAJUKAN" && (
                         <>
                           <button className="btn btn-sm" onClick={() => approve(b.id)}>
                             Setujui
@@ -408,12 +431,12 @@ export default function BookingsPage() {
                           </button>
                         </>
                       )}
-                      {isCoord && b.status === "DISETUJUI" && (
+                      {!isDekan && isCoord && b.status === "DISETUJUI" && (
                         <button className="btn btn-secondary btn-sm" onClick={() => complete(b.id)}>
                           Selesai
                         </button>
                       )}
-                      {(b.peminjam?.email === me?.email || isCoord) && ["DIAJUKAN", "DISETUJUI"].includes(b.status) && (
+                      {!isDekan && (b.peminjam?.email === me?.email || isCoord) && ["DIAJUKAN", "DISETUJUI"].includes(b.status) && (
                         <button className="btn btn-ghost btn-sm" onClick={() => cancel(b.id)}>
                           Batalkan
                         </button>

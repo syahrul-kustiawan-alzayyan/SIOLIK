@@ -6,6 +6,9 @@ import { Icon } from "@/components/Icon";
 import { Modal } from "@/components/Modal";
 import { downloadCsv } from "@/lib/export";
 import { roleLabel } from "@/lib/roles";
+import { BarChart } from "@/components/charts/BarChart";
+import { ChartCard } from "@/components/charts/ChartCard";
+import { DonutGauge } from "@/components/charts/DonutGauge";
 
 type ProdiRef = { id: string; kode: string; nama: string };
 
@@ -85,6 +88,7 @@ export default function DosenPage() {
   const [detail, setDetail] = useState<DosenRow | null>(null);
 
   const isKaprodi = me?.role === "KAPRODI";
+  const isDekan = me?.role === "DEKAN";
   const preferredProdiId = isKaprodi ? scopeProdi?.id : filterProdi || null;
 
   const load = useCallback(async () => {
@@ -188,7 +192,9 @@ export default function DosenPage() {
           </p>
           <h1 className="page-title">Dosen</h1>
           <p className="page-subtitle">
-            Daftar dosen beserta prodi dan mata kuliah yang diampu, lengkap dengan status akun.
+            {isDekan
+              ? "Pantau daftar dosen dan beban mengajar di seluruh program studi (baca-saja)."
+              : "Daftar dosen beserta prodi dan mata kuliah yang diampu, lengkap dengan status akun."}
           </p>
         </div>
         <div className="page-actions">
@@ -246,6 +252,22 @@ export default function DosenPage() {
           <span className="ops-stat-note">diampu seluruh dosen</span>
         </div>
       </div>
+
+      {isDekan && (
+        <div className="chart-grid" style={{ marginBottom: 20 }}>
+          <ChartCard title="Dosen per status" note="Distribusi dosen menurut status akun.">
+            <DonutGauge
+              label="Status dosen"
+              segments={[
+                { key: "AKTIF", label: "Aktif", value: stats.aktif, color: "var(--ok)" },
+                { key: "INACTIVE", label: "Nonaktif", value: stats.total - stats.aktif, color: "var(--muted)" },
+              ]}
+              centerValue={String(stats.total)}
+              centerLabel="dosen"
+            />
+          </ChartCard>
+        </div>
+      )}
 
       <section className="card reveal reveal-2" aria-labelledby="dosen-list-title">
         <div className="staff-section-head">

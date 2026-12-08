@@ -9,6 +9,10 @@ import { urutanPeran } from "@/lib/sort-pengajar";
 import InstrukturSessionCreate from "@/components/InstrukturSessionCreate";
 import KaprodiAttendanceRecap from "@/components/KaprodiAttendanceRecap";
 import { useRouter } from "next/navigation";
+import { BarChart } from "@/components/charts/BarChart";
+import { ChartCard } from "@/components/charts/ChartCard";
+import { DonutGauge } from "@/components/charts/DonutGauge";
+import { attendanceSegments } from "@/lib/dashboard-charts";
 
 const HARI = ["Minggu", "Senin", "Selasa", "Rabu", "Kamis", "Jumat", "Sabtu"];
 const STATUS_BADGE: Record<string, string> = {
@@ -186,8 +190,159 @@ export default function AttendancePage() {
     }
   }
 
-  // Dekan diarahkan ke dasbor lintas prodi; tidak menampilkan form operasional.
-  if (isDekan) return null;
+  // Dekan: tampilkan rekap kehadiran lintas prodi (baca-saja).
+  if (isDekan) {
+    const hadir = list.filter((a) => a.status === "HADIR").length;
+    const total = list.length;
+    const tidakHadir = Math.max(0, total - hadir);
+    const rate = total ? Math.round((hadir / total) * 100) : 0;
+    const segments = attendanceSegments({ hadir, tidakHadir });
+
+    // Group by mata kuliah
+    const byMk = useMemo(() => {
+      const map = new Map<string, { kode: string; nama: string; hadir: number; total: number }>();
+      for (const a of list) {
+        const mk = a.sesi?.mataKuliah || "-";
+        if (!map.has(mk)) map.set(mk, { kode: mk, nama: mk, hadir: 0, total: 0 });
+        const cur = map.get(mk)!;
+        cur.total += 1;
+        if (a.status === "HADIR") cur.hadir += 1;
+      }
+      return Array.from(map.values()).map((m) => ({
+        ...m,
+        rate: m.total ? Math.round((m.hadir / m.total) * 100) : 0,
+      }));
+    }, [list]);
+
+    return (
+      <>
+        <div className="page-header">
+          <div>
+            <h1 className="page-title">Rekap Absensi</h1>
+            <p className="page-subtitle">
+              Kehadiran instruktur dan asisten dosen di seluruh program studi (baca-saja).
+            </p>
+          </div>
+        </div>
+
+        <div className="ops-strip reveal">
+          <div className="ops-stat">
+            <span className="ops-stat-label">
+              <Icon name="calendar" size={14} /> Total catatan
+            </span>
+            <span className="ops-stat-value">{total}</span>
+            <span className="ops-stat-note">catatan kehadiran</span>
+          </div>
+          <div className="ops-stat">
+            <span className="ops-stat-label">
+              <Icon name="check" size={14} /> Hadir
+            </span>
+            <span className="ops-stat-value">{hadir}</span>
+            <span className="ops-stat-note">{rate}% tingkat kehadiran</span>
+          </div>
+          <div className="ops-stat">
+            <span className="ops-stat-label">
+              <Icon name="alert" size={14} /> Tidak hadir
+            </span>
+            <span className="ops-stat-value">{tidakHadir}</span>
+            <span className="ops-stat-note">{total ? Math.round((tidakHadir / total) * 100) : 0}%</span>
+          </div>
+          <div className="ops-stat">
+            <span className="ops-stat-label">
+              <Icon name="book" size={14} /> Mata kuliah
+            </span>
+            <span className="ops-stat-value">{byMk.length}</span>
+            <span className="ops-stat-note">mata kuliah tercatat</span>
+          </div>
+        </div>
+
+        <div className="chart-grid" style={{ marginBottom: 20 }}>
+          <ChartCard title="Distribusi kehadiran" note="Perbandingan hadir dan tidak hadir lintas prodi.">
+            <DonutGauge
+              segments={segments}
+              label="Status kehadiran"
+              centerValue={String(total)}
+              centerLabel="catatan"
+            />
+          </ChartCard>
+          <ChartCard title="Kehadiran per mata kuliah" note="Tingkat kehadiran menurut mata kuliah.">
+            <BarChart
+              items={byMk.map((m) => ({ key: m.kode, label: m.kode, value: m.rate, valueLabel: `${m.rate}%`, color: m.rate < 80 ? "var(--signal)" : "var(--ok)" }))}
+              label="Tingkat kehadiran per mata kuliah"
+              max={100}
+            />
+          </ChartCard>
+        </div>
+
+        <div className="card reveal reveal-2">
+          <div className="card-head">
+            <div>
+              <h2 className="card-title">Riwayat Kehadiran</h2>
+              <p className="card-note">Semua catatan kehadiran instruktur dan asisten dosen (baca-saja).</p>
+            </div>
+          </div>
+          <div className="table-wrap">
+            <table className="table">
+              <thead>
+                <tr>
+                  <th>Mata kuliah</th>
+                  <th>Kelas</th>
+                  <th>Pengajar</th>
+                  <th>Peran</th>
+                  <th>Tanggal</th>
+                  <th>Status</th>
+                </tr>
+              </thead>
+              <tbody>
+                {visibleHistory.length === 0 ? (
+                  <tr>
+                    <td colSpan={6}>
+                      <div className="empty" style={{ padding: 24 }}>
+                        <Icon name="calendar" size={24} />
+                        <p className="empty-title">Belum ada catatan kehadiran</p>
+                        <p className="empty-text">Data akan tampil setelah instruktur mencatat pertemuan.</p>
+                      </div>
+                    </td>
+                  </tr>
+                ) : (
+                  visibleHistory.map((a) => (
+                    <tr key={a.id}>
+                      <td>
+                        <span className="badge badge-muted mono">{a.sesi?.mataKuliah || "-"}</span>
+                      </td>
+                      <td className="num">{a.sesi?.kelas || "-"}</td>
+                      <td>{a.user?.nama || "-"}</td>
+                      <td>
+                        <RoleBadge peran={a.user?.peran || a.user?.role || ""} />
+                      </td>
+                      <td className="num">{a.tanggal ? new Date(a.tanggal).toLocaleDateString("id-ID", { day: "2-digit", month: "short", year: "numeric" }) : "-"}</td>
+                      <td>
+                        <span className={`badge ${a.status === "HADIR" ? "badge-success" : "badge-danger"}`}>
+                          {a.status === "HADIR" ? "Hadir" : "Tidak hadir"}
+                        </span>
+                      </td>
+                    </tr>
+                  ))
+                )}
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        {!loading && visibleHistory.length > historyPageSize && (
+          <Pagination
+            total={list.length}
+            page={currentHistoryPage}
+            pageSize={historyPageSize}
+            onChange={(nextPage, nextSize) => {
+              setHistoryPage(nextPage);
+              setHistoryPageSize(nextSize);
+            }}
+          />
+        )}
+      </>
+    );
+  }
 
   // Kaprodi: tampilkan rekap absensi instruktur per mata kuliah prodi.
   if (isKaprodi) {

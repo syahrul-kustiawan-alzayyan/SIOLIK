@@ -6,6 +6,10 @@ import { Icon } from "@/components/Icon";
 import { Pagination } from "@/components/Pagination";
 import { Modal, useConfirm } from "@/components/Modal";
 import { downloadCsv } from "@/lib/export";
+import { BarChart } from "@/components/charts/BarChart";
+import { ChartCard } from "@/components/charts/ChartCard";
+import { DonutGauge } from "@/components/charts/DonutGauge";
+import { assetConditionSegments } from "@/lib/dashboard-charts";
 
 const KONDISI = ["BAIK", "PERLU_PERAWATAN", "RUSAK", "DIHAPUSKAN"];
 
@@ -108,6 +112,7 @@ export default function InventoryPage() {
   const { confirm, dialog: confirmDialog } = useConfirm();
 
   const canManageInventory = ["ADMIN_SYSTEM", "COORDINATOR"].includes(me?.role || "");
+  const isDekan = me?.role === "DEKAN";
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -306,14 +311,16 @@ export default function InventoryPage() {
           <p className="hero-eyebrow" style={{ marginBottom: 6 }}>Aset dan ruang laboratorium</p>
           <h1 className="page-title">Inventaris Lab</h1>
           <p className="page-subtitle">
-            Kelola aset per laboratorium, pantau kondisi perangkat, dan catat mutasi antar-ruang.
+            {isDekan
+              ? "Pantau aset dan kondisi perangkat di seluruh laboratorium (baca-saja)."
+              : "Kelola aset per laboratorium, pantau kondisi perangkat, dan catat mutasi antar-ruang."}
           </p>
         </div>
         <div className="page-actions">
           <button className="btn btn-secondary btn-sm" onClick={exportVisible} title="Ekspor data yang sedang ditampilkan">
             <Icon name="report" size={14} /> Ekspor CSV
           </button>
-          {canManageInventory && (
+          {!isDekan && canManageInventory && (
             <button className="btn btn-sm" onClick={() => setDetailItem("NEW")}>
               <Icon name="plus" size={14} /> Tambah aset
             </button>
@@ -357,6 +364,19 @@ export default function InventoryPage() {
           <span className="ops-stat-note">perlu perbaikan</span>
         </div>
       </div>
+
+      {isDekan && (
+        <div className="chart-grid" style={{ marginBottom: 20 }}>
+          <ChartCard title="Kondisi aset lintas lab" note="Distribusi kondisi aset di seluruh laboratorium.">
+            <DonutGauge
+              segments={assetConditionSegments(counts as { BAIK: number; PERLU_PERAWATAN: number; RUSAK: number; DIHAPUSKAN: number })}
+              label="Kondisi aset"
+              centerValue={String(items.length)}
+              centerLabel="aset"
+            />
+          </ChartCard>
+        </div>
+      )}
 
       {!selectedLocation ? (
         <section className="inv-locations">
@@ -473,7 +493,7 @@ export default function InventoryPage() {
                 </div>
               </div>
               <div className="page-actions">
-                {canManageInventory && (
+                {!isDekan && canManageInventory && (
                   <button className="btn btn-secondary btn-sm" onClick={() => setDetailItem("NEW")}>
                     <Icon name="plus" size={14} /> Tambah aset
                   </button>
@@ -558,7 +578,7 @@ export default function InventoryPage() {
                   >
                     Reset filter
                   </button>
-                ) : canManageInventory ? (
+                ) : !isDekan && canManageInventory ? (
                   <button
                     type="button"
                     className="btn btn-sm"
@@ -610,7 +630,7 @@ export default function InventoryPage() {
                             <span className="inventory-lemari">Lemari {lemari}</span>
                           </td>
                           <td>
-                            {canManageInventory && (
+                            {!isDekan && canManageInventory && (
                               <div className="table-actions">
                                 <button
                                   type="button"

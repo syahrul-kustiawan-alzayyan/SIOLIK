@@ -6,6 +6,10 @@ import { Icon } from "@/components/Icon";
 import { useConfirm } from "@/components/Modal";
 import { ScheduleGrid, hourRangeFor } from "@/components/ScheduleGrid";
 import { ScheduleDetailModal } from "@/components/ScheduleDetailModal";
+import { BarChart } from "@/components/charts/BarChart";
+import { ChartCard } from "@/components/charts/ChartCard";
+import { DonutGauge } from "@/components/charts/DonutGauge";
+import { scheduleDayBars } from "@/lib/dashboard-charts";
 
 const HARI = ["Minggu", "Senin", "Selasa", "Rabu", "Kamis", "Jumat", "Sabtu"];
 const HARI_KERJA = [1, 2, 3, 4, 5];
@@ -46,6 +50,7 @@ export default function SchedulesPage() {
   const { confirm, dialog: confirmDialog } = useConfirm();
 
   const canManage = me && ["ADMIN_SYSTEM", "COORDINATOR"].includes(me.role);
+  const isDekan = me && me.role === "DEKAN";
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -140,10 +145,14 @@ export default function SchedulesPage() {
       <div className="page-header">
         <div>
           <h1 className="page-title">Jadwal Lab</h1>
-          <p className="page-subtitle">Peta penggunaan lab per jam, praktikum rutin, dan kegiatan khusus.</p>
+          <p className="page-subtitle">
+            {isDekan
+              ? "Pantau peta penggunaan lab di seluruh program studi (baca-saja)."
+              : "Peta penggunaan lab per jam, praktikum rutin, dan kegiatan khusus."}
+          </p>
         </div>
         <div className="page-actions">
-          {canManage && (
+          {!isDekan && canManage && (
             <button className="btn btn-primary" onClick={() => setShowForm((v) => !v)}>
               <Icon name="plus" size={16} /> {showForm ? "Tutup form" : "Tambah jadwal"}
             </button>
@@ -153,7 +162,7 @@ export default function SchedulesPage() {
 
       {msg && <div className={`alert alert-${msg.type}`}>{msg.text}</div>}
 
-      {showForm && canManage && (
+      {!isDekan && showForm && canManage && (
         <div className="card reveal" style={{ marginBottom: 16 }}>
           <div className="card-head">
             <h2 className="card-title">Jadwal baru</h2>
@@ -266,6 +275,14 @@ export default function SchedulesPage() {
           </div>
         </div>
       </div>
+
+      {isDekan && (
+        <div className="chart-grid" style={{ marginBottom: 20 }}>
+          <ChartCard title="Jadwal per hari lintas lab" note="Jumlah sesi terjadwal menurut hari.">
+            <BarChart items={scheduleDayBars(schedules)} label="Jadwal per hari" />
+          </ChartCard>
+        </div>
+      )}
 
       {loading ? (
         <div className="card">
@@ -382,7 +399,7 @@ export default function SchedulesPage() {
                             </span>
                           </td>
                           <td>
-                            {canManage && (
+                            {!isDekan && canManage && (
                               <button className="btn btn-danger btn-sm" onClick={() => remove(s.id)}>
                                 Hapus
                               </button>
@@ -402,7 +419,7 @@ export default function SchedulesPage() {
       <ScheduleDetailModal
         schedule={detail}
         onClose={() => setDetail(null)}
-        canManage={canManage}
+        canManage={!isDekan && canManage}
         onDelete={() => {
           const id = detail.id;
           setDetail(null);

@@ -6,6 +6,8 @@ import { Icon } from "@/components/Icon";
 import { Pagination } from "@/components/Pagination";
 import { Modal, useConfirm } from "@/components/Modal";
 import { labDisplayName } from "@/lib/lab-label";
+import { BarChart } from "@/components/charts/BarChart";
+import { ChartCard } from "@/components/charts/ChartCard";
 
 const HARI = ["Minggu", "Senin", "Selasa", "Rabu", "Kamis", "Jumat", "Sabtu"];
 
@@ -110,6 +112,7 @@ export default function CoursesPage() {
 
   const canManage = me && ["ADMIN_SYSTEM", "COORDINATOR", "KAPRODI"].includes(me.role);
   const isKaprodi = me?.role === "KAPRODI";
+  const isDekan = me?.role === "DEKAN";
 
   // Modal menangani Escape/stack/focus; hanya form edit inline yang perlu ditutup di sini.
   useEffect(() => {
@@ -204,6 +207,15 @@ export default function CoursesPage() {
     const labIds = new Set<string>();
     for (const c of courses) for (const k of c.kelas || []) if (k.labId) labIds.add(k.labId);
     return { totalKelas, lengkap, labTerpakai: labIds.size };
+  }, [courses]);
+
+  const prodiCourseCount = useMemo(() => {
+    const counts: Record<string, number> = {};
+    for (const c of courses) {
+      const p = c.prodi?.kode || "Tanpa prodi";
+      counts[p] = (counts[p] || 0) + 1;
+    }
+    return counts;
   }, [courses]);
 
   function teamFrom(source: any): Team {
@@ -425,13 +437,15 @@ export default function CoursesPage() {
           </p>
           <h1 className="page-title">{isKaprodi ? "Mata Kuliah Prodi" : "Kelola Mata Kuliah"}</h1>
           <p className="page-subtitle">
-            {isKaprodi
-              ? "Mata kuliah praktikum beserta kelasnya yang menjadi tanggung jawab prodi Anda."
-              : "Kelola mata kuliah praktikum, dosen pengampu, instruktur, asisten dosen, dan jadwal kelasnya."}
+            {isDekan
+              ? "Pantau mata kuliah praktikum di seluruh program studi (baca-saja)."
+              : isKaprodi
+                ? "Mata kuliah praktikum beserta kelasnya yang menjadi tanggung jawab prodi Anda."
+                : "Kelola mata kuliah praktikum, dosen pengampu, instruktur, asisten dosen, dan jadwal kelasnya."}
           </p>
         </div>
         <div className="page-actions">
-          {canManage && (
+          {!isDekan && canManage && (
             <button
               className="btn btn-primary"
               onClick={() => {
@@ -485,8 +499,16 @@ export default function CoursesPage() {
         </div>
       </div>
 
+      {isDekan && (
+        <div className="chart-grid" style={{ marginBottom: 20 }}>
+          <ChartCard title="Mata kuliah per prodi" note="Jumlah mata kuliah praktikum di setiap program studi.">
+            <BarChart items={Object.entries(prodiCourseCount).map(([prodi, count]) => ({ key: prodi, label: prodi, value: count, color: "var(--petrol-600)" }))} label="Jumlah mata kuliah per prodi" />
+          </ChartCard>
+        </div>
+      )}
+
       {/* ================= CREATE FORM (card) ================= */}
-      {showForm && canManage && (
+      {!isDekan && showForm && canManage && (
         <div className="card card-flush reveal" style={{ marginTop: 16 }}>
           <div className="card-head">
             <div className="card-title-row">
@@ -632,7 +654,7 @@ export default function CoursesPage() {
       )}
 
       {/* ================= KELAS EDITOR MODAL ================= */}
-      {kelasEditor && canManage && (
+      {!isDekan && kelasEditor && canManage && (
         <Modal
           open
           onClose={() => setKelasEditor(null)}
@@ -769,7 +791,7 @@ export default function CoursesPage() {
                 : "Tambahkan mata kuliah praktikum beserta dosen, instruktur, asisten, dan kelas jadwalnya."
               : "Ubah kata kunci atau filter status untuk melihat mata kuliah lain."}
           </p>
-          {canManage && courses.length === 0 && (
+          {!isDekan && canManage && courses.length === 0 && (
             <button
               type="button"
               className="btn btn-primary"
@@ -807,7 +829,7 @@ export default function CoursesPage() {
                         </span>
                       </div>
                       <div className="course-actions-overlay">
-                        {canManage && (
+                        {!isDekan && canManage && (
                           <>
                             <button
                               type="button"
@@ -913,7 +935,7 @@ export default function CoursesPage() {
             </button>
           }
           headerRight={
-            canManage && (
+            !isDekan && canManage && (
               <button
                 type="button"
                 className="btn btn-ghost btn-sm"
@@ -1024,7 +1046,7 @@ export default function CoursesPage() {
                       <div className="mk-section-title">Kelas &amp; jadwal</div>
                       <div className="mk-section-note">Satu kelas berisi satu sesi praktikum rutin pada lab dan jam tertentu.</div>
                     </div>
-                    {canManage && (
+                    {!isDekan && canManage && (
                       <button
                         type="button"
                         className="mk-add-kelas"
@@ -1069,7 +1091,7 @@ export default function CoursesPage() {
                                 year: "numeric",
                               })}
                             </div>
-                            {canManage && (
+                            {!isDekan && canManage && (
                               <div className="mk-kelas-actions">
                                 <button
                                   type="button"

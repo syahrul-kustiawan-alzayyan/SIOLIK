@@ -7,6 +7,9 @@ import { downloadCsv } from "@/lib/export";
 import { Icon } from "@/components/Icon";
 import { Modal } from "@/components/Modal";
 import { StaffRoleTables, type CourseStaffItem } from "@/components/StaffRoleTables";
+import { BarChart } from "@/components/charts/BarChart";
+import { ChartCard } from "@/components/charts/ChartCard";
+import { DonutGauge } from "@/components/charts/DonutGauge";
 
 const HARI = ["Minggu", "Senin", "Selasa", "Rabu", "Kamis", "Jumat", "Sabtu"];
 
@@ -51,6 +54,7 @@ export default function StaffPage() {
   const isCoord = !!me && ["ADMIN_SYSTEM", "COORDINATOR"].includes(me.role);
   const isInstruktur = !!me && !isCoord && (me.role === "INSTRUKTUR" || me.subRoles?.includes("INSTRUKTUR"));
   const isKaprodi = !!me && me.role === "KAPRODI";
+  const isDekan = !!me && me.role === "DEKAN";
   const canManage = isCoord || isKaprodi;
 
   const load = useCallback(async () => {
@@ -285,11 +289,12 @@ export default function StaffPage() {
           </p>
           <h1 className="page-title">Instruktur &amp; Asisten Dosen</h1>
           <p className="page-subtitle">
-            Susunan instruktur pengampu, jadwal kelas, dan asisten dosen untuk setiap mata kuliah pada
-            periode aktif.
+            {isDekan
+              ? "Pantau instruktur, asisten, dan jadwal kelas di seluruh program studi (baca-saja)."
+              : "Susunan instruktur pengampu, jadwal kelas, dan asisten dosen untuk setiap mata kuliah pada\n            periode aktif."}
           </p>
         </div>
-        {isCoord && (
+        {!isDekan && isCoord && (
           <div className="page-actions">
             <Link href="/courses" className="btn btn-secondary">
               <Icon name="book" size={15} /> Kelola mata kuliah
@@ -342,6 +347,17 @@ export default function StaffPage() {
         </div>
       </div>
 
+      {isDekan && (
+        <div className="chart-grid" style={{ marginBottom: 20 }}>
+          <ChartCard title="Instruktur per mata kuliah" note="Jumlah instruktur yang mengampu tiap mata kuliah.">
+            <BarChart
+              items={staffItems.map((s) => ({ key: s.kode, label: s.kode, value: s.instruktur ? 1 : 0, color: "var(--petrol-600)" }))}
+              label="Instruktur per mata kuliah"
+            />
+          </ChartCard>
+        </div>
+      )}
+
       {/* Section: Tabel */}
       <section className="card staff-workspace reveal reveal-3" aria-labelledby="staff-workspace-title">
         <div className="staff-section-head">
@@ -354,7 +370,7 @@ export default function StaffPage() {
               yang sama, sedangkan kelas, hari, jam, dan lab ada pada kolom Kelas &amp; Jadwal.
             </p>
           </div>
-          {canManage && (
+          {!isDekan && canManage && (
             <div className="staff-table-actions">
               <button
                 type="button"
@@ -384,7 +400,7 @@ export default function StaffPage() {
               />
             </div>
           </div>
-          {canManage && (
+          {!isDekan && canManage && (
             <div className="staff-filter-field">
               <label className="staff-filter-label" htmlFor="staff-filter">
                 Instruktur
@@ -414,7 +430,7 @@ export default function StaffPage() {
             emptyTitle="Belum ada data instruktur & jadwal"
             emptyText="Setujui lamaran rekrutmen dan buat jadwal praktikum agar muncul di sini."
             renderInstructorAction={
-              canManage
+              !isDekan && canManage
                 ? (instruktur) => {
                     const source = flatRows.find((row) => row.instrukturId === instruktur.id);
                     return (
@@ -439,7 +455,7 @@ export default function StaffPage() {
                 : undefined
             }
             renderAsistenAction={
-              canManage
+              !isDekan && canManage
                 ? (asisten) => {
                     const source = flatRows.flatMap((row) => row.asisten).find((item) => item.id === asisten.id);
                     return (
