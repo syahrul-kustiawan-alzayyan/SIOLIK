@@ -23,11 +23,21 @@ const ROLE_BADGE: Record<string, string> = {
   COORDINATOR: "badge-info",
   LEADER: "badge-success",
   USER: "badge-muted",
-  INSTRUKTUR: "badge-warning",
+  INSTRUKTUR: "badge-info",
   ASISTEN_DOSEN: "badge-warning",
 };
 
 const EMPTY = { nama: "", email: "", password: "", role: "USER", subRoles: ["MAHASISWA"] as string[] };
+
+function initials(name: string) {
+  return name
+    .replace(/[^\p{L}\s]/gu, "")
+    .split(/\s+/)
+    .filter(Boolean)
+    .slice(0, 2)
+    .map((part) => part[0]?.toUpperCase())
+    .join("");
+}
 
 export default function UsersPage() {
   const [users, setUsers] = useState<any[]>([]);
@@ -80,6 +90,24 @@ export default function UsersPage() {
     return map;
   }, [users]);
 
+  const hasFilter = Boolean(search || filterRole || filterStatus);
+
+  function clearFilters() {
+    setSearch("");
+    setFilterRole("");
+    setFilterStatus("");
+  }
+
+  function openForm() {
+    setForm(EMPTY);
+    setShowForm(true);
+  }
+
+  function closeForm() {
+    setForm(EMPTY);
+    setShowForm(false);
+  }
+
   function toggleSubRole(value: string) {
     setForm((prev: any) => ({
       ...prev,
@@ -98,8 +126,7 @@ export default function UsersPage() {
       }
       await api("/users", { method: "POST", body });
       setMsg({ type: "success", text: `Akun ${form.email} dibuat.` });
-      setForm(EMPTY);
-      setShowForm(false);
+      closeForm();
       load();
     } catch (err: any) {
       setMsg({ type: "danger", text: err.message });
@@ -152,8 +179,8 @@ export default function UsersPage() {
           >
             <Icon name="report" size={16} /> Ekspor CSV
           </button>
-          <button className="btn" onClick={() => setShowForm((v) => !v)}>
-            <Icon name={showForm ? "close" : "plus"} size={16} /> {showForm ? "Tutup form" : "Tambah pengguna"}
+          <button className="btn" onClick={openForm}>
+            <Icon name="plus" size={16} /> Tambah pengguna
           </button>
         </div>
       </div>
@@ -167,135 +194,88 @@ export default function UsersPage() {
       <div className="ops-strip reveal">
         <div className="ops-stat">
           <span className="ops-stat-label">
-            <Icon name="users" size={14} /> Total akun
+            <span className="ops-stat-icon"><Icon name="users" size={14} /></span> Total akun
           </span>
           <span className="ops-stat-value">{users.length}</span>
           <span className="ops-stat-note">maksimal 100 akun terbaru</span>
         </div>
         <div className="ops-stat">
-          <span className="ops-stat-label">Admin & koordinator</span>
-          <span className="ops-stat-value">{(counts.ADMIN_SYSTEM || 0) + (counts.COORDINATOR || 0)}</span>
-          <span className="ops-stat-note">pengelola sistem</span>
+          <span className="ops-stat-label">
+            <span className="ops-stat-icon"><Icon name="shield" size={14} /></span> Pengelola &amp; pimpinan
+          </span>
+          <span className="ops-stat-value">
+            {(counts.ADMIN_SYSTEM || 0) + (counts.COORDINATOR || 0) + (counts.LEADER || 0)}
+          </span>
+          <span className="ops-stat-note">admin, koordinator, pimpinan</span>
         </div>
         <div className="ops-stat">
-          <span className="ops-stat-label">Pimpinan</span>
-          <span className="ops-stat-value">{counts.LEADER || 0}</span>
-          <span className="ops-stat-note">akses baca laporan</span>
-        </div>
-        <div className="ops-stat">
-          <span className="ops-stat-label">Pengguna biasa</span>
-          <span className="ops-stat-value">{counts.USER || 0}</span>
-          <span className="ops-stat-note">dosen & mahasiswa</span>
-        </div>
-        <div className="ops-stat">
-          <span className="ops-stat-label">Instruktur &amp; asdos</span>
+          <span className="ops-stat-label">
+            <span className="ops-stat-icon"><Icon name="staff" size={14} /></span> Instruktur &amp; asdos
+          </span>
           <span className="ops-stat-value">{(counts.INSTRUKTUR || 0) + (counts.ASISTEN_DOSEN || 0)}</span>
-          <span className="ops-stat-note">peran langsung</span>
+          <span className="ops-stat-note">peran pengajar langsung</span>
+        </div>
+        <div className="ops-stat">
+          <span className="ops-stat-label">
+            <span className="ops-stat-icon"><Icon name="prodi" size={14} /></span> Pengguna biasa
+          </span>
+          <span className="ops-stat-value">{counts.USER || 0}</span>
+          <span className="ops-stat-note">dosen &amp; mahasiswa</span>
         </div>
       </div>
 
-      {showForm && (
-        <div className="card reveal" style={{ marginBottom: 16 }}>
-          <div className="card-head">
-            <div>
-              <h2 className="card-title">Akun baru</h2>
-              <p className="card-note">Gunakan email institusi. Sub-peran menentukan tampilan fungsional dosen atau mahasiswa.</p>
-            </div>
-          </div>
-          <form onSubmit={create} className="form-grid">
-            <div className="form-row">
-              <div className="field">
-                <label htmlFor="u-nama">Nama lengkap</label>
-                <input id="u-nama" className="input" value={form.nama} onChange={(e) => setForm({ ...form, nama: e.target.value })} required />
-              </div>
-              <div className="field">
-                <label htmlFor="u-email">Email</label>
-                <input id="u-email" className="input" type="email" value={form.email} onChange={(e) => setForm({ ...form, email: e.target.value })} required />
-              </div>
-              <div className="field">
-                <label htmlFor="u-password">Kata sandi awal</label>
-                <input id="u-password" className="input" type="password" minLength={6} value={form.password} onChange={(e) => setForm({ ...form, password: e.target.value })} required />
-              </div>
-              <div className="field">
-                <label htmlFor="u-role">Peran sistem</label>
-                <select id="u-role" value={form.role} onChange={(e) => setForm({ ...form, role: e.target.value })}>
-                  {ROLES.map((r) => (
-                    <option key={r.value} value={r.value}>
-                      {r.label}
-                    </option>
-                  ))}
-                </select>
-              </div>
-            </div>
-            <div className="field">
-              <label>Sub-peran</label>
-              <p className="card-note" style={{ margin: "4px 0 0", fontSize: 13, color: "var(--ink-soft)" }}>
-                Kosongkan jika peran sistem adalah Instruktur atau Asisten Dosen.
-              </p>
-              {form.role !== "INSTRUKTUR" && form.role !== "ASISTEN_DOSEN" && (
-                <div className="chip-row">
-                  {SUB_ROLES.map((s) => (
-                    <button
-                      key={s.value}
-                      type="button"
-                      className={`chip ${form.subRoles.includes(s.value) ? "is-active" : ""}`}
-                      onClick={() => toggleSubRole(s.value)}
-                      aria-pressed={form.subRoles.includes(s.value)}
-                    >
-                      {form.subRoles.includes(s.value) && <Icon name="check" size={12} />} {s.label}
-                    </button>
-                  ))}
-                </div>
-              )}
-            </div>
-            <div>
-              <button className="btn" type="submit">
-                Simpan akun
-              </button>
-            </div>
-          </form>
+      <div className="adm-toolbar reveal">
+        <div className="adm-search">
+          <span className="adm-search-icon"><Icon name="search" size={15} /></span>
+          <input
+            id="u-search"
+            className="input"
+            placeholder="Cari nama atau email…"
+            value={search}
+            onChange={(e) => setSearch(e.target.value)}
+            aria-label="Cari pengguna"
+          />
         </div>
-      )}
-
-      <div className="card" style={{ padding: "14px 16px", marginBottom: 16 }}>
-        <div style={{ display: "flex", gap: 12, flexWrap: "wrap", alignItems: "flex-end" }}>
-          <div className="field" style={{ flex: "1 1 240px", minWidth: 200 }}>
-            <label htmlFor="u-search">Cari</label>
-            <div style={{ position: "relative" }}>
-              <input id="u-search" className="input" placeholder="Nama atau email…" value={search} onChange={(e) => setSearch(e.target.value)} style={{ paddingLeft: 32 }} />
-              <span style={{ position: "absolute", left: 10, top: 10, color: "var(--ink-soft)" }}>
-                <Icon name="search" size={15} />
-              </span>
-            </div>
-          </div>
-          <div className="field" style={{ minWidth: 160 }}>
-            <label htmlFor="u-filter-role">Peran</label>
-            <select id="u-filter-role" value={filterRole} onChange={(e) => setFilterRole(e.target.value)}>
-              <option value="">Semua peran</option>
-              {ROLES.map((r) => (
-                <option key={r.value} value={r.value}>
-                  {r.label}
-                </option>
-              ))}
-            </select>
-          </div>
-          <div className="field" style={{ minWidth: 150 }}>
-            <label htmlFor="u-filter-status">Status</label>
-            <select id="u-filter-status" value={filterStatus} onChange={(e) => setFilterStatus(e.target.value)}>
-              <option value="">Semua status</option>
-              <option value="ACTIVE">Aktif</option>
-              <option value="INACTIVE">Nonaktif</option>
-            </select>
-          </div>
+        <div className="adm-toolbar-group">
+          <select
+            id="u-filter-role"
+            aria-label="Filter peran"
+            value={filterRole}
+            onChange={(e) => setFilterRole(e.target.value)}
+          >
+            <option value="">Semua peran</option>
+            {ROLES.map((r) => (
+              <option key={r.value} value={r.value}>
+                {r.label}
+              </option>
+            ))}
+          </select>
+          <select
+            id="u-filter-status"
+            aria-label="Filter status"
+            value={filterStatus}
+            onChange={(e) => setFilterStatus(e.target.value)}
+          >
+            <option value="">Semua status</option>
+            <option value="ACTIVE">Aktif</option>
+            <option value="INACTIVE">Nonaktif</option>
+          </select>
+          {hasFilter && (
+            <button className="btn btn-ghost btn-sm" onClick={clearFilters}>
+              <Icon name="close" size={13} /> Reset
+            </button>
+          )}
         </div>
+        <span className="adm-count">
+          {visible.length} dari {users.length} akun
+        </span>
       </div>
 
       <div className="table-wrap">
-        <table className="table">
+        <table className="table adm-user-table">
           <thead>
             <tr>
-              <th>Nama</th>
-              <th>Email</th>
+              <th>Pengguna</th>
               <th>Peran</th>
               <th>Sub-peran</th>
               <th>Status</th>
@@ -306,13 +286,13 @@ export default function UsersPage() {
           <tbody>
             {loading ? (
               <tr>
-                <td colSpan={7}>
+                <td colSpan={6}>
                   <div className="skeleton" style={{ height: 32 }} />
                 </td>
               </tr>
             ) : visible.length === 0 ? (
               <tr>
-                <td colSpan={7}>
+                <td colSpan={6}>
                   <div className="empty">
                     <Icon name="users" size={24} />
                     <p className="empty-title">Tidak ada akun pada filter ini</p>
@@ -323,17 +303,28 @@ export default function UsersPage() {
             ) : (
               visible.map((u) => (
                 <tr key={u.id}>
-                  <td style={{ fontWeight: 500 }}>{u.nama}</td>
-                  <td className="num" style={{ fontSize: 14.5 }}>
-                    {u.email}
+                  <td data-label="Pengguna">
+                    <div className="adm-user-cell">
+                      <span className="adm-user-avatar" aria-hidden="true">
+                        {initials(u.nama || "")}
+                      </span>
+                      <span className="adm-user-meta">
+                        <span className="adm-user-name">{u.nama}</span>
+                        <span className="adm-user-email" title={u.email}>
+                          {u.email}
+                        </span>
+                      </span>
+                    </div>
                   </td>
-                  <td>
-                    <span className={`badge ${ROLE_BADGE[u.role] || "badge-muted"}`}>{ROLES.find((r) => r.value === u.role)?.label || u.role}</span>
+                  <td data-label="Peran">
+                    <span className={`badge ${ROLE_BADGE[u.role] || "badge-muted"}`}>
+                      {ROLES.find((r) => r.value === u.role)?.label || u.role}
+                    </span>
                   </td>
-                  <td>
-                    <div className="chip-row">
+                  <td data-label="Sub-peran">
+                    <div className="adm-user-tags">
                       {(u.subRoles || []).length === 0 ? (
-                        <span style={{ color: "var(--ink-soft)", fontSize: 14.5 }}>-</span>
+                        <span style={{ color: "var(--ink-soft)", fontSize: 14.5 }}>—</span>
                       ) : (
                         u.subRoles.map((s: string) => (
                           <span key={s} className="badge badge-plain">
@@ -343,19 +334,23 @@ export default function UsersPage() {
                       )}
                     </div>
                   </td>
-                  <td>
-                    <span className={`badge ${u.status === "ACTIVE" ? "badge-success" : "badge-muted"}`}>{u.status === "ACTIVE" ? "aktif" : "nonaktif"}</span>
+                  <td data-label="Status">
+                    <span className={`badge ${u.status === "ACTIVE" ? "badge-success" : "badge-muted"}`}>
+                      {u.status === "ACTIVE" ? "aktif" : "nonaktif"}
+                    </span>
                   </td>
-                  <td className="num" style={{ fontSize: 14.5 }}>
-                    {new Date(u.createdAt).toLocaleDateString("id-ID", { day: "2-digit", month: "short", year: "numeric" })}
+                  <td data-label="Dibuat" className="num">
+                    <span className="adm-user-created">
+                      {new Date(u.createdAt).toLocaleDateString("id-ID", { day: "2-digit", month: "short", year: "numeric" })}
+                    </span>
                   </td>
-                  <td>
-                    <div className="table-actions">
-                      <button className="btn btn-secondary btn-sm" onClick={() => setResetUser(u)}>
+                  <td data-label="Aksi">
+                    <div className="table-actions adm-user-actions">
+                      <button className="btn btn-secondary btn-sm" onClick={() => setResetUser(u)} aria-label={`Reset sandi ${u.nama}`}>
                         Reset sandi
                       </button>
                       {u.status === "ACTIVE" && (
-                        <button className="btn btn-danger btn-sm" onClick={() => deactivate(u)}>
+                        <button className="btn btn-danger btn-sm" onClick={() => deactivate(u)} aria-label={`Nonaktifkan ${u.nama}`}>
                           Nonaktifkan
                         </button>
                       )}
@@ -367,6 +362,97 @@ export default function UsersPage() {
           </tbody>
         </table>
       </div>
+
+      <Modal
+        open={showForm}
+        onClose={closeForm}
+        title="Tambah pengguna"
+        eyebrow="Akun baru"
+        size="lg"
+        subtitle="Gunakan email institusi. Sub-peran menentukan tampilan fungsional dosen atau mahasiswa."
+        footer={
+          <>
+            <button type="button" className="btn btn-secondary" onClick={closeForm}>
+              Batal
+            </button>
+            <button type="submit" form="user-create-form" className="btn">
+              <Icon name="check" size={16} /> Simpan akun
+            </button>
+          </>
+        }
+      >
+        <form id="user-create-form" onSubmit={create} className="form-grid">
+          <div className="form-row">
+            <label className="field">
+              <span className="field-label">Nama lengkap</span>
+              <input
+                id="u-nama"
+                data-autofocus
+                className="input"
+                value={form.nama}
+                onChange={(e) => setForm({ ...form, nama: e.target.value })}
+                required
+              />
+            </label>
+            <label className="field">
+              <span className="field-label">Email</span>
+              <input
+                id="u-email"
+                className="input"
+                type="email"
+                value={form.email}
+                onChange={(e) => setForm({ ...form, email: e.target.value })}
+                required
+              />
+            </label>
+            <label className="field">
+              <span className="field-label">Kata sandi awal</span>
+              <input
+                id="u-password"
+                className="input"
+                type="password"
+                minLength={6}
+                value={form.password}
+                onChange={(e) => setForm({ ...form, password: e.target.value })}
+                required
+              />
+            </label>
+            <label className="field">
+              <span className="field-label">Peran sistem</span>
+              <select id="u-role" value={form.role} onChange={(e) => setForm({ ...form, role: e.target.value })}>
+                {ROLES.map((r) => (
+                  <option key={r.value} value={r.value}>
+                    {r.label}
+                  </option>
+                ))}
+              </select>
+            </label>
+          </div>
+          <div className="field">
+            <span className="field-label">Sub-peran</span>
+            <p className="card-note" style={{ margin: 0, fontSize: 13 }}>
+              {form.role === "INSTRUKTUR" || form.role === "ASISTEN_DOSEN"
+                ? "Peran pengajar langsung tidak memakai sub-peran."
+                : "Pilih satu atau lebih. Sub-peran menentukan fitur dosen atau mahasiswa."}
+            </p>
+            {form.role !== "INSTRUKTUR" && form.role !== "ASISTEN_DOSEN" && (
+              <div className="chip-row">
+                {SUB_ROLES.map((s) => (
+                  <button
+                    key={s.value}
+                    type="button"
+                    className={`chip ${form.subRoles.includes(s.value) ? "is-active" : ""}`}
+                    onClick={() => toggleSubRole(s.value)}
+                    aria-pressed={form.subRoles.includes(s.value)}
+                  >
+                    {form.subRoles.includes(s.value) && <Icon name="check" size={12} />} {s.label}
+                  </button>
+                ))}
+              </div>
+            )}
+          </div>
+        </form>
+      </Modal>
 
       {resetUser && (
         <Modal
