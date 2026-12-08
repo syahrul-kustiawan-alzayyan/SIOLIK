@@ -33,10 +33,11 @@ const NAV: NavItem[] = [
   { href: "/instruktur", label: "Dasbor Instruktur", icon: "code", roles: ["INSTRUKTUR", "ASISTEN_DOSEN"], group: "Operasi Laboratorium" },
   { href: "/schedules", label: "Jadwal", icon: "calendar", roles: ["ADMIN_SYSTEM", "COORDINATOR", "USER", "LEADER", "INSTRUKTUR", "ASISTEN_DOSEN", "KAPRODI"], group: "Operasi Laboratorium", coordGroup: "Operasi Laboratorium" },
   { href: "/courses", label: "Mata Kuliah", icon: "code", roles: ["ADMIN_SYSTEM", "COORDINATOR", "KAPRODI", "DEKAN"], group: "Manajemen Data", coordGroup: "Manajemen Pengajar" },
+  { href: "/dosen", label: "Dosen", icon: "users", roles: ["ADMIN_SYSTEM", "COORDINATOR", "KAPRODI"], group: "Manajemen Data", coordGroup: "Manajemen Pengajar", hiddenFor: ["INSTRUKTUR", "ASISTEN_DOSEN"] },
   { href: "/staff", label: "Instruktur & Asisten", icon: "staff", roles: ["ADMIN_SYSTEM", "COORDINATOR", "KAPRODI"], group: "Manajemen Data", coordGroup: "Manajemen Pengajar", hiddenFor: ["INSTRUKTUR", "ASISTEN_DOSEN"] },
   { href: "/bookings", label: "Peminjaman", icon: "booking", roles: null, group: "Operasi Laboratorium", coordGroup: "Operasi Laboratorium", hiddenFor: ["INSTRUKTUR", "ASISTEN_DOSEN"] },
   { href: "/attendance", label: "Absensi", kaprodiLabel: "Rekap Absensi", dekanLabel: "Rekap Absensi", icon: "scan-line", roles: ["ADMIN_SYSTEM", "USER", "LEADER", "INSTRUKTUR", "ASISTEN_DOSEN", "KAPRODI", "DEKAN"], group: "Operasi Laboratorium" },
-  { href: "/issues", label: "Kendala", icon: "issue", roles: ["ADMIN_SYSTEM", "COORDINATOR", "USER", "LEADER", "KAPRODI"], group: "Operasi Laboratorium", coordGroup: "Operasi Laboratorium", hiddenFor: ["INSTRUKTUR", "ASISTEN_DOSEN"] },
+  { href: "/issues", label: "Kendala", icon: "issue", roles: ["ADMIN_SYSTEM", "COORDINATOR", "USER", "LEADER"], group: "Operasi Laboratorium", coordGroup: "Operasi Laboratorium", hiddenFor: ["INSTRUKTUR", "ASISTEN_DOSEN"] },
   { href: "/instruktur/matakuliah", label: "Mata Kuliah Saya", icon: "book", roles: ["INSTRUKTUR", "ASISTEN_DOSEN"], group: "Operasi Laboratorium" },
   { href: "/recruitment", label: "Rekrutmen", icon: "recruitment", roles: null, group: "Manajemen Data", coordGroup: "Manajemen Pengajar", hiddenFor: ["INSTRUKTUR", "ASISTEN_DOSEN"] },
   { href: "/labs", label: "Lab", icon: "cpu", roles: null, group: "Manajemen Data", coordGroup: "Data Referensi", hiddenFor: ["INSTRUKTUR", "ASISTEN_DOSEN"] },
@@ -50,6 +51,20 @@ const NAV: NavItem[] = [
   { href: "/audit", label: "Jejak Audit", icon: "shield", roles: ["ADMIN_SYSTEM"], group: "Wawasan & Sistem" },
   { href: "/bugs", label: "Pantau Bug", icon: "alert", roles: ["ADMIN_SYSTEM"], group: "Wawasan & Sistem" },
   { href: "/users", label: "Pengguna", icon: "users", roles: ["ADMIN_SYSTEM"], group: "Wawasan & Sistem" },
+];
+
+/**
+ * Admin System memiliki menu terpisah agar area administrasi tidak bercampur
+ * dengan menu operasional. Menu lain tetap dapat diakses lewat URL bila
+ * diperlukan, tetapi tidak ditampilkan di sidebar.
+ */
+const ADMIN_NAV: NavItem[] = [
+  { href: "/dashboard", label: "Dashboard Admin", icon: "dashboard", roles: ["ADMIN_SYSTEM"], group: "Admin System" },
+  { href: "/users", label: "Pengguna", icon: "users", roles: ["ADMIN_SYSTEM"], group: "Admin System" },
+  { href: "/periode", label: "Periode", icon: "calendar", roles: ["ADMIN_SYSTEM"], group: "Admin System" },
+  { href: "/attendance/admin", label: "Absensi", icon: "attendance", roles: ["ADMIN_SYSTEM"], group: "Admin System" },
+  { href: "/konten", label: "Konten", icon: "content", roles: ["ADMIN_SYSTEM"], group: "Admin System" },
+  { href: "/pengaturan", label: "Pengaturan", icon: "settings", roles: ["ADMIN_SYSTEM"], group: "Admin System" },
 ];
 
 function initials(name?: string) {
@@ -77,6 +92,8 @@ export default function Chrome({ children }: { children: React.ReactNode }) {
   const [today, setToday] = useState("");
   const [periods, setPeriods] = useState<any[]>([]);
   const [currentPeriod, setCurrentPeriod] = useState<any>(null);
+  /** Periode yang dipilih untuk ditampilkan sebagai riwayat (bukan mengubah aktif di server). */
+  const [viewPeriodId, setViewPeriodId] = useState<string | null>(null);
   const [periodLoading, setPeriodLoading] = useState(false);
   const popRef = useRef<HTMLDivElement>(null);
 
@@ -219,21 +236,26 @@ export default function Chrome({ children }: { children: React.ReactNode }) {
     if (loaded && user) loadPeriods();
   }, [loaded, user, loadPeriods]);
 
-  async function switchPeriod(periodeId: string) {
+  async function switchPeriod(periodeId: string, options: { setCurrent?: boolean } = {}) {
+    const { setCurrent = true } = options;
     setPeriodLoading(true);
     try {
-      await api(`/periode/${periodeId}/current`, { method: "POST" });
-      const data = await api<any[]>("/periode");
-      setPeriods(data);
-      const cur = data.find((p) => p.isCurrent) || data[0];
-      setCurrentPeriod(cur);
+      // Hanya Admin System yang boleh mengubah periode yang aktif di server.
+      if (setCurrent) {
+        await api(`/periode/${periodeId}/current`, { method: "POST" });
+        const data = await api<any[]>("/periode");
+        setPeriods(data);
+        const cur = data.find((p) => p.isCurrent) || data[0];
+        setCurrentPeriod(cur);
+      }
       // Simpan pilihan periode ke localStorage agar halaman lain bisa menggunakannya
+      // (termasuk mode riwayat baca-saja untuk peran non-admin).
       try {
         localStorage.setItem("labops.selectedPeriodeId", periodeId);
       } catch {
         /* abaikan jika localStorage tidak tersedia */
       }
-      // Beri tahu semua halaman untuk memuat ulang data sesuai periode baru
+      // Beri tahu semua halaman untuk memuat ulang data sesuai periode baru.
       try {
         window.dispatchEvent(
           new CustomEvent("labops:periode-changed", { detail: { periodeId } }),
@@ -246,6 +268,13 @@ export default function Chrome({ children }: { children: React.ReactNode }) {
     } finally {
       setPeriodLoading(false);
     }
+  }
+
+  /** Non-admin memilih periode untuk ditampilkan sebagai riwayat (baca-saja,
+   *  tidak mengubah periode aktif di server). */
+  function switchViewPeriod(periodeId: string) {
+    setViewPeriodId(periodeId);
+    switchPeriod(periodeId, { setCurrent: false });
   }
 
   useEffect(() => {
@@ -301,16 +330,22 @@ export default function Chrome({ children }: { children: React.ReactNode }) {
   if (isPublic) return <>{children}</>;
 
   const role = user?.role;
+  // Periode yang sedang ditampilkan: admin mengubah periode aktif di server,
+  // peran lain hanya memilih periode riwayat untuk ditampilkan (baca-saja).
+  const effectivePeriodId =
+    role === "ADMIN_SYSTEM" ? currentPeriod?.id : viewPeriodId || currentPeriod?.id;
   const isInstruktur = ["INSTRUKTUR", "ASISTEN_DOSEN"].includes(role);
   const isKaprodi = role === "KAPRODI";
   const isDekan = role === "DEKAN";
+  // Admin System memakai daftar menu administrasi yang ringkas.
+  const nav = role === "ADMIN_SYSTEM" ? ADMIN_NAV : NAV;
   const labelOf = (n: NavItem) =>
     isDekan && n.dekanLabel ? n.dekanLabel : isKaprodi && n.kaprodiLabel ? n.kaprodiLabel : n.label;
   // Koordinator terbatas hanya pada 6 menu utama + dasbor koordinator itu sendiri.
   // Instruktur/asdos memakai menu kerja sendiri; lab, inventaris, personel, dan
   // rekrutmen adalah data manajemen yang tidak boleh mereka lihat.
   // Kaprodi hanya melihat menu terkait prodi miliknya.
-  const allowed = NAV.filter((n) => {
+  const allowed = nav.filter((n) => {
     if (role && n.hiddenFor?.includes(role)) return false;
     if (role === "COORDINATOR") return n.href === "/koordinator" || !!n.coordGroup;
     if (isDekan) return n.href === "/dekan" || (n.roles && n.roles.includes("DEKAN"));
@@ -327,7 +362,7 @@ export default function Chrome({ children }: { children: React.ReactNode }) {
     if (isKaprodi) {
       // Section khusus kaprodi, tidak mengikuti section koordinator
       if (n.href === "/kaprodi" || n.href === "/schedules" || n.href === "/attendance" || n.href === "/issues") return "Dasbor & Operasi";
-      if (n.href === "/courses" || n.href === "/staff") return "Manajemen Pengajar";
+      if (n.href === "/courses" || n.href === "/staff" || n.href === "/dosen") return "Manajemen Pengajar";
       if (n.href === "/insentif") return "Keuangan";
       return "Menu Kaprodi";
     }
@@ -335,7 +370,7 @@ export default function Chrome({ children }: { children: React.ReactNode }) {
     return n.group;
   };
   const groups = Array.from(new Set(allowed.map(groupOf)));
-  const current = NAV.find((n) => n.href === pathname);
+  const current = nav.find((n) => n.href === pathname);
   // Halaman notifikasi tetap dapat dibuka dari tombol lonceng, walau tidak lagi ada di sidebar.
   const pageTitle = current?.label || (pathname.startsWith("/notifications") ? "Notifikasi" : "SIOLIK");
   const homeHref =
@@ -382,19 +417,46 @@ export default function Chrome({ children }: { children: React.ReactNode }) {
         {loaded && user && periods.length > 0 && (
           <div className="rail-period">
             <label className="rail-period-label">Periode</label>
-            <select
-              className="rail-period-select input"
-              value={currentPeriod?.id || ""}
-              onChange={(e) => switchPeriod(e.target.value)}
-              disabled={periodLoading}
-              aria-label="Pilih periode akademik"
-            >
-              {periods.map((p) => (
-                <option key={p.id} value={p.id} disabled={p.deletedAt}>
-                  {p.nama}
-                </option>
-              ))}
-            </select>
+            <div className="rail-period-wrap">
+              <select
+                className="rail-period-select input"
+                value={effectivePeriodId || ""}
+                onChange={(e) => {
+                  if (role === "ADMIN_SYSTEM") {
+                    // Admin System boleh mengubah periode aktif di server.
+                    switchPeriod(e.target.value);
+                  } else {
+                    // Lainnya hanya memilih periode riwayat (baca-saja),
+                    // tidak mengubah periode aktif di server.
+                    switchViewPeriod(e.target.value);
+                  }
+                }}
+                disabled={periodLoading}
+                aria-label="Pilih periode akademik"
+              >
+                {periods.map((p) => (
+                  <option
+                    key={p.id}
+                    value={p.id}
+                    disabled={p.deletedAt}
+                    className={p.id === effectivePeriodId ? "rail-period-active" : undefined}
+                  >
+                    {p.nama}
+                  </option>
+                ))}
+              </select>
+              {currentPeriod && !periodLoading && (
+                <span className="rail-period-dot" aria-hidden="true" />
+              )}
+            </div>
+            {currentPeriod && !periodLoading && (
+              <div className="rail-period-status">
+                <span className="rail-period-status-dot" aria-hidden="true" />
+                <span className="rail-period-status-text">
+                  Aktif: {currentPeriod.nama}
+                </span>
+              </div>
+            )}
             {periodLoading && <span className="rail-period-loading">…</span>}
           </div>
         )}
