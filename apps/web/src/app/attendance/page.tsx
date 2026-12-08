@@ -44,15 +44,12 @@ export default function AttendancePage() {
   const isDekan = me && me?.role === "DEKAN";
 
   // Mahasiswa (USER tanpa role INSTRUKTUR/ASISTEN_DOSEN) tidak boleh mengakses halaman ini.
-  // Dekan memakai dasbor lintas prodi; halaman ini hanya dipakai sebagai rute detail rekap.
+  // Dekan memiliki tampilan rekap lintas prodi pada halaman ini (baca-saja).
   useEffect(() => {
     if (me && me?.role === "USER" && !isInstruktur) {
       router.replace("/dashboard?denied=1");
     }
-    if (isDekan) {
-      router.replace("/dekan");
-    }
-  }, [me, isInstruktur, isDekan, router]);
+  }, [me, isInstruktur, router]);
 
   const load = useCallback(async () => {
     setLoading(true);
