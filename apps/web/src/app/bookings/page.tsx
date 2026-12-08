@@ -6,10 +6,6 @@ import { Icon } from "@/components/Icon";
 import { Modal, useConfirm } from "@/components/Modal";
 import { Pagination } from "@/components/Pagination";
 import { downloadCsv } from "@/lib/export";
-import { BarChart } from "@/components/charts/BarChart";
-import { ChartCard } from "@/components/charts/ChartCard";
-import { DonutGauge } from "@/components/charts/DonutGauge";
-import { bookingStatusSegments } from "@/lib/dashboard-charts";
 
 const STATUS = ["DIAJUKAN", "DISETUJUI", "DITOLAK", "DIBATALKAN", "SELESAI"];
 const STATUS_LABEL: Record<string, string> = {
@@ -342,19 +338,6 @@ export default function BookingsPage() {
           </p>
         </div>
       </div>
-
-      {isDekan && (
-        <div className="chart-grid" style={{ marginBottom: 20 }}>
-          <ChartCard title="Status peminjaman lintas prodi" note="Distribusi pengajuan menurut keputusan.">
-            <DonutGauge
-              segments={bookingStatusSegments(bookings)}
-              label="Status pengajuan"
-              centerValue={String(bookings.length)}
-              centerLabel="pengajuan"
-            />
-          </ChartCard>
-        </div>
-      )}
 
       <div className="chip-row" style={{ margin: "20px 0 12px" }}>
         <button className={`chip ${filterStatus === "" ? "is-active" : ""}`} onClick={() => setFilterStatus("")} type="button">

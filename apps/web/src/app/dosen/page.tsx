@@ -6,9 +6,6 @@ import { Icon } from "@/components/Icon";
 import { Modal } from "@/components/Modal";
 import { downloadCsv } from "@/lib/export";
 import { roleLabel } from "@/lib/roles";
-import { BarChart } from "@/components/charts/BarChart";
-import { ChartCard } from "@/components/charts/ChartCard";
-import { DonutGauge } from "@/components/charts/DonutGauge";
 
 type ProdiRef = { id: string; kode: string; nama: string };
 
@@ -252,22 +249,6 @@ export default function DosenPage() {
           <span className="ops-stat-note">diampu seluruh dosen</span>
         </div>
       </div>
-
-      {isDekan && (
-        <div className="chart-grid" style={{ marginBottom: 20 }}>
-          <ChartCard title="Dosen per status" note="Distribusi dosen menurut status akun.">
-            <DonutGauge
-              label="Status dosen"
-              segments={[
-                { key: "AKTIF", label: "Aktif", value: stats.aktif, color: "var(--ok)" },
-                { key: "INACTIVE", label: "Nonaktif", value: stats.total - stats.aktif, color: "var(--muted)" },
-              ]}
-              centerValue={String(stats.total)}
-              centerLabel="dosen"
-            />
-          </ChartCard>
-        </div>
-      )}
 
       <section className="card reveal reveal-2" aria-labelledby="dosen-list-title">
         <div className="staff-section-head">

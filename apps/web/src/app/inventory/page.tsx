@@ -6,10 +6,6 @@ import { Icon } from "@/components/Icon";
 import { Pagination } from "@/components/Pagination";
 import { Modal, useConfirm } from "@/components/Modal";
 import { downloadCsv } from "@/lib/export";
-import { BarChart } from "@/components/charts/BarChart";
-import { ChartCard } from "@/components/charts/ChartCard";
-import { DonutGauge } from "@/components/charts/DonutGauge";
-import { assetConditionSegments } from "@/lib/dashboard-charts";
 
 const KONDISI = ["BAIK", "PERLU_PERAWATAN", "RUSAK", "DIHAPUSKAN"];
 
@@ -364,19 +360,6 @@ export default function InventoryPage() {
           <span className="ops-stat-note">perlu perbaikan</span>
         </div>
       </div>
-
-      {isDekan && (
-        <div className="chart-grid" style={{ marginBottom: 20 }}>
-          <ChartCard title="Kondisi aset lintas lab" note="Distribusi kondisi aset di seluruh laboratorium.">
-            <DonutGauge
-              segments={assetConditionSegments(counts as { BAIK: number; PERLU_PERAWATAN: number; RUSAK: number; DIHAPUSKAN: number })}
-              label="Kondisi aset"
-              centerValue={String(items.length)}
-              centerLabel="aset"
-            />
-          </ChartCard>
-        </div>
-      )}
 
       {!selectedLocation ? (
         <section className="inv-locations">

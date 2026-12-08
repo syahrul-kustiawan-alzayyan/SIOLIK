@@ -9,10 +9,6 @@ import { urutanPeran } from "@/lib/sort-pengajar";
 import InstrukturSessionCreate from "@/components/InstrukturSessionCreate";
 import KaprodiAttendanceRecap from "@/components/KaprodiAttendanceRecap";
 import { useRouter } from "next/navigation";
-import { BarChart } from "@/components/charts/BarChart";
-import { ChartCard } from "@/components/charts/ChartCard";
-import { DonutGauge } from "@/components/charts/DonutGauge";
-import { attendanceSegments } from "@/lib/dashboard-charts";
 
 const HARI = ["Minggu", "Senin", "Selasa", "Rabu", "Kamis", "Jumat", "Sabtu"];
 const STATUS_BADGE: Record<string, string> = {
@@ -193,7 +189,6 @@ export default function AttendancePage() {
     const total = list.length;
     const tidakHadir = Math.max(0, total - hadir);
     const rate = total ? Math.round((hadir / total) * 100) : 0;
-    const segments = attendanceSegments({ hadir, tidakHadir });
 
     // Group by mata kuliah (computed inline, not via useMemo, to keep hooks
     // unconditional at the top level of the component).
@@ -252,24 +247,6 @@ export default function AttendancePage() {
             <span className="ops-stat-value">{byMk.length}</span>
             <span className="ops-stat-note">mata kuliah tercatat</span>
           </div>
-        </div>
-
-        <div className="chart-grid" style={{ marginBottom: 20 }}>
-          <ChartCard title="Distribusi kehadiran" note="Perbandingan hadir dan tidak hadir lintas prodi.">
-            <DonutGauge
-              segments={segments}
-              label="Status kehadiran"
-              centerValue={String(total)}
-              centerLabel="catatan"
-            />
-          </ChartCard>
-          <ChartCard title="Kehadiran per mata kuliah" note="Tingkat kehadiran menurut mata kuliah.">
-            <BarChart
-              items={byMk.map((m) => ({ key: m.kode, label: m.kode, value: m.rate, valueLabel: `${m.rate}%`, color: m.rate < 80 ? "var(--signal)" : "var(--ok)" }))}
-              label="Tingkat kehadiran per mata kuliah"
-              max={100}
-            />
-          </ChartCard>
         </div>
 
         <div className="card reveal reveal-2">

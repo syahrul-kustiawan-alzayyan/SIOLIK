@@ -6,8 +6,6 @@ import { Icon } from "@/components/Icon";
 import { Pagination } from "@/components/Pagination";
 import { Modal, useConfirm } from "@/components/Modal";
 import { labDisplayName } from "@/lib/lab-label";
-import { BarChart } from "@/components/charts/BarChart";
-import { ChartCard } from "@/components/charts/ChartCard";
 
 const HARI = ["Minggu", "Senin", "Selasa", "Rabu", "Kamis", "Jumat", "Sabtu"];
 
@@ -498,14 +496,6 @@ export default function CoursesPage() {
           <span className="ops-stat-note">ruang praktikum</span>
         </div>
       </div>
-
-      {isDekan && (
-        <div className="chart-grid" style={{ marginBottom: 20 }}>
-          <ChartCard title="Mata kuliah per prodi" note="Jumlah mata kuliah praktikum di setiap program studi.">
-            <BarChart items={Object.entries(prodiCourseCount).map(([prodi, count]) => ({ key: prodi, label: prodi, value: count, color: "var(--petrol-600)" }))} label="Jumlah mata kuliah per prodi" />
-          </ChartCard>
-        </div>
-      )}
 
       {/* ================= CREATE FORM (card) ================= */}
       {!isDekan && showForm && canManage && (

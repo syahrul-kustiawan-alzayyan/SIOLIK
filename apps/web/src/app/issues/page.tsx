@@ -5,10 +5,6 @@ import { api, fileUrl, uploadFile, withPeriode } from "@/lib/api";
 import { Icon } from "@/components/Icon";
 import { Modal } from "@/components/Modal";
 import { Pagination } from "@/components/Pagination";
-import { BarChart } from "@/components/charts/BarChart";
-import { ChartCard } from "@/components/charts/ChartCard";
-import { DonutGauge } from "@/components/charts/DonutGauge";
-import { issueStatusSegments } from "@/lib/dashboard-charts";
 
 const KATEGORI = [
   { value: "PERANGKAT", label: "Perangkat" },
@@ -304,19 +300,6 @@ export default function IssuesPage() {
           <span className="ops-stat-note">pada tampilan ini</span>
         </div>
       </div>
-
-      {isDekan && (
-        <div className="chart-grid" style={{ marginBottom: 20 }}>
-          <ChartCard title="Status tiket lintas prodi" note="Distribusi tiket kendala menurut tahap penanganan.">
-            <DonutGauge
-              segments={issueStatusSegments(issues)}
-              label="Status tiket"
-              centerValue={String(issues.length)}
-              centerLabel="tiket"
-            />
-          </ChartCard>
-        </div>
-      )}
 
       {!isDekan && showForm && (
         <Modal

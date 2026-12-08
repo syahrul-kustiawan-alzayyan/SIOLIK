@@ -6,10 +6,6 @@ import { Icon } from "@/components/Icon";
 import { useConfirm } from "@/components/Modal";
 import { ScheduleGrid, hourRangeFor } from "@/components/ScheduleGrid";
 import { ScheduleDetailModal } from "@/components/ScheduleDetailModal";
-import { BarChart } from "@/components/charts/BarChart";
-import { ChartCard } from "@/components/charts/ChartCard";
-import { DonutGauge } from "@/components/charts/DonutGauge";
-import { scheduleDayBars } from "@/lib/dashboard-charts";
 
 const HARI = ["Minggu", "Senin", "Selasa", "Rabu", "Kamis", "Jumat", "Sabtu"];
 const HARI_KERJA = [1, 2, 3, 4, 5];
@@ -275,14 +271,6 @@ export default function SchedulesPage() {
           </div>
         </div>
       </div>
-
-      {isDekan && (
-        <div className="chart-grid" style={{ marginBottom: 20 }}>
-          <ChartCard title="Jadwal per hari lintas lab" note="Jumlah sesi terjadwal menurut hari.">
-            <BarChart items={scheduleDayBars(schedules)} label="Jadwal per hari" />
-          </ChartCard>
-        </div>
-      )}
 
       {loading ? (
         <div className="card">
