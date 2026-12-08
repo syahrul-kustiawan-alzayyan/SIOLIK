@@ -9,6 +9,7 @@ Monorepo pnpm + Turborepo: Next.js (web) dan NestJS (API) dengan PostgreSQL/Pris
 - **Peminjaman** — pengajuan, pengecekan slot otomatis, persetujuan koordinator, penolakan dengan alasan, pembatalan, penyelesaian. Pengajuan juga bisa dilakukan tanpa akun lewat halaman publik.
 - **Kendala** — tiket bernomor, penanggung jawab, riwayat status, tenggat SLA per urgensi, lampiran foto. Pelaporan juga tersedia tanpa akun.
 - **Absensi** — token QR per sesi (berlaku 15 menit), QR statis lab sebagai cadangan, peserta kelas terdaftar, rekap dan koreksi sebelum divalidasi KM, serta persetujuan kaprodi per pertemuan sebelum masuk insentif.
+- **Insentif** — tarif per pertemuan per prodi dan peran, pengecualian tarif mata kuliah, serta transport harian khusus instruktur yang dihitung sekali per hari. Rekap dapat diekspor ke CSV maupun Excel siap cetak (rekap, detail kehadiran, dan lembar tarif).
 - **Inventaris** — aset per lab, kondisi, mutasi antar-lab, keterkaitan dengan tiket kendala.
 - **Rekrutmen** — periode, lamaran dengan berkas PDF, tahapan seleksi, keputusan otomatis menambah instruktur/asisten dosen ke mata kuliah.
 - **Laporan & Prodi** — ringkasan status, laporan mingguan, dasbor pimpinan, dasbor prodi, ekspor CSV.
@@ -94,9 +95,16 @@ Buka http://localhost:3000. Halaman publik menampilkan jadwal; login untuk menge
 2. `backfill_mata_kuliah.js` — data MataKuliah yang diturunkan dari jadwal
 3. `seed.prodi-periode.js` — prodi, periode akademik, akun kaprodi
 4. `seed_personel.js` — 10 instruktur, 20 asisten dosen, dan penugasan ke mata kuliah
+5. `seed_demo_attendance.js` — absensi demo pertemuan 1–8 untuk instruktur dan asisten dosen
 
-Tahap 2 wajib setelah tahap 1 (MataKuliah berasal dari Schedule), dan tahap 4
-wajib setelah tahap 2 (penugasan personel menunjuk MataKuliah).
+Tahap 2 wajib setelah tahap 1 (MataKuliah berasal dari Schedule), tahap 4
+wajib setelah tahap 2 (penugasan personel menunjuk MataKuliah), dan tahap 5
+memakai penugasan dari tahap 4. Data absensi demo ditandai `[DEMO-SIOLIK]`
+sehingga dapat dibuat ulang tanpa menghapus absensi lain:
+
+```powershell
+pnpm db:seed:attendance   # hanya absensi demo
+```
 
 Jadwal diimpor dari `jadwal penggunaan lab 2026-2027 ganjil - Copy - Copy.xlsx`:
 
@@ -173,12 +181,14 @@ instruktur baru memakai email lengkap, mis. `gilang.ramadhan@labops.local`.
 | `/attendance/validate` | admin, koordinator, user, leader, instruktur, asdos | Hanya dibuka dari QR KM kelas; tanpa menu |
 | `/inventory` | admin, koordinator, user, leader, instruktur, asdos | Aset, kondisi, mutasi |
 | `/staff` | admin, koordinator, user, leader, instruktur, asdos | Instruktur & asisten dosen |
+| `/dosen` | admin, koordinator, kaprodi | Daftar dosen, prodi, dan mata kuliah |
 | `/recruitment` | semua peran | Periode & lamaran asisten |
 | `/notifications` | semua peran | Daftar notifikasi |
 | `/courses` | admin, koordinator | Manajemen mata kuliah & kelas |
 | `/labs` | admin, koordinator | Manajemen lab & token QR |
 | `/reports` | admin, leader | Laporan & analitik |
 | `/prodi` | admin, leader, kaprodi | Rekap per program studi |
+| `/insentif` | admin, leader, kaprodi, dekan, instruktur, asdos | Rekap insentif, tarif, ekspor CSV/Excel |
 | `/audit` | admin | Jejak audit |
 | `/users` | admin | Manajemen pengguna |
 
@@ -196,6 +206,7 @@ Endpoint di bawah `/public/*` tidak memakai guard.
 
 ### Users
 - `GET  /users?search=&role=&status=&page=&pageSize=`
+- `GET  /users/dosen` — daftar dosen + prodi & mata kuliah (kaprodi otomatis dibatasi ke prodinya)
 - `GET  /users/:id`
 - `POST /users` `{ nama, email, password, role?, subRoles? }`
 - `PUT  /users/:id`
@@ -222,8 +233,8 @@ Endpoint di bawah `/public/*` tidak memakai guard.
 ### Labs
 - `GET  /labs`
 - `GET  /labs/:id`
-- `POST /labs` `{ kode, nama, kapasitas, lokasi }`
-- `PUT  /labs/:id`
+- `POST /labs` `{ kode, nama, kapasitas, lokasi, fotoUrls? }` — `fotoUrls` berisi maksimal 8 foto; elemen pertama menjadi sampul
+- `PUT  /labs/:id` — kirim `fotoUrls` untuk mengganti galeri (array kosong menghapus semua foto)
 - `PATCH /labs/:id/regenerate-qr`
 - `DELETE /labs/:id`
 
@@ -283,6 +294,13 @@ Endpoint di bawah `/public/*` tidak memakai guard.
 - `GET  /attendance/admin/courses/:courseId`
 - `GET  /attendance/instruktur/courses`
 - `GET  /attendance/instruktur/sessions`
+
+### Insentif
+- `GET  /insentif/rates?periodeId=&prodiId=&mataKuliahId=` — tarif default prodi dan pengecualian mata kuliah (kaprodi/dekan)
+- `PUT  /insentif/rates` `{ periodeId, prodiId?, mataKuliahId?, peran, nominalPerPertemuan, nominalTransportasi? }` — kaprodi saja
+- `DELETE /insentif/rates/:id`
+- `GET  /insentif/rekap?periodeId=&prodiId=&mataKuliahId=&bulan=&search=` — hanya pertemuan hadir yang divalidasi KM dan disetujui kaprodi
+- `GET  /insentif/export?…` — unduh `.xlsx` dengan filter yang sama; berisi lembar **Rekap Insentif**, **Detail Kehadiran**, dan **Tarif** (lembar tarif hanya untuk kaprodi/dekan)
 
 ### Issues
 - `GET  /issues?status=&labId=&urgensi=&page=&pageSize=`

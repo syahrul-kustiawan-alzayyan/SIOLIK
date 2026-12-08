@@ -217,6 +217,8 @@ model Lab {
   lokasi    String
   status    LabStatus @default(AKTIF)
   foto      String?
+  /// Galeri foto ruang lab. Foto pertama dipakai sebagai sampul.
+  fotoUrls  String[]  @default([])
   qrToken   String    @unique
   qrVersion Int       @default(1)
   deletedAt DateTime?
@@ -434,6 +436,8 @@ model IncentiveRate {
   periodeId           String
   peran               ApplicantType
   nominalPerPertemuan Int
+  /// Insentif transportasi per hari untuk instruktur. Asisten dosen tidak memakai nilai ini.
+  nominalTransportasi Int           @default(0)
   /// Kunci unik yang mengakomodasi kolom opsional pada Postgres.
   scopeKey            String        @unique
   createdBy           String?
@@ -607,6 +611,15 @@ model SystemBug {
   @@index([status])
   @@index([severity])
   @@index([createdAt])
+}
+
+/// Konten dan pengaturan situs yang dapat diedit Admin System.
+/// `key` memisahkan dokumen konten halaman publik dengan identitas/kontak lab.
+model SiteContent {
+  key       String   @id
+  value     Json
+  updatedBy String?
+  updatedAt DateTime @updatedAt
 }
 
 enum BugSeverity {
