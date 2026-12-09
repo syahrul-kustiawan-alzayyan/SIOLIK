@@ -5,21 +5,12 @@ import { api } from "@/lib/api";
 import { Icon } from "@/components/Icon";
 import { RoleBadge } from "@/components/RoleBadge";
 import { sortPengajar } from "@/lib/sort-pengajar";
+import { initials } from "@/lib/format";
 
 const STATUS_BADGE: Record<string, string> = {
   HADIR: "badge-success",
   TIDAK_HADIR: "badge-danger",
 };
-
-function initials(name: string) {
-  return name
-    .replace(/[^\p{L}\s]/gu, "")
-    .split(/\s+/)
-    .filter(Boolean)
-    .slice(0, 2)
-    .map((part) => part[0]?.toUpperCase())
-    .join("");
-}
 
 function formatTime(id: string | null) {
   if (!id) return "-";
@@ -33,6 +24,7 @@ function formatTime(id: string | null) {
   });
 }
 
+/** Halaman validasi absensi: instruktur mencatat kehadiran peserta per sesi. */
 export default function ValidateAttendancePage() {
   const [qrToken, setQrToken] = useState("");
   const [me, setMe] = useState<any>(null);

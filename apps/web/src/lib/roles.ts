@@ -26,10 +26,3 @@ export function subRoleLabel(sub?: string | null) {
   if (!sub) return "-";
   return SUB_ROLE_LABEL[sub] || sub;
 }
-
-/** Gabungan label peran utama + sub-peran, mis. "Pengguna (Mahasiswa)". */
-export function roleWithSubLabel(role?: string | null, subRoles?: string[] | null) {
-  const base = roleLabel(role);
-  const subs = (subRoles || []).map(subRoleLabel).filter((s) => s !== "-");
-  return subs.length ? `${base} (${subs.join(", ")})` : base;
-}

@@ -41,9 +41,9 @@ function fmtDateTime(value?: string | null) {
   });
 }
 
+/** Halaman laporan bug sistem: daftar, filter status, dan resolusi tiket. */
 export default function BugsPage() {
   const [bugs, setBugs] = useState<any[]>([]);
-  const [stats, setStats] = useState<any>(null);
   const [me, setMe] = useState<any>(null);
   const [search, setSearch] = useState("");
   const [filterStatus, setFilterStatus] = useState("");
@@ -62,13 +62,11 @@ export default function BugsPage() {
   const load = useCallback(async () => {
     setLoading(true);
     try {
-      const [b, s, m] = await Promise.all([
+      const [b, m] = await Promise.all([
         api<any[]>("/system-bugs"),
-        api<any>("/system-bugs/stats"),
         api<{ user: any }>("/auth/me"),
       ]);
       setBugs(b);
-      setStats(s);
       setMe(m.user);
     } catch (e: any) {
       setMsg({ type: "danger", text: e.message });
@@ -128,19 +126,6 @@ export default function BugsPage() {
     try {
       await api(`/system-bugs/${id}/status`, { method: "PATCH", body: { status } });
       setMsg({ type: "success", text: `Status bug diubah menjadi ${STATUS_LABEL[status] || status}.` });
-      load();
-    } catch (err: any) {
-      setMsg({ type: "danger", text: err.message });
-    } finally {
-      setUpdatingId(null);
-    }
-  }
-
-  async function resolveBug(id: string, note: string) {
-    setUpdatingId(id);
-    try {
-      await api(`/system-bugs/${id}/resolve`, { method: "PATCH", body: { note } });
-      setMsg({ type: "success", text: "Bug ditandai selesai." });
       load();
     } catch (err: any) {
       setMsg({ type: "danger", text: err.message });

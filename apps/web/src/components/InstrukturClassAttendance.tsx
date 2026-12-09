@@ -8,6 +8,7 @@ import { Icon } from "@/components/Icon";
 import { Pagination } from "@/components/Pagination";
 import { RoleBadge } from "@/components/RoleBadge";
 import { sortPengajar } from "@/lib/sort-pengajar";
+import { cleanText, formatTanggal, initials } from "@/lib/format";
 import QRCode from "qrcode";
 
 const STATUS_OPTIONS = [
@@ -68,25 +69,6 @@ type SessionItem = {
   }>;
 };
 
-function initials(name: string) {
-  return name
-    .replace(/[^\p{L}\s]/gu, "")
-    .split(/\s+/)
-    .filter(Boolean)
-    .slice(0, 2)
-    .map((part) => part[0]?.toUpperCase())
-    .join("");
-}
-
-function formatTanggal(dateStr: string | null) {
-  if (!dateStr) return "-";
-  return new Date(`${dateStr.slice(0, 10)}T00:00:00`).toLocaleDateString("id-ID", {
-    day: "2-digit",
-    month: "short",
-    year: "numeric",
-  });
-}
-
 function dateParts(dateStr: string | null) {
   if (!dateStr) return { day: "-", month: "" };
   const d = new Date(`${dateStr.slice(0, 10)}T00:00:00`);
@@ -97,11 +79,7 @@ function dateParts(dateStr: string | null) {
   };
 }
 
-/** Ganti em dash dari data lama agar tampilan konsisten memakai tanda hubung. */
-function cleanText(value: string | null | undefined) {
-  return (value ?? "").replace(/\u2014/g, "-");
-}
-
+/** Halaman input absensi instruktur per sesi dengan tampilan QR dan daftar peserta. */
 export default function InstrukturClassAttendance({
   courseId,
   kelas,

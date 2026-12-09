@@ -15,6 +15,7 @@ import {
   instructorCourseBars,
   instructorValidationProgress,
 } from "@/lib/dashboard-charts";
+import { attendanceBadge } from "@/lib/format";
 
 const HARI = ["Minggu", "Senin", "Selasa", "Rabu", "Kamis", "Jumat", "Sabtu"];
 
@@ -88,13 +89,7 @@ function toMinutes(value: string) {
   return (hours || 0) * 60 + (minutes || 0);
 }
 
-function attendanceBadge(total: number, pct: number) {
-  if (!total) return "badge-muted";
-  if (pct >= 80) return "badge-success";
-  if (pct >= 50) return "badge-warning";
-  return "badge-danger";
-}
-
+/** Dasbor instruktur: ringkasan jadwal, kehadiran, dan validasi KM per mata kuliah. */
 export default function InstrukturDashboardPage() {
   const [me, setMe] = useState<any>(null);
   const [courses, setCourses] = useState<Course[]>([]);

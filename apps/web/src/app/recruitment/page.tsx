@@ -6,6 +6,7 @@ import { downloadExcel } from "@/lib/export";
 import { Icon } from "@/components/Icon";
 import { Pagination } from "@/components/Pagination";
 import { Modal, useConfirm } from "@/components/Modal";
+import { fmtDate } from "@/lib/format";
 
 const STATUS = ["PROSES", "DITERIMA", "DITOLAK"] as const;
 const STATUS_LABEL: Record<string, string> = {
@@ -41,15 +42,6 @@ function applicantEmail(a: any) {
 
 function applicantTypeLabel(a: any) {
   return a.pelamarId ? "Akun kampus" : APPLICANT_TYPE[a.tipe] || "Publik";
-}
-
-function fmtDate(value?: string | null) {
-  if (!value) return "-";
-  return new Date(value).toLocaleDateString("id-ID", {
-    day: "2-digit",
-    month: "short",
-    year: "numeric",
-  });
 }
 
 type ApplicationTableProps = {
@@ -173,6 +165,7 @@ type RecruitmentGroup = {
   counts: { PROSES: number; DITERIMA: number; DITOLAK: number };
 };
 
+/** Halaman manajemen rekrutmen: periode lamaran, data pelamar, dan keputusan seleksi. */
 export default function RecruitmentPage() {
   const [periods, setPeriods] = useState<any[]>([]);
   const [courses, setCourses] = useState<any[]>([]);
@@ -352,6 +345,9 @@ export default function RecruitmentPage() {
       "Ketersediaan Waktu": a.ketersediaan || "",
       Status: STATUS_LABEL[a.status] || a.status,
       "Catatan Penilaian": a.catatanPenilaian || "",
+      "Surat Lamaran": a.suratLamaranUrl ? fileUrl(a.suratLamaranUrl) : "",
+      CV: a.cvUrl ? fileUrl(a.cvUrl) : "",
+      "Transkrip Nilai": a.transkripUrl ? fileUrl(a.transkripUrl) : "",
       Tanggal: new Date(a.createdAt).toLocaleDateString("id-ID", {
         day: "2-digit",
         month: "short",
@@ -374,6 +370,9 @@ export default function RecruitmentPage() {
         { key: "Ketersediaan Waktu", header: "Ketersediaan Waktu", width: 30 },
         { key: "Status", header: "Status", width: 12 },
         { key: "Catatan Penilaian", header: "Catatan Penilaian", width: 36 },
+        { key: "Surat Lamaran", header: "Surat Lamaran", width: 46, link: true },
+        { key: "CV", header: "CV", width: 46, link: true },
+        { key: "Transkrip Nilai", header: "Transkrip Nilai", width: 46, link: true },
         { key: "Tanggal", header: "Tanggal", width: 14 },
       ],
     });

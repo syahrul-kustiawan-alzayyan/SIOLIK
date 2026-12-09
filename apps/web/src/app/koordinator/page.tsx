@@ -10,6 +10,7 @@ import { BarChart } from "@/components/charts/BarChart";
 import { ChartCard } from "@/components/charts/ChartCard";
 import { DonutGauge } from "@/components/charts/DonutGauge";
 import { StackedBar } from "@/components/charts/StackedBar";
+import { fmtDate } from "@/lib/format";
 import {
   applicationStatusSegments,
   assetConditionSegments,
@@ -31,11 +32,6 @@ const BADGE_ISSUE: Record<string, string> = {
   SELESAI: "badge-success",
   DITOLAK: "badge-danger",
 };
-
-function fmtDate(value?: string | null) {
-  if (!value) return "-";
-  return new Date(value).toLocaleDateString("id-ID", { day: "2-digit", month: "short", year: "numeric" });
-}
 
 function fmtShort(value?: string | null) {
   if (!value) return "-";

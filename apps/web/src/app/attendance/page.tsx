@@ -10,12 +10,12 @@ import InstrukturSessionCreate from "@/components/InstrukturSessionCreate";
 import KaprodiAttendanceRecap from "@/components/KaprodiAttendanceRecap";
 import { useRouter } from "next/navigation";
 
-const HARI = ["Minggu", "Senin", "Selasa", "Rabu", "Kamis", "Jumat", "Sabtu"];
 const STATUS_BADGE: Record<string, string> = {
   HADIR: "badge-success",
   TIDAK_HADIR: "badge-danger",
 };
 
+/** Halaman absensi umum: validasi token QR dan daftar riwayat kehadiran. */
 export default function AttendancePage() {
   const router = useRouter();
   const [me, setMe] = useState<any>(null);

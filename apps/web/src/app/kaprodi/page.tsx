@@ -20,11 +20,7 @@ import {
 } from "@/lib/dashboard-charts";
 
 
-function fmtDate(value?: string | null) {
-  if (!value) return "-";
-  return new Date(value).toLocaleDateString("id-ID", { day: "2-digit", month: "short", year: "numeric" });
-}
-
+/** Dasbor kaprodi: rekap kehadiran dan validasi pertemuan untuk prodi yang dipimpin. */
 export default function KaprodiPage() {
   const [me, setMe] = useState<any>(null);
   const [prodi, setProdi] = useState<any>(null);
@@ -32,7 +28,6 @@ export default function KaprodiPage() {
   const [recap, setRecap] = useState<RecapData | null>(null);
   const [labs, setLabs] = useState<any[]>([]);
   const [today, setToday] = useState<any>(null);
-  const [dash, setDash] = useState<any>(null);
   const [weekly, setWeekly] = useState<any>(null);
   const [weekStart, setWeekStart] = useState(() => {
     const fromUrl =
@@ -62,20 +57,18 @@ export default function KaprodiPage() {
 
       const per = withPeriode({});
       const coursesUrl = `/courses?prodiId=${prodiId}` + (Object.keys(per).length ? "&" + new URLSearchParams(per as Record<string, string>).toString() : "");
-      const [p, cs, rec, lb, tod, ds] = await Promise.all([
+      const [p, cs, rec, lb, tod] = await Promise.all([
         api<any>(`/prodi/${prodiId}`),
         api<any[]>(coursesUrl).catch(() => []),
         loadKaprodiRecap().catch(() => null),
         api<any[]>("/labs").catch(() => []),
         api<any>("/reports/today").catch(() => null),
-        api<any>("/reports/dashboard").catch(() => null),
       ]);
       setProdi(p);
       setCourses(cs);
       setRecap(rec);
       setLabs(lb);
       setToday(tod);
-      setDash(ds);
     } catch (e: any) {
       setMsg(e?.message || "Tidak dapat memuat dasbor kaprodi.");
     } finally {
@@ -108,18 +101,6 @@ export default function KaprodiPage() {
 
   // Lab yang dipakai mata kuliah prodi ini dipakai untuk ringkasan pemanfaatan lab.
   // Tiket sudah di-scope server-side untuk kaprodi, jadi tidak difilter ulang di sini.
-  const courseLabIds = useMemo(() => {
-    const ids = new Set<string>();
-    for (const c of courses) {
-      for (const s of (c.kelas || [])) {
-        if (s.labId) ids.add(s.labId);
-      }
-    }
-    return ids;
-  }, [courses]);
-
-  const courseLabs = useMemo(() => labs.filter((l: any) => courseLabIds.has(l.id)), [labs, courseLabIds]);
-
   const totalSks = courses.reduce((sum, c: any) => sum + (c.sks || 0), 0);
   const totalKelas = courses.reduce((sum, c: any) => sum + (c.kelas?.length || 0), 0);
   const instructors = useMemo(

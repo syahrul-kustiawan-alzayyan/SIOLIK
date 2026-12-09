@@ -1,9 +1,11 @@
 "use client";
 
 import { Modal } from "./Modal";
+import { fmtDate } from "@/lib/format";
 
 const HARI = ["Minggu", "Senin", "Selasa", "Rabu", "Kamis", "Jumat", "Sabtu"];
 
+/** Modal detail jadwal: menampilkan informasi lengkap satu jadwal lab. */
 export type ScheduleDetailItem = {
   id: string;
   mataKuliah: string;
@@ -20,15 +22,6 @@ export type ScheduleDetailItem = {
   tanggalMulai?: string | null;
   tanggalSelesai?: string | null;
 };
-
-function fmtDate(value?: string | null) {
-  if (!value) return "-";
-  return new Date(value).toLocaleDateString("id-ID", {
-    day: "2-digit",
-    month: "short",
-    year: "numeric",
-  });
-}
 
 type ScheduleDetailModalProps = {
   schedule: ScheduleDetailItem | null;

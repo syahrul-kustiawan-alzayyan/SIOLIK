@@ -25,14 +25,6 @@ const BOOKING_SPEC: Array<{ key: string; label: string; color: string }> = [
   { key: "DIBATALKAN", label: "Dibatalkan", color: CHART.muted },
 ];
 
-const ISSUE_SPEC: Array<{ key: string; label: string; color: string }> = [
-  { key: "BARU", label: "Baru", color: CHART.signal },
-  { key: "DIVERIFIKASI", label: "Diverifikasi", color: CHART.blue },
-  { key: "DALAM_PENANGANAN", label: "Ditangani", color: CHART.cyan },
-  { key: "SELESAI", label: "Selesai", color: CHART.ok },
-  { key: "DITOLAK", label: "Ditolak", color: CHART.danger },
-];
-
 const APPLICATION_SPEC: Array<{ key: string; label: string; color: string }> = [
   { key: "PROSES", label: "Proses", color: CHART.signal },
   { key: "DITERIMA", label: "Diterima", color: CHART.ok },
@@ -45,8 +37,6 @@ const ASSET_SPEC: Array<{ key: string; label: string; color: string }> = [
   { key: "RUSAK", label: "Rusak", color: CHART.danger },
   { key: "DIHAPUSKAN", label: "Dihapuskan", color: CHART.muted },
 ];
-
-const HARI = ["Minggu", "Senin", "Selasa", "Rabu", "Kamis", "Jumat", "Sabtu"];
 
 function toSegments(
   counts: Record<string, number>,
@@ -77,11 +67,6 @@ export function bookingStatusSegments(source: Record<string, number> | any[]): C
   return toSegments(counts, BOOKING_SPEC);
 }
 
-export function issueStatusSegments(source: Record<string, number> | any[]): ChartSegment[] {
-  const counts = Array.isArray(source) ? countField(source, "status") : source || {};
-  return toSegments(counts, ISSUE_SPEC);
-}
-
 export function applicationStatusSegments(applications: any[]): ChartSegment[] {
   return toSegments(countField(applications, "status"), APPLICATION_SPEC);
 }
@@ -93,29 +78,6 @@ export function assetConditionSegments(room: {
   DIHAPUSKAN: number;
 }): ChartSegment[] {
   return toSegments(room as Record<string, number>, ASSET_SPEC);
-}
-
-export function scheduleDayBars(schedules: any[]): BarItem[] {
-  const counts = countField(
-    (schedules || []).map((s) => ({ hari: s.hari ?? s.day })),
-    "hari",
-  );
-  return HARI.map((label, index) => ({
-    key: String(index),
-    label: label.slice(0, 3),
-    value: counts[String(index)] || 0,
-    color: CHART.blue,
-  }));
-}
-
-export function weeklyAttendanceProgress(weekly: any | null) {
-  const total = Number(weekly?.sessionsScheduled || 0);
-  const value = Number(weekly?.sessionsWithAttendance || 0);
-  return {
-    value: Math.min(value, total),
-    total,
-    note: total ? `${total - Math.min(value, total)} sesi belum tercatat pekan ini` : "Belum ada sesi terjadwal",
-  };
 }
 
 /* ------------------------------ kaprodi ----------------------------- */
@@ -171,47 +133,6 @@ export function recapValidationProgress(recap: RecapData | null) {
     total,
     note: total ? `${Math.max(0, total - validated)} catatan menunggu validasi KM` : "Belum ada catatan absensi",
   };
-}
-
-
-export type ProdiRecapRow = {
-  prodi: { id: string; kode?: string; nama: string };
-  recap: RecapData;
-};
-
-export function prodiRateBars(rows: ProdiRecapRow[]): BarItem[] {
-  return rows.map((row) => ({
-    key: row.prodi.id,
-    label: row.prodi.kode || row.prodi.nama,
-    value: row.recap.summary.hadirRate,
-    valueLabel: `${row.recap.summary.hadirRate}%`,
-    color: row.recap.summary.hadirRate < 80 ? CHART.signal : CHART.ok,
-  }));
-}
-
-export function prodiCompositionStacks(rows: ProdiRecapRow[]): StackedRow[] {
-  return rows.map((row) => ({
-    key: row.prodi.id,
-    label: row.prodi.kode || row.prodi.nama,
-    segments: [
-      { key: "HADIR", label: "Hadir", value: row.recap.summary.hadir, color: CHART.ok },
-      {
-        key: "TIDAK_HADIR",
-        label: "Tidak hadir",
-        value: row.recap.summary.tidakHadir,
-        color: CHART.danger,
-      },
-    ],
-  }));
-}
-
-export function prodiCourseBars(rows: ProdiRecapRow[]): BarItem[] {
-  return rows.map((row) => ({
-    key: row.prodi.id,
-    label: row.prodi.kode || row.prodi.nama,
-    value: row.recap.summary.mataKuliah,
-    color: CHART.blue,
-  }));
 }
 
 /* ----------------------------- instruktur --------------------------- */

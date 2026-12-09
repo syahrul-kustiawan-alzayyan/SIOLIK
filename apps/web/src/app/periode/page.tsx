@@ -4,6 +4,7 @@ import { useCallback, useEffect, useState } from "react";
 import { api } from "@/lib/api";
 import { Icon } from "@/components/Icon";
 import { useConfirm } from "@/components/Modal";
+import { fmtDate } from "@/lib/format";
 
 type PeriodeForm = {
   id?: string;
@@ -24,20 +25,12 @@ const EMPTY: PeriodeForm = {
   isCurrent: false,
 };
 
-function tanggal(value?: string | null) {
-  if (!value) return "-";
-  return new Date(value).toLocaleDateString("id-ID", {
-    day: "2-digit",
-    month: "short",
-    year: "numeric",
-  });
-}
-
 function inputDate(value?: string | null) {
   if (!value) return "";
   return new Date(value).toISOString().slice(0, 10);
 }
 
+/** Halaman manajemen periode akademik: CRUD periode dan pengaturan periode aktif. */
 export default function PeriodePage() {
   const [periode, setPeriode] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
@@ -363,8 +356,8 @@ export default function PeriodePage() {
                     <td>
                       <span className="badge badge-muted mono">{item.kode}</span>
                     </td>
-                    <td className="num">{tanggal(item.tanggalMulai)}</td>
-                    <td className="num">{tanggal(item.tanggalSelesai)}</td>
+                    <td className="num">{fmtDate(item.tanggalMulai)}</td>
+                    <td className="num">{fmtDate(item.tanggalSelesai)}</td>
                     <td>
                       <span className={`badge ${item.status === "AKTIF" ? "badge-success" : "badge-muted"}`}>
                         {item.status === "AKTIF" ? "Aktif" : "Nonaktif"}

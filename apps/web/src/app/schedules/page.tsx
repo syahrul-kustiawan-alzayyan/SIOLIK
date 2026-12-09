@@ -8,7 +8,6 @@ import { ScheduleGrid, hourRangeFor } from "@/components/ScheduleGrid";
 import { ScheduleDetailModal } from "@/components/ScheduleDetailModal";
 
 const HARI = ["Minggu", "Senin", "Selasa", "Rabu", "Kamis", "Jumat", "Sabtu"];
-const HARI_KERJA = [1, 2, 3, 4, 5];
 
 const EMPTY_FORM = {
   labId: "",

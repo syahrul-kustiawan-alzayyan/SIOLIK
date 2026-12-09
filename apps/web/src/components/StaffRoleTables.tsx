@@ -3,7 +3,9 @@
 import { useId, useMemo, useState } from "react";
 import { Pagination } from "@/components/Pagination";
 import { Icon } from "@/components/Icon";
+import { handleTabKeyDown } from "@/lib/a11y";
 
+/** Tabel tim pengajar per mata kuliah dengan navigasi keyboard aksesibel. */
 export type CourseStaffClass = {
   id?: string;
   nama: string;
@@ -156,28 +158,6 @@ export function StaffRoleTables({
   // Satu baris = satu orang. Mata kuliah dan kelasnya dikelompokkan pada baris yang sama.
   const instrukturGroups = useMemo(() => groupByPerson(items, "instruktur"), [items]);
   const asistenGroups = useMemo(() => groupByPerson(items, "asisten"), [items]);
-
-  function handleTabKeyDown(event: React.KeyboardEvent<HTMLDivElement>) {
-    if (!["ArrowLeft", "ArrowRight", "Home", "End"].includes(event.key)) return;
-    const tabs = Array.from(
-      event.currentTarget.querySelectorAll<HTMLButtonElement>('[role="tab"]'),
-    );
-    if (tabs.length === 0) return;
-
-    const current = Math.max(
-      0,
-      tabs.findIndex((tab) => tab.getAttribute("aria-selected") === "true"),
-    );
-    let next = current;
-    if (event.key === "ArrowRight") next = (current + 1) % tabs.length;
-    if (event.key === "ArrowLeft") next = (current - 1 + tabs.length) % tabs.length;
-    if (event.key === "Home") next = 0;
-    if (event.key === "End") next = tabs.length - 1;
-
-    event.preventDefault();
-    tabs[next].focus();
-    tabs[next].click();
-  }
 
   if (items.length === 0) {
     return (

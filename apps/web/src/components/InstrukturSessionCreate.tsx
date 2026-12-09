@@ -7,36 +7,13 @@ import { api, getSelectedPeriodeId, withPeriode } from "@/lib/api";
 import { Icon } from "@/components/Icon";
 import { RoleBadge } from "@/components/RoleBadge";
 import { sortPengajar } from "@/lib/sort-pengajar";
+import { cleanText, formatTanggal, initials } from "@/lib/format";
 import QRCode from "qrcode";
 
 const STATUS_OPTIONS = [
   { value: "HADIR", label: "Hadir" },
   { value: "TIDAK_HADIR", label: "Tidak hadir" },
 ];
-
-function initials(name: string) {
-  return name
-    .replace(/[^\p{L}\s]/gu, "")
-    .split(/\s+/)
-    .filter(Boolean)
-    .slice(0, 2)
-    .map((part) => part[0]?.toUpperCase())
-    .join("");
-}
-
-function formatTanggal(dateStr: string | null) {
-  if (!dateStr) return "-";
-  return new Date(`${dateStr.slice(0, 10)}T00:00:00`).toLocaleDateString("id-ID", {
-    day: "2-digit",
-    month: "short",
-    year: "numeric",
-  });
-}
-
-/** Ganti em dash dari data lama agar tampilan konsisten memakai tanda hubung. */
-function cleanText(value: string | null | undefined) {
-  return (value ?? "").replace(/\u2014/g, "-");
-}
 
 type CourseOption = {
   id: string;
@@ -58,13 +35,6 @@ type CourseOption = {
     email: string;
     peran: "INSTRUKTUR" | "ASISTEN_DOSEN";
   }>;
-};
-
-type Member = {
-  id: string;
-  nama: string;
-  email: string;
-  peran: "INSTRUKTUR" | "ASISTEN_DOSEN";
 };
 
 type SessionItem = {
@@ -306,6 +276,7 @@ function ClassSessionItem({
   );
 }
 
+/** Halaman pembuatan dan manajemen sesi absensi instruktur. */
 export default function InstrukturAttendance() {
   const router = useRouter();
   const [me, setMe] = useState<any>(null);
@@ -320,16 +291,8 @@ export default function InstrukturAttendance() {
   const [editSaving, setEditSaving] = useState(false);
   const [qrDataUrl, setQrDataUrl] = useState<string | null>(null);
   const [qrResult, setQrResult] = useState<any>(null);
-  const [msg, setMsg] = useState<{ type: string; text: string } | null>(null);
   const [qrLoadingKey, setQrLoadingKey] = useState<string | null>(null);
   const deepLinkDone = useRef(false);
-
-  const today = new Intl.DateTimeFormat("en-CA", {
-    timeZone: "Asia/Jakarta",
-    year: "numeric",
-    month: "2-digit",
-    day: "2-digit",
-  }).format(new Date());
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -390,8 +353,6 @@ export default function InstrukturAttendance() {
     );
   }, [historyLoading, courses.length, history, router]);
 
-  const isInstruktur = !!me?.subRoles?.includes("INSTRUKTUR");
-
   useEffect(() => {
     // Hanya redirect jika user sudah teridentifikasi tapi bukan instruktur.
     // Jika me masih null (sesi belum terbaca), biarkan loading berjalan.
@@ -446,7 +407,6 @@ export default function InstrukturAttendance() {
 
   async function showSessionQr(session: SessionItem) {
     setQrLoadingKey(session.key);
-    setMsg(null);
     try {
       const data = await api<any>(`/attendance/instruktur/sessions/${session.sesiId}/qr`, {
         method: "POST",
@@ -463,12 +423,8 @@ export default function InstrukturAttendance() {
       });
       setQrResult(data);
       setQrDataUrl(dataUrl);
-      setMsg({
-        type: "success",
-        text: "QR code sesi ditampilkan ulang. Berlaku 15 menit untuk validasi KM kelas.",
-      });
     } catch (e: any) {
-      setMsg({ type: "danger", text: e.message });
+      setError(e?.message || "Gagal menampilkan QR sesi.");
     } finally {
       setQrLoadingKey(null);
     }
@@ -678,7 +634,6 @@ export default function InstrukturAttendance() {
                   onClick={() => {
                     setQrDataUrl(null);
                     setQrResult(null);
-                    setMsg(null);
                     loadHistory();
                   }}
                 >

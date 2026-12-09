@@ -4,12 +4,10 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { Icon } from "@/components/Icon";
 import { downloadExcel } from "@/lib/export";
+import { initials } from "@/lib/format";
 import {
-  initials,
-  insentifBadge,
   loadKaprodiRecap,
   prodiLabel,
-  validasiBadge,
   type RecapCourse,
   type RecapData,
 } from "@/lib/kaprodi-recap";

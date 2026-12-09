@@ -5,6 +5,7 @@ import { api, fileUrl, uploadFile, withPeriode } from "@/lib/api";
 import { Icon } from "@/components/Icon";
 import { Modal } from "@/components/Modal";
 import { Pagination } from "@/components/Pagination";
+import { fmtDate } from "@/lib/format";
 
 const KATEGORI = [
   { value: "PERANGKAT", label: "Perangkat" },
@@ -43,11 +44,7 @@ const URGENSI_BADGE: Record<string, string> = {
 
 const EMPTY = { labId: "", itemId: "", kategori: "PERANGKAT", urgensi: "SEDANG", deskripsi: "", fotoUrls: [] as string[] };
 
-function fmtDate(value?: string | null) {
-  if (!value) return "-";
-  return new Date(value).toLocaleDateString("id-ID", { day: "2-digit", month: "short", year: "numeric" });
-}
-
+/** Halaman laporan kendala (bugs): daftar, filter, dan detail tiket kendala lab. */
 export default function IssuesPage() {
   const [issues, setIssues] = useState<any[]>([]);
   const [labs, setLabs] = useState<any[]>([]);

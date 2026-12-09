@@ -6,6 +6,7 @@ import { useRouter } from "next/navigation";
 import { api } from "@/lib/api";
 import { Icon } from "@/components/Icon";
 import { StaffRoleTables, type CourseStaffItem } from "@/components/StaffRoleTables";
+import { attendanceBadge } from "@/lib/format";
 
 type Course = {
   id: string;
@@ -58,22 +59,7 @@ type SessionGroup = {
   members: Array<{ id: string; nama: string; status: string; validated: boolean }>;
 };
 
-function fmtDateIndo(dateStr?: string | null) {
-  if (!dateStr) return "-";
-  return new Date(dateStr).toLocaleDateString("id-ID", {
-    day: "2-digit",
-    month: "short",
-    year: "numeric",
-  });
-}
-
-function attendanceBadge(total: number, pct: number) {
-  if (!total) return "badge-muted";
-  if (pct >= 80) return "badge-success";
-  if (pct >= 50) return "badge-warning";
-  return "badge-danger";
-}
-
+/** Halaman instruktur: daftar mata kuliah yang diampu dengan panel kehadiran per sesi. */
 export default function MatakuliahSayaPage() {
   const [me, setMe] = useState<any>(null);
   const [courses, setCourses] = useState<Course[]>([]);

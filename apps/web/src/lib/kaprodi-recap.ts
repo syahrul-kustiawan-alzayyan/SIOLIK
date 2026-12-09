@@ -108,14 +108,6 @@ export async function loadKaprodiRecap(prodiId?: string): Promise<RecapData> {
   return api<RecapData>(`/attendance/kaprodi/recap${query}`);
 }
 
-/** Kaprodi menyetujui atau membatalkan satu baris detail pertemuan. */
-export async function setKaprodiValidation(attendanceId: string, validated: boolean) {
-  return api<{ ok: boolean; attendanceId: string; kaprodiValidated: boolean }>("/attendance/kaprodi/validate", {
-    method: "POST",
-    body: { attendanceId, validated },
-  });
-}
-
 /** Kaprodi menyetujui atau membatalkan seluruh pengajar eligible pada satu pertemuan. */
 export async function setKaprodiSessionValidation(args: {
   sesiId: string;
@@ -132,6 +124,7 @@ export async function setKaprodiSessionValidation(args: {
   );
 }
 
+/** Tanggal lengkap Indonesia dengan nama hari, zona Jakarta. */
 export function fmtTanggal(value: string | null) {
   if (!value) return "-";
   return new Date(value).toLocaleDateString("id-ID", {
@@ -143,30 +136,17 @@ export function fmtTanggal(value: string | null) {
   });
 }
 
-export function initials(name: string) {
-  return name
-    .replace(/[^\p{L}\s]/gu, "")
-    .split(/\s+/)
-    .filter(Boolean)
-    .slice(0, 2)
-    .map((part) => part[0]?.toUpperCase())
-    .join("");
-}
-
+/** Label prodi dengan awalan "prodi ", kosong jika tidak ada nama. */
 export function prodiLabel(nama?: string) {
   return nama ? ` prodi ${nama}` : "";
 }
 
+/** Nomor pertemuan terakhir dari daftar sesi kelas. */
 export function lastPertemuan(kelas: RecapClass) {
   return (kelas.sessions || []).reduce((max, s) => Math.max(max, s.pertemuanKe ?? 0), 0);
 }
 
-export function validasiBadge(total: number, validated: number) {
-  if (!total) return { label: "Belum ada catatan", className: "badge-muted" };
-  if (validated === total) return { label: "Tervalidasi KM", className: "badge-success" };
-  return { label: "Menunggu KM", className: "badge-warning" };
-}
-
+/** Badge status insentif berdasarkan total pertemuan dan yang siap diklaim. */
 export function insentifBadge(total: number, siapInsentif: number) {
   if (!total) return { label: "Belum ada catatan", className: "badge-muted" };
   if (siapInsentif === total) return { label: "Disetujui kaprodi", className: "badge-success" };

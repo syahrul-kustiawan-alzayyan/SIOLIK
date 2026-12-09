@@ -5,6 +5,7 @@ import { api, withPeriode, getSelectedPeriodeId } from "@/lib/api";
 import { Icon } from "@/components/Icon";
 import { Modal, useConfirm } from "@/components/Modal";
 import { downloadExcel } from "@/lib/export";
+import { initials } from "@/lib/format";
 
 const ROLES = [
   { value: "USER", label: "Pengguna" },
@@ -29,16 +30,7 @@ const ROLE_BADGE: Record<string, string> = {
 
 const EMPTY = { nama: "", email: "", password: "", role: "USER", subRoles: ["MAHASISWA"] as string[] };
 
-function initials(name: string) {
-  return name
-    .replace(/[^\p{L}\s]/gu, "")
-    .split(/\s+/)
-    .filter(Boolean)
-    .slice(0, 2)
-    .map((part) => part[0]?.toUpperCase())
-    .join("");
-}
-
+/** Halaman manajemen pengguna: daftar, CRUD, dan reset sandi akun. */
 export default function UsersPage() {
   const [users, setUsers] = useState<any[]>([]);
   const [search, setSearch] = useState("");

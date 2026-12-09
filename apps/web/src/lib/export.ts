@@ -12,6 +12,8 @@ export type ExcelColumn = {
   /** Format angka Excel, mis. `#,##0` atau `"Rp"#,##0`. */
   numFmt?: string;
   align?: "left" | "center" | "right";
+  /** Tampilkan isi sel sebagai tautan yang bisa diklik (nilai = URL). */
+  link?: boolean;
 };
 
 export type ExcelSheet = {
@@ -162,24 +164,29 @@ function buildWorksheet(wb: import("exceljs").Workbook, sheet: ExcelSheet, index
     rows.forEach((row, rowIndex) => {
       const cell = ws.getRow(headerRow + rowIndex + 1).getCell(columnIndex + 1);
       const value = row[column.key];
+      const isLink = !!column.link && typeof value === "string" && value.trim() !== "";
       cell.value =
         value === undefined || value === null
           ? null
-          : value instanceof Date
-            ? value
-            : typeof value === "boolean"
+          : isLink
+            ? { text: value as string, hyperlink: value as string, tooltip: value as string }
+            : value instanceof Date
               ? value
-                ? "Ya"
-                : "Tidak"
-              : value;
-      if (value !== undefined && value !== null && typeof value !== "boolean") {
+              : typeof value === "boolean"
+                ? value
+                  ? "Ya"
+                  : "Tidak"
+                : value;
+      if (!isLink && value !== undefined && value !== null && typeof value !== "boolean") {
         cell.numFmt = value instanceof Date ? "dd/mm/yyyy" : numFmt;
       }
-      cell.font = { name: "Calibri", size: 10, color: { argb: BRAND.ink } };
+      cell.font = isLink
+        ? { name: "Calibri", size: 10, color: { argb: BRAND.blue }, underline: true }
+        : { name: "Calibri", size: 10, color: { argb: BRAND.ink } };
       cell.alignment = {
         vertical: "middle",
-        horizontal: align,
-        wrapText: align === "left",
+        horizontal: isLink ? "left" : align,
+        wrapText: !isLink && align === "left",
       };
       cell.border = {
         top: { style: "thin", color: { argb: BRAND.line } },

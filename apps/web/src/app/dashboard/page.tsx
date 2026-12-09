@@ -46,6 +46,7 @@ const ADMIN_MENU: {
 
 type RoleCount = Record<string, number>;
 
+/** Dasbor umum: statistik pengguna, periode, laporan harian, dan booking. */
 export default function DashboardPage() {
   const [me, setMe] = useState<any>(null);
   const [users, setUsers] = useState<any[]>([]);
@@ -53,7 +54,6 @@ export default function DashboardPage() {
   const [attStats, setAttStats] = useState<any>(null);
   const [content, setContent] = useState<any>(null);
   const [settings, setSettings] = useState<any>(null);
-  const [today, setToday] = useState<any>(null);
   const [mine, setMine] = useState<any[]>([]);
   const [labs, setLabs] = useState<any[]>([]);
   const [bookings, setBookings] = useState<any[]>([]);
@@ -68,7 +68,6 @@ export default function DashboardPage() {
       if (!alive) return;
       setMe(meRes.user);
       const manager = ["ADMIN_SYSTEM", "COORDINATOR", "LEADER"].includes(meRes.user.role);
-      const isStaff = ["INSTRUKTUR", "ASISTEN_DOSEN"].includes(meRes.user.role);
       const per = withPeriode({});
 
       // Admin-only data
@@ -83,8 +82,7 @@ export default function DashboardPage() {
         : await Promise.resolve([[], [], null, null, null]);
 
       // Operational data for all non-public users
-      const [tRes, lRes, mySch, myBookings] = await Promise.all([
-        manager ? api<any>(`/reports/today?${new URLSearchParams(per).toString()}`).catch(() => null) : null,
+      const [lRes, mySch, myBookings] = await Promise.all([
         api<any[]>("/labs").catch(() => []),
         api<any[]>("/schedules/mine").catch(() => []),
         api<any[]>(`/bookings?limit=50&${new URLSearchParams(per).toString()}`).catch(() => []),
@@ -95,7 +93,6 @@ export default function DashboardPage() {
       setAttStats(attRes);
       setContent(cRes);
       setSettings(sRes);
-      if (tRes) setToday(tRes);
       setLabs(lRes);
       setMine(mySch);
       setBookings(myBookings);
@@ -107,9 +104,7 @@ export default function DashboardPage() {
   }, []);
 
   useEffect(() => {
-    let alive = true;
-    load().then(() => { alive = false; });
-    return () => { alive = false; };
+    load();
   }, [load]);
 
   const roleCounts = useMemo<RoleCount>(() => {

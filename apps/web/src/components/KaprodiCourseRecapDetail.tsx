@@ -8,11 +8,11 @@ import { Modal } from "@/components/Modal";
 import { RoleBadge } from "@/components/RoleBadge";
 import { sortPengajar } from "@/lib/sort-pengajar";
 import { api } from "@/lib/api";
+import { cleanText, initials } from "@/lib/format";
 import {
   STATUS_BADGE,
   STATUS_LABEL,
   fmtTanggal,
-  initials,
   insentifBadge,
   lastPertemuan,
   loadKaprodiRecap,
@@ -22,11 +22,7 @@ import {
   type RecapSession,
 } from "@/lib/kaprodi-recap";
 
-/** Ganti em dash dari data lama agar tampilan konsisten memakai tanda hubung. */
-function cleanText(value: string | null | undefined) {
-  return (value ?? "").replace(/\u2014/g, "-");
-}
-
+/** Detail rekap kaprodi per mata kuliah: daftar peserta, validasi, dan insentif. */
 export default function KaprodiCourseRecapDetail() {
   const params = useParams<{ courseId: string }>();
   const courseId = String(params.courseId || "");

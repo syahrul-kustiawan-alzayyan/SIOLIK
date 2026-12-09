@@ -76,6 +76,7 @@ const EMPTY_FORM = {
   asistenIds: [] as string[],
 };
 
+/** Halaman manajemen mata kuliah: CRUD, tim pengajar, dan tugas prodi. */
 export default function CoursesPage() {
   const [courses, setCourses] = useState<any[]>([]);
   const [labs, setLabs] = useState<any[]>([]);
@@ -206,15 +207,6 @@ export default function CoursesPage() {
     return { totalKelas, lengkap, labTerpakai: labIds.size };
   }, [courses]);
 
-  const prodiCourseCount = useMemo(() => {
-    const counts: Record<string, number> = {};
-    for (const c of courses) {
-      const p = c.prodi?.kode || "Tanpa prodi";
-      counts[p] = (counts[p] || 0) + 1;
-    }
-    return counts;
-  }, [courses]);
-
   function teamFrom(source: any): Team {
     return {
       dosenId: source.dosenId || "",
@@ -291,44 +283,6 @@ export default function CoursesPage() {
       setMsg({ type: "danger", text: err.message });
     } finally {
       setSaving(false);
-    }
-  }
-
-  async function quickSetProdi(course: any, prodiId: string) {
-    try {
-      await api(`/courses/${course.id}`, { method: "PUT", body: { prodiId: prodiId || null } });
-      const prodi = prodis.find((p) => p.id === prodiId) || null;
-      setDetailCourse((prev: any) =>
-        prev && prev.id === course.id ? { ...prev, prodiId: prodiId || null, prodi } : prev,
-      );
-      setMsg({
-        type: "success",
-        text: prodi ? `${course.nama} ·+' ${prodi.kode} - ${prodi.nama}` : `Prodi ${course.nama} dikosongkan.`,
-      });
-      load();
-    } catch (err: any) {
-      setMsg({ type: "danger", text: err.message });
-    }
-  }
-
-  async function toggleStatus(course: any) {
-    const next = course.status === "AKTIF" ? "NONAKTIF" : "AKTIF";
-    const ok = await confirm({
-      title: next === "AKTIF" ? "Aktifkan mata kuliah" : "Nonaktifkan mata kuliah",
-      message: `${next === "AKTIF" ? "Aktifkan" : "Nonaktifkan"} ${course.nama}?`,
-      confirmLabel: next === "AKTIF" ? "Aktifkan" : "Nonaktifkan",
-      tone: next === "AKTIF" ? "default" : "danger",
-    });
-    if (!ok) return;
-    try {
-      await api(`/courses/${course.id}`, { method: "PUT", body: { status: next } });
-      setMsg({
-        type: "success",
-        text: `${course.nama} ${next === "AKTIF" ? "diaktifkan" : "dinonaktifkan"}.`,
-      });
-      load();
-    } catch (err: any) {
-      setMsg({ type: "danger", text: err.message });
     }
   }
 

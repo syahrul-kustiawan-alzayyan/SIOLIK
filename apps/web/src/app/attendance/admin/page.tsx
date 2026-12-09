@@ -3,28 +3,15 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { api } from "@/lib/api";
 import { Icon } from "@/components/Icon";
+import { initials } from "@/lib/format";
 import Link from "next/link";
-
-const STATUS_BADGE: Record<string, string> = {
-  HADIR: "badge-success",
-  TIDAK_HADIR: "badge-danger",
-};
 
 const PERAN_LABEL: Record<string, string> = {
   INSTRUKTUR: "Instruktur",
   ASISTEN_DOSEN: "Asisten dosen",
 };
 
-function initials(name: string) {
-  return name
-    .replace(/[^\p{L}\s]/gu, "")
-    .split(/\s+/)
-    .filter(Boolean)
-    .slice(0, 2)
-    .map((part) => part[0]?.toUpperCase())
-    .join("");
-}
-
+/** Tanggal sesi dalam format Indonesia tanpa pergeseran zona waktu. */
 function formatTanggal(dateStr: string | null) {
   if (!dateStr) return "-";
   return new Date(dateStr).toLocaleDateString("id-ID", {
@@ -239,27 +226,24 @@ function SessionEditor({
   );
 }
 
+/** Halaman admin untuk memantau kehadiran instruktur dan asisten dosen per mata kuliah. */
 export default function AdminAttendancePage() {
-  const [me, setMe] = useState<any>(null);
   const [stats, setStats] = useState<any>(null);
   const [courses, setCourses] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
   const [msg, setMsg] = useState<{ type: string; text: string } | null>(null);
   const [selectedCourse, setSelectedCourse] = useState<any>(null);
   const [courseDetail, setCourseDetail] = useState<any>(null);
-  const [detailLoading, setDetailLoading] = useState(false);
   const [courseQuery, setCourseQuery] = useState("");
 
   const load = useCallback(async () => {
     setLoading(true);
     setMsg(null);
     try {
-      const [m, st, cs] = await Promise.all([
-        api<{ user: any }>("/auth/me"),
+      const [st, cs] = await Promise.all([
         api<any>("/attendance/admin/stats"),
         api<any[]>("/attendance/admin/courses"),
       ]);
-      setMe(m.user);
       setStats(st);
       setCourses(cs);
     } catch (e: any) {
@@ -275,21 +259,13 @@ export default function AdminAttendancePage() {
 
   async function openCourse(course: any) {
     setSelectedCourse(course);
-    setDetailLoading(true);
     setMsg(null);
     try {
       const detail = await api<any>(`/attendance/admin/courses/${course.id}`);
       setCourseDetail(detail);
     } catch (e: any) {
       setMsg({ type: "danger", text: e.message });
-    } finally {
-      setDetailLoading(false);
     }
-  }
-
-  function closeDetail() {
-    setSelectedCourse(null);
-    setCourseDetail(null);
   }
 
   const filteredCourses = useMemo(() => {
@@ -322,8 +298,6 @@ export default function AdminAttendancePage() {
       </div>
     );
   }
-
-  const isAdmin = ["ADMIN_SYSTEM", "COORDINATOR"].includes(me?.role || "");
 
   // If a course is selected, show detail view
   if (selectedCourse && courseDetail) {

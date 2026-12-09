@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useState } from "react";
 import Link from "next/link";
-import { api, fileUrl, uploadFile, withPeriode, getSelectedPeriodeId } from "@/lib/api";
+import { api, withPeriode, getSelectedPeriodeId } from "@/lib/api";
 import { downloadExcel } from "@/lib/export";
 import { Icon } from "@/components/Icon";
 import { Modal } from "@/components/Modal";
