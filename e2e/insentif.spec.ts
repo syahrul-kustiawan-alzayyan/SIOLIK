@@ -381,30 +381,6 @@ test.describe("Insentif instruktur dan asisten", () => {
     expect(respons.status(), "MK prodi lain harus ditolak").toBe(404);
   });
 
-  test("dekan melihat rekap insentif lintas prodi secara baca-saja", async ({ page }) => {
-    test.setTimeout(90_000);
-    await login(page, "dekan");
-    await page.goto(`/insentif?prodiId=${TIF_PRODI_ID}&tab=tarif`);
-    await expect(page.locator("h1.page-title")).toContainText("Insentif Instruktur");
-    await expect(page.locator("#insentif-tab-rekap")).toHaveAttribute("aria-selected", "false");
-    await expect(page.locator("#rate-save-INSTRUKTUR")).toBeDisabled();
-    await expect(page.getByRole("button", { name: /atur tarif/i })).toBeDisabled();
-
-    const tulis = await page.request.put(`${API_URL}/insentif/rates`, {
-      data: { peran: "INSTRUKTUR", nominalPerPertemuan: 1000 },
-    });
-    expect(tulis.status(), "dekan tidak boleh menulis tarif").toBe(403);
-
-    const sesi = await sesiTif();
-    const baca = await page.request.get(`${API_URL}/insentif/rates?prodiId=${SIS_PRODI_ID}`);
-    expect(baca.ok()).toBeTruthy();
-    const isi = await baca.json();
-    expect(isi.prodiId).toBe(SIS_PRODI_ID);
-    expect(isi.canWrite).toBe(false);
-    expect(isi.mataKuliah.map((m: any) => m.kode)).not.toContain(sesi.course.kode);
-    await assertNoHorizontalOverflow(page);
-  });
-
   test("instruktur melihat nominal insentifnya sendiri", async ({ page }) => {
     test.setTimeout(90_000);
     const sesi = await sesiTif();
@@ -550,23 +526,16 @@ test.describe("Insentif instruktur dan asisten", () => {
     await expect(page.locator("table").first()).toContainText("Gilang Ramadhan");
     await expect(page.locator("table").first()).toContainText("40.000");
 
-    // KAPRODI lain dan dekan tidak boleh menimpa validasi prodi ini.
+    // KAPRODI lain tidak boleh menimpa validasi prodi ini.
     const kaprodiSis = await browser.newContext();
-    const dekan = await browser.newContext();
     try {
-      for (const [context, account] of [
-        [kaprodiSis, ACCOUNTS.kaprodiSis],
-        [dekan, ACCOUNTS.dekan],
-      ] as const) {
-        const masuk = await context.request.post(`${API_URL}/auth/login`, { data: account });
-        expect(masuk.ok()).toBeTruthy();
-        const ditolak = await context.request.post(`${API_URL}/attendance/kaprodi/validate`, {
-          data: { attendanceId: target!.id, validated: false },
-        });
-        expect([403, 404], "validasi lintas peran/prodi harus ditolak").toContain(ditolak.status());
-      }
+      const masuk = await kaprodiSis.request.post(`${API_URL}/auth/login`, { data: ACCOUNTS.kaprodiSis });
+      expect(masuk.ok()).toBeTruthy();
+      const ditolak = await kaprodiSis.request.post(`${API_URL}/attendance/kaprodi/validate`, {
+        data: { attendanceId: target!.id, validated: false },
+      });
+      expect([403, 404], "validasi lintas peran/prodi harus ditolak").toContain(ditolak.status());
     } finally {
-      await dekan.close();
       await kaprodiSis.close();
     }
 

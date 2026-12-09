@@ -1,4 +1,4 @@
-﻿"use client";
+"use client";
 
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { api, withPeriode } from "@/lib/api";
@@ -28,7 +28,6 @@ export default function AttendancePage() {
   const [enrollSesi, setEnrollSesi] = useState<any>(null);
   const [enrollments, setEnrollments] = useState<any[]>([]);
   const [users, setUsers] = useState<any[]>([]);
-  const [schedules, setSchedules] = useState<any[]>([]);
   const [pickUser, setPickUser] = useState("");
   const [historyOpen, setHistoryOpen] = useState(false);
   const [historyPage, setHistoryPage] = useState(1);
@@ -38,10 +37,8 @@ export default function AttendancePage() {
   const isCoord = me && ["ADMIN_SYSTEM", "COORDINATOR"].includes(me?.role);
   const isInstruktur = me && ["INSTRUKTUR", "ASISTEN_DOSEN"].includes(me?.role);
   const isKaprodi = me && me?.role === "KAPRODI";
-  const isDekan = me && me?.role === "DEKAN";
 
   // Mahasiswa (USER tanpa role INSTRUKTUR/ASISTEN_DOSEN) tidak boleh mengakses halaman ini.
-  // Dekan memiliki tampilan rekap lintas prodi pada halaman ini (baca-saja).
   useEffect(() => {
     if (me && me?.role === "USER" && !isInstruktur) {
       router.replace("/dashboard?denied=1");
@@ -53,8 +50,8 @@ export default function AttendancePage() {
     try {
       const m = await api<{ user: any }>("/auth/me");
       setMe(m?.user);
-      // Kaprodi dan dekan memakai panel rekap tersendiri; tidak perlu riwayat scan umum.
-      if (m?.user?.role === "KAPRODI" || m?.user?.role === "DEKAN") {
+      // Kaprodi memakai panel rekap tersendiri; tidak perlu riwayat scan umum.
+      if (m?.user?.role === "KAPRODI") {
         setLoading(false);
         return;
       }
@@ -71,9 +68,6 @@ export default function AttendancePage() {
       }
       if (["ADMIN_SYSTEM", "COORDINATOR"].includes(m?.user?.role)) {
         api<any[]>("/users?pageSize=100").then(setUsers).catch(() => {});
-      }
-      if (m?.user?.role === "DEKAN") {
-        api<any[]>("/schedules" + (Object.keys(withPeriode({})).length ? "?" + new URLSearchParams(withPeriode({}) as Record<string, string>).toString() : "")).then(setSchedules).catch(() => setSchedules([]));
       }
     } catch (e: any) {
       setMsg({ type: "danger", text: e.message });
@@ -185,109 +179,6 @@ export default function AttendancePage() {
     } catch (err: any) {
       setMsg({ type: "danger", text: err.message });
     }
-  }
-
-  // Dekan: tampilkan jadwal praktikum lintas prodi (baca-saja).
-  if (isDekan) {
-    const totalCourses = new Set(schedules.map((s) => s.course?.id)).size;
-    const totalLabs = new Set(schedules.map((s) => s.lab?.id)).size;
-    const totalInstruktur = new Set(schedules.map((s) => s.course?.instruktur?.id).filter(Boolean)).size;
-
-    return (
-      <>
-        <div className="page-header">
-          <div>
-            <h1 className="page-title">Praktikum</h1>
-            <p className="page-subtitle">
-              Data sesi mata kuliah praktikum di seluruh program studi (baca-saja).
-            </p>
-          </div>
-        </div>
-
-        <div className="ops-strip reveal">
-          <div className="ops-stat">
-            <span className="ops-stat-label">
-              <Icon name="calendar" size={14} /> Sesi Praktikum
-            </span>
-            <span className="ops-stat-value">{schedules.length}</span>
-            <span className="ops-stat-note">sesi jadwal praktikum</span>
-          </div>
-          <div className="ops-stat">
-            <span className="ops-stat-label">
-              <Icon name="book" size={14} /> Mata Kuliah
-            </span>
-            <span className="ops-stat-value">{totalCourses}</span>
-            <span className="ops-stat-note">mata kuliah praktikum</span>
-          </div>
-          <div className="ops-stat">
-            <span className="ops-stat-label">
-              <Icon name="cpu" size={14} /> Laboratorium
-            </span>
-            <span className="ops-stat-value">{totalLabs}</span>
-            <span className="ops-stat-note">lab yang digunakan</span>
-          </div>
-          <div className="ops-stat">
-            <span className="ops-stat-label">
-              <Icon name="staff" size={14} /> Instruktur
-            </span>
-            <span className="ops-stat-value">{totalInstruktur}</span>
-            <span className="ops-stat-note">pengajar praktikum</span>
-          </div>
-        </div>
-
-        <div className="card reveal reveal-2">
-          <div className="card-head">
-            <div>
-              <h2 className="card-title">Jadwal Praktikum</h2>
-              <p className="card-note">Seluruh sesi praktikum dari semua program studi (baca-saja).</p>
-            </div>
-          </div>
-          <div className="table-wrap">
-            <table className="table">
-              <thead>
-                <tr>
-                  <th>Mata Kuliah</th>
-                  <th>Kelas</th>
-                  <th>Instruktur</th>
-                  <th>Lab</th>
-                  <th>Hari</th>
-                  <th>Jam</th>
-                  <th>Semester</th>
-                </tr>
-              </thead>
-              <tbody>
-                {schedules.length === 0 ? (
-                  <tr>
-                    <td colSpan={7}>
-                      <div className="empty" style={{ padding: 24 }}>
-                        <Icon name="calendar" size={24} />
-                        <p className="empty-title">Belum ada jadwal praktikum</p>
-                        <p className="empty-text">Data jadwal akan tampil setelah ada jadwal yang dibuat.</p>
-                      </div>
-                    </td>
-                  </tr>
-                ) : (
-                  schedules.map((s) => (
-                    <tr key={s.id}>
-                      <td>
-                        <span className="badge badge-muted mono">{s.course?.kode || "-"}</span>
-                        <span className="dosen-course-name">{s.course?.nama || "-"}</span>
-                      </td>
-                      <td className="num">{s.kelas || "-"}</td>
-                      <td>{s.course?.instruktur?.nama || "-"}</td>
-                      <td>{s.lab?.kode || "-"}</td>
-                      <td className="num">{HARI[s.hari ?? 0] || "-"}</td>
-                      <td className="num">{s.jamMulai}–{s.jamSelesai}</td>
-                      <td className="num">{s.semester || "-"}</td>
-                    </tr>
-                  ))
-                )}
-              </tbody>
-            </table>
-          </div>
-        </div>
-      </>
-    );
   }
 
   // Kaprodi: tampilkan rekap absensi instruktur per mata kuliah prodi.

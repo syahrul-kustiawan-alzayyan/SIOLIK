@@ -108,7 +108,6 @@ export default function InventoryPage() {
   const { confirm, dialog: confirmDialog } = useConfirm();
 
   const canManageInventory = ["ADMIN_SYSTEM", "COORDINATOR"].includes(me?.role || "");
-  const isDekan = me?.role === "DEKAN";
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -307,16 +306,14 @@ export default function InventoryPage() {
           <p className="hero-eyebrow" style={{ marginBottom: 6 }}>Aset dan ruang laboratorium</p>
           <h1 className="page-title">Inventaris Lab</h1>
           <p className="page-subtitle">
-            {isDekan
-              ? "Pantau aset dan kondisi perangkat di seluruh laboratorium (baca-saja)."
-              : "Kelola aset per laboratorium, pantau kondisi perangkat, dan catat mutasi antar-ruang."}
+            Kelola aset per laboratorium, pantau kondisi perangkat, dan catat mutasi antar-ruang.
           </p>
         </div>
         <div className="page-actions">
           <button className="btn btn-secondary btn-sm" onClick={exportVisible} title="Ekspor data yang sedang ditampilkan">
             <Icon name="report" size={14} /> Ekspor CSV
           </button>
-          {!isDekan && canManageInventory && (
+          {canManageInventory && (
             <button className="btn btn-sm" onClick={() => setDetailItem("NEW")}>
               <Icon name="plus" size={14} /> Tambah aset
             </button>
@@ -476,7 +473,7 @@ export default function InventoryPage() {
                 </div>
               </div>
               <div className="page-actions">
-                {!isDekan && canManageInventory && (
+                {canManageInventory && (
                   <button className="btn btn-secondary btn-sm" onClick={() => setDetailItem("NEW")}>
                     <Icon name="plus" size={14} /> Tambah aset
                   </button>
@@ -561,7 +558,7 @@ export default function InventoryPage() {
                   >
                     Reset filter
                   </button>
-                ) : !isDekan && canManageInventory ? (
+                ) : canManageInventory ? (
                   <button
                     type="button"
                     className="btn btn-sm"
@@ -613,7 +610,7 @@ export default function InventoryPage() {
                             <span className="inventory-lemari">Lemari {lemari}</span>
                           </td>
                           <td>
-                            {!isDekan && canManageInventory && (
+                            {canManageInventory && (
                               <div className="table-actions">
                                 <button
                                   type="button"

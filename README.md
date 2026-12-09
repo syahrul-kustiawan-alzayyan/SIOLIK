@@ -188,7 +188,7 @@ instruktur baru memakai email lengkap, mis. `gilang.ramadhan@labops.local`.
 | `/labs` | admin, koordinator | Manajemen lab & token QR |
 | `/reports` | admin, leader | Laporan & analitik |
 | `/prodi` | admin, leader, kaprodi | Rekap per program studi |
-| `/insentif` | admin, leader, kaprodi, dekan, instruktur, asdos | Rekap insentif, tarif, ekspor CSV/Excel |
+| `/insentif` | admin, leader, kaprodi, instruktur, asdos | Rekap insentif, tarif, ekspor CSV/Excel |
 | `/audit` | admin | Jejak audit |
 | `/users` | admin | Manajemen pengguna |
 
@@ -296,11 +296,11 @@ Endpoint di bawah `/public/*` tidak memakai guard.
 - `GET  /attendance/instruktur/sessions`
 
 ### Insentif
-- `GET  /insentif/rates?periodeId=&prodiId=&mataKuliahId=` — tarif default prodi dan pengecualian mata kuliah (kaprodi/dekan)
+- `GET  /insentif/rates?periodeId=&prodiId=&mataKuliahId=` — tarif default prodi dan pengecualian mata kuliah (kaprodi)
 - `PUT  /insentif/rates` `{ periodeId, prodiId?, mataKuliahId?, peran, nominalPerPertemuan, nominalTransportasi? }` — kaprodi saja
 - `DELETE /insentif/rates/:id`
 - `GET  /insentif/rekap?periodeId=&prodiId=&mataKuliahId=&bulan=&search=` — hanya pertemuan hadir yang divalidasi KM dan disetujui kaprodi
-- `GET  /insentif/export?…` — unduh `.xlsx` dengan filter yang sama; berisi lembar **Rekap Insentif**, **Detail Kehadiran**, dan **Tarif** (lembar tarif hanya untuk kaprodi/dekan)
+- `GET  /insentif/export?…` — unduh `.xlsx` dengan filter yang sama; berisi lembar **Rekap Insentif**, **Detail Kehadiran**, dan **Tarif** (lembar tarif hanya untuk kaprodi)
 
 ### Issues
 - `GET  /issues?status=&labId=&urgensi=&page=&pageSize=`

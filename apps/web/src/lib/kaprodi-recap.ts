@@ -98,7 +98,7 @@ export const STATUS_BADGE: Record<string, string> = {
 
 /**
  * Ambil rekap dengan periode yang sedang dipilih di sidebar.
- * `prodiId` hanya dipakai dekan; kaprodi selalu terikat prodi dari JWT.
+ * `prodiId` hanya dipakai untuk filtering lintas prodi; kaprodi selalu terikat prodi dari JWT.
  */
 export async function loadKaprodiRecap(prodiId?: string): Promise<RecapData> {
   const per = { ...withPeriode({}), ...(prodiId ? { prodiId } : {}) };

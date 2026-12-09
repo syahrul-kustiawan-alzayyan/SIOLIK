@@ -15,7 +15,7 @@ import {
 } from "@/lib/kaprodi-recap";
 
 type Props = {
-  /** Hanya diisi dekan untuk memilih prodi; kaprodi memakai prodi dari JWT. */
+  /** Hanya diisi kaprodi untuk memilih prodi. */
   prodiId?: string;
   eyebrow?: string;
   title?: string;
@@ -23,7 +23,7 @@ type Props = {
   titleAs?: "h1" | "h2";
   backHref?: string;
   backLabel?: string;
-  /** Query tambahan pada tautan detail, mis. `?prodiId=...` untuk dekan. */
+  /** Query tambahan pada tautan detail. */
   detailQuery?: string;
 };
 

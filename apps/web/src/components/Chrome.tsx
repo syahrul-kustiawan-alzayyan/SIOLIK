@@ -20,8 +20,6 @@ type NavItem = {
   hiddenFor?: string[];
   /** Label alternatif untuk kaprodi, mis. menu absensi yang berisi rekap. */
   kaprodiLabel?: string;
-  /** Label alternatif untuk dekan pada menu rekap lintas prodi. */
-  dekanLabel?: string;
 };
 
 const NAV: NavItem[] = [
@@ -29,19 +27,18 @@ const NAV: NavItem[] = [
   { href: "/dashboard", label: "Dasbor", icon: "terminal", roles: ["ADMIN_SYSTEM", "USER", "LEADER"], group: "Operasi Laboratorium" },
   { href: "/koordinator", label: "Dasbor Koordinator", icon: "network", roles: ["ADMIN_SYSTEM", "COORDINATOR"], group: "Operasi Laboratorium", coordGroup: "Operasi Laboratorium" },
   { href: "/kaprodi", label: "Dasbor Kaprodi", icon: "database", roles: ["ADMIN_SYSTEM", "LEADER", "KAPRODI"], group: "Operasi Laboratorium" },
-  { href: "/dekan", label: "Dasbor Dekan", icon: "server", roles: ["DEKAN"], group: "Operasi Laboratorium" },
   { href: "/instruktur", label: "Dasbor Instruktur", icon: "code", roles: ["INSTRUKTUR", "ASISTEN_DOSEN"], group: "Operasi Laboratorium" },
-  { href: "/schedules", label: "Jadwal", icon: "calendar", roles: ["ADMIN_SYSTEM", "COORDINATOR", "USER", "LEADER", "INSTRUKTUR", "ASISTEN_DOSEN", "KAPRODI", "DEKAN"], group: "Operasi Laboratorium", coordGroup: "Operasi Laboratorium" },
-  { href: "/courses", label: "Mata Kuliah", icon: "code", roles: ["ADMIN_SYSTEM", "COORDINATOR", "KAPRODI", "DEKAN"], group: "Manajemen Data", coordGroup: "Manajemen Pengajar" },
-  { href: "/dosen", label: "Dosen", icon: "users", roles: ["ADMIN_SYSTEM", "COORDINATOR", "KAPRODI", "DEKAN"], group: "Manajemen Data", coordGroup: "Manajemen Pengajar", hiddenFor: ["INSTRUKTUR", "ASISTEN_DOSEN"] },
-  { href: "/staff", label: "Asisten & Dosen", icon: "staff", roles: ["ADMIN_SYSTEM", "COORDINATOR", "KAPRODI", "DEKAN"], group: "Manajemen Data", coordGroup: "Manajemen Pengajar", hiddenFor: ["INSTRUKTUR", "ASISTEN_DOSEN"] },
-  { href: "/bookings", label: "Peminjaman", icon: "booking", roles: ["ADMIN_SYSTEM", "COORDINATOR", "USER", "LEADER", "DEKAN"], group: "Operasi Laboratorium", coordGroup: "Operasi Laboratorium", hiddenFor: ["INSTRUKTUR", "ASISTEN_DOSEN"] },
-  { href: "/attendance", label: "Absensi", kaprodiLabel: "Rekap Absensi", dekanLabel: "Praktikum", icon: "scan-line", roles: ["ADMIN_SYSTEM", "USER", "LEADER", "INSTRUKTUR", "ASISTEN_DOSEN", "KAPRODI", "DEKAN"], group: "Operasi Laboratorium" },
-  { href: "/issues", label: "Kendala", icon: "issue", roles: ["ADMIN_SYSTEM", "COORDINATOR", "USER", "LEADER", "DEKAN"], group: "Operasi Laboratorium", coordGroup: "Operasi Laboratorium", hiddenFor: ["INSTRUKTUR", "ASISTEN_DOSEN"] },
+  { href: "/schedules", label: "Jadwal", icon: "calendar", roles: ["ADMIN_SYSTEM", "COORDINATOR", "USER", "LEADER", "INSTRUKTUR", "ASISTEN_DOSEN", "KAPRODI"], group: "Operasi Laboratorium", coordGroup: "Operasi Laboratorium" },
+  { href: "/courses", label: "Mata Kuliah", icon: "code", roles: ["ADMIN_SYSTEM", "COORDINATOR", "KAPRODI"], group: "Manajemen Data", coordGroup: "Manajemen Pengajar" },
+  { href: "/dosen", label: "Dosen", icon: "users", roles: ["ADMIN_SYSTEM", "COORDINATOR", "KAPRODI"], group: "Manajemen Data", coordGroup: "Manajemen Pengajar", hiddenFor: ["INSTRUKTUR", "ASISTEN_DOSEN"] },
+  { href: "/staff", label: "Asisten & Dosen", icon: "staff", roles: ["ADMIN_SYSTEM", "COORDINATOR", "KAPRODI"], group: "Manajemen Data", coordGroup: "Manajemen Pengajar", hiddenFor: ["INSTRUKTUR", "ASISTEN_DOSEN"] },
+  { href: "/bookings", label: "Peminjaman", icon: "booking", roles: ["ADMIN_SYSTEM", "COORDINATOR", "USER", "LEADER"], group: "Operasi Laboratorium", coordGroup: "Operasi Laboratorium", hiddenFor: ["INSTRUKTUR", "ASISTEN_DOSEN"] },
+  { href: "/attendance", label: "Absensi", kaprodiLabel: "Rekap Absensi", icon: "scan-line", roles: ["ADMIN_SYSTEM", "USER", "LEADER", "INSTRUKTUR", "ASISTEN_DOSEN", "KAPRODI"], group: "Operasi Laboratorium" },
+  { href: "/issues", label: "Kendala", icon: "issue", roles: ["ADMIN_SYSTEM", "COORDINATOR", "USER", "LEADER"], group: "Operasi Laboratorium", coordGroup: "Operasi Laboratorium", hiddenFor: ["INSTRUKTUR", "ASISTEN_DOSEN"] },
   { href: "/instruktur/matakuliah", label: "Mata Kuliah Saya", icon: "book", roles: ["INSTRUKTUR", "ASISTEN_DOSEN"], group: "Operasi Laboratorium" },
   { href: "/recruitment", label: "Rekrutmen", icon: "recruitment", roles: null, group: "Manajemen Data", coordGroup: "Manajemen Pengajar", hiddenFor: ["INSTRUKTUR", "ASISTEN_DOSEN"] },
   { href: "/labs", label: "Lab", icon: "cpu", roles: ["ADMIN_SYSTEM", "COORDINATOR", "KAPRODI"], group: "Manajemen Data", coordGroup: "Data Referensi", hiddenFor: ["INSTRUKTUR", "ASISTEN_DOSEN"] },
-  { href: "/inventory", label: "Inventaris", icon: "database", roles: ["ADMIN_SYSTEM", "COORDINATOR", "KAPRODI", "DEKAN"], group: "Manajemen Data", coordGroup: "Data Referensi", hiddenFor: ["INSTRUKTUR", "ASISTEN_DOSEN"] },
+  { href: "/inventory", label: "Inventaris", icon: "database", roles: ["ADMIN_SYSTEM", "COORDINATOR", "KAPRODI"], group: "Manajemen Data", coordGroup: "Data Referensi", hiddenFor: ["INSTRUKTUR", "ASISTEN_DOSEN"] },
   { href: "/attendance/admin", label: "Admin Absensi", icon: "attendance", roles: ["ADMIN_SYSTEM", "LEADER"], group: "Manajemen Data" },
   { href: "/insentif", label: "Insentif", icon: "binary", roles: ["ADMIN_SYSTEM", "LEADER", "KAPRODI"], group: "Manajemen Data" },
 
@@ -336,11 +333,10 @@ export default function Chrome({ children }: { children: React.ReactNode }) {
     role === "ADMIN_SYSTEM" ? currentPeriod?.id : viewPeriodId || currentPeriod?.id;
   const isInstruktur = ["INSTRUKTUR", "ASISTEN_DOSEN"].includes(role);
   const isKaprodi = role === "KAPRODI";
-  const isDekan = role === "DEKAN";
   // Admin System memakai daftar menu administrasi yang ringkas.
   const nav = role === "ADMIN_SYSTEM" ? ADMIN_NAV : NAV;
   const labelOf = (n: NavItem) =>
-    isDekan && n.dekanLabel ? n.dekanLabel : isKaprodi && n.kaprodiLabel ? n.kaprodiLabel : n.label;
+    isKaprodi && n.kaprodiLabel ? n.kaprodiLabel : n.label;
   // Koordinator terbatas hanya pada 6 menu utama + dasbor koordinator itu sendiri.
   // Instruktur/asdos memakai menu kerja sendiri; lab, inventaris, personel, dan
   // rekrutmen adalah data manajemen yang tidak boleh mereka lihat.
@@ -348,7 +344,6 @@ export default function Chrome({ children }: { children: React.ReactNode }) {
   const allowed = nav.filter((n) => {
     if (role && n.hiddenFor?.includes(role)) return false;
     if (role === "COORDINATOR") return n.href === "/koordinator" || !!n.coordGroup;
-    if (isDekan) return n.href === "/dekan" || (n.roles && n.roles.includes("DEKAN"));
     if (isKaprodi) return n.href === "/kaprodi" || (n.roles && n.roles.includes("KAPRODI"));
     if (!n.roles) return true;
     if (role && n.roles.includes(role)) return true;
@@ -358,12 +353,6 @@ export default function Chrome({ children }: { children: React.ReactNode }) {
   });
   const groupOf = (n: NavItem) => {
     if (role === "COORDINATOR" && n.coordGroup) return n.coordGroup;
-    if (isDekan) {
-      if (n.href === "/dekan") return "Dasbor";
-      if (n.href === "/schedules" || n.href === "/issues" || n.href === "/bookings" || n.href === "/attendance") return "Operasi Laboratorium";
-      if (n.href === "/courses" || n.href === "/dosen" || n.href === "/staff" || n.href === "/inventory") return "Manajemen Data";
-      return "Menu Dekan";
-    }
     if (isKaprodi) {
       // Section khusus kaprodi, tidak mengikuti section koordinator
       if (n.href === "/kaprodi" || n.href === "/schedules" || n.href === "/attendance" || n.href === "/issues") return "Dasbor & Operasi";
@@ -377,17 +366,15 @@ export default function Chrome({ children }: { children: React.ReactNode }) {
   const groups = Array.from(new Set(allowed.map(groupOf)));
   const current = nav.find((n) => n.href === pathname);
   // Halaman notifikasi tetap dapat dibuka dari tombol lonceng, walau tidak lagi ada di sidebar.
-  const pageTitle = current?.label || (pathname.startsWith("/notifications") ? "Notifikasi" : "SIOLIK");
+  const pageTitle = current ? labelOf(current) : (pathname.startsWith("/notifications") ? "Notifikasi" : "SIOLIK");
   const homeHref =
     role === "COORDINATOR"
       ? "/koordinator"
-      : isDekan
-        ? "/dekan"
-        : isKaprodi
-          ? "/kaprodi"
-          : isInstruktur
-            ? "/instruktur"
-            : "/dashboard";
+      : isKaprodi
+        ? "/kaprodi"
+        : isInstruktur
+          ? "/instruktur"
+          : "/dashboard";
   // Jika beberapa menu berbagi prefix (mis. /attendance dan /attendance/admin),
   // hanya menu dengan prefix terpanjang yang ditandai aktif.
   const activeHref = allowed

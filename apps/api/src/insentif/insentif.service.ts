@@ -74,7 +74,7 @@ export class InsentifService {
       return { prodiIds: prodis.map((p) => p.id), prodis, selfId: actor.sub || null };
     }
 
-    if (role === "DEKAN" || role === "ADMIN_SYSTEM" || role === "LEADER") {
+    if (role === "ADMIN_SYSTEM" || role === "LEADER") {
       const prodis = await this.prisma.prodi.findMany({
         where: { deletedAt: null },
         select: { id: true, kode: true, nama: true },
@@ -542,9 +542,9 @@ export class InsentifService {
   async exportXlsx(actor: Actor, q: any) {
     const data = await this.rekap(actor, q);
 
-    // Tarif hanya boleh dibaca kaprodi/dekan; pengajar tetap mendapat rekap
+    // Tarif hanya boleh dibaca kaprodi; pengajar tetap mendapat rekap
     // pribadinya tanpa lembar tarif.
-    const canReadRates = actor?.role === "KAPRODI" || actor?.role === "DEKAN";
+    const canReadRates = actor?.role === "KAPRODI";
     const rates: InsentifRateRow[] = canReadRates
       ? (await this.rates(actor, q)).rates
       : [];

@@ -72,7 +72,6 @@ export default function IssuesPage() {
   const [loading, setLoading] = useState(true);
 
   const isCoord = me && ["COORDINATOR", "ADMIN_SYSTEM"].includes(me.role);
-  const isDekan = me && me.role === "DEKAN";
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -89,7 +88,7 @@ export default function IssuesPage() {
       setIssues(list);
       setLabs(labList);
       setMe(meRes.user);
-      if (!isDekan && ["COORDINATOR", "ADMIN_SYSTEM"].includes(meRes.user.role)) {
+      if (["COORDINATOR", "ADMIN_SYSTEM"].includes(meRes.user.role)) {
         const [inv, us] = await Promise.all([
           api<any[]>("/inventory").catch(() => []),
           api<any[]>("/users?pageSize=100").catch(() => []),
@@ -256,11 +255,9 @@ export default function IssuesPage() {
           </p>
         </div>
         <div className="page-actions">
-          {!isDekan && (
-            <button className="btn" onClick={() => setShowForm(true)}>
-              <Icon name="plus" size={16} /> Lapor kendala
-            </button>
-          )}
+          <button className="btn" onClick={() => setShowForm(true)}>
+            <Icon name="plus" size={16} /> Lapor kendala
+          </button>
         </div>
       </div>
 
@@ -301,7 +298,7 @@ export default function IssuesPage() {
         </div>
       </div>
 
-      {!isDekan && showForm && (
+      {showForm && (
         <Modal
           open
           onClose={() => setShowForm(false)}
@@ -555,12 +552,12 @@ export default function IssuesPage() {
                         <button className="btn btn-secondary btn-sm" onClick={() => openDetail(iss.id)}>
                           Detail
                         </button>
-                        {!isDekan && action && (
+                        {action && (
                           <button className="btn btn-sm" onClick={action.run}>
                             {action.label}
                           </button>
                         )}
-                        {!isDekan && !isCoord && iss.status === "SELESAI" && iss.pelapor?.email === me?.email && (
+                        {!isCoord && iss.status === "SELESAI" && iss.pelapor?.email === me?.email && (
                           <button className="btn btn-secondary btn-sm" onClick={() => reopen(iss.id)}>
                             Buka kembali
                           </button>
@@ -642,22 +639,22 @@ export default function IssuesPage() {
           size="lg"
           footer={
             <>
-              {!isDekan && detail && isCoord && detail.status === "BARU" && (
+              {detail && isCoord && detail.status === "BARU" && (
                 <button type="button" className="btn" onClick={() => { setPjId(""); setVerifyId(detail.id); }}>
                   Verifikasi
                 </button>
               )}
-              {!isDekan && detail && isCoord && detail.status === "DIVERIFIKASI" && (
+              {detail && isCoord && detail.status === "DIVERIFIKASI" && (
                 <button type="button" className="btn" onClick={() => updateStatus(detail.id, "DALAM_PENANGANAN")}>
                   Mulai tangani
                 </button>
               )}
-              {!isDekan && detail && isCoord && detail.status === "DALAM_PENANGANAN" && (
+              {detail && isCoord && detail.status === "DALAM_PENANGANAN" && (
                 <button type="button" className="btn" onClick={() => updateStatus(detail.id, "SELESAI")}>
                   Tandai selesai
                 </button>
               )}
-              {!isDekan && detail && detail.status === "SELESAI" && detail.pelapor?.email === me?.email && (
+              {detail && detail.status === "SELESAI" && detail.pelapor?.email === me?.email && (
                 <button type="button" className="btn btn-secondary" onClick={() => reopen(detail.id)}>
                   Buka kembali
                 </button>

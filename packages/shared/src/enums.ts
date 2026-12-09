@@ -6,7 +6,6 @@ export const Role = {
   KAPRODI: "KAPRODI",
   INSTRUKTUR: "INSTRUKTUR",
   ASISTEN_DOSEN: "ASISTEN_DOSEN",
-  DEKAN: "DEKAN",
 } as const;
 export type Role = (typeof Role)[keyof typeof Role];
 

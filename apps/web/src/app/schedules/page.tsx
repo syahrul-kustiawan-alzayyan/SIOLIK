@@ -46,7 +46,6 @@ export default function SchedulesPage() {
   const { confirm, dialog: confirmDialog } = useConfirm();
 
   const canManage = me && ["ADMIN_SYSTEM", "COORDINATOR"].includes(me.role);
-  const isDekan = me && me.role === "DEKAN";
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -142,13 +141,11 @@ export default function SchedulesPage() {
         <div>
           <h1 className="page-title">Jadwal Lab</h1>
           <p className="page-subtitle">
-            {isDekan
-              ? "Pantau peta penggunaan lab di seluruh program studi (baca-saja)."
-              : "Peta penggunaan lab per jam, praktikum rutin, dan kegiatan khusus."}
+            Peta penggunaan lab per jam, praktikum rutin, dan kegiatan khusus.
           </p>
         </div>
         <div className="page-actions">
-          {!isDekan && canManage && (
+          {canManage && (
             <button className="btn btn-primary" onClick={() => setShowForm((v) => !v)}>
               <Icon name="plus" size={16} /> {showForm ? "Tutup form" : "Tambah jadwal"}
             </button>
@@ -158,7 +155,7 @@ export default function SchedulesPage() {
 
       {msg && <div className={`alert alert-${msg.type}`}>{msg.text}</div>}
 
-      {!isDekan && showForm && canManage && (
+      {showForm && canManage && (
         <div className="card reveal" style={{ marginBottom: 16 }}>
           <div className="card-head">
             <h2 className="card-title">Jadwal baru</h2>
@@ -387,7 +384,7 @@ export default function SchedulesPage() {
                             </span>
                           </td>
                           <td>
-                            {!isDekan && canManage && (
+                            {canManage && (
                               <button className="btn btn-danger btn-sm" onClick={() => remove(s.id)}>
                                 Hapus
                               </button>
@@ -407,7 +404,7 @@ export default function SchedulesPage() {
       <ScheduleDetailModal
         schedule={detail}
         onClose={() => setDetail(null)}
-        canManage={!isDekan && canManage}
+        canManage={canManage}
         onDelete={() => {
           const id = detail.id;
           setDetail(null);

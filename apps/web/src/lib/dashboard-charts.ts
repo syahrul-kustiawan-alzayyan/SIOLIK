@@ -173,7 +173,6 @@ export function recapValidationProgress(recap: RecapData | null) {
   };
 }
 
-/* -------------------------------- dekan ----------------------------- */
 
 export type ProdiRecapRow = {
   prodi: { id: string; kode?: string; nama: string };

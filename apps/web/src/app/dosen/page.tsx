@@ -42,7 +42,6 @@ type DosenResponse = {
 
 const ROLE_BADGE: Record<string, string> = {
   KAPRODI: "badge-info",
-  DEKAN: "badge-info",
   LEADER: "badge-success",
   ADMIN_SYSTEM: "badge-danger",
   COORDINATOR: "badge-info",
@@ -85,7 +84,6 @@ export default function DosenPage() {
   const [detail, setDetail] = useState<DosenRow | null>(null);
 
   const isKaprodi = me?.role === "KAPRODI";
-  const isDekan = me?.role === "DEKAN";
   const preferredProdiId = isKaprodi ? scopeProdi?.id : filterProdi || null;
 
   const load = useCallback(async () => {
@@ -189,9 +187,7 @@ export default function DosenPage() {
           </p>
           <h1 className="page-title">Dosen</h1>
           <p className="page-subtitle">
-            {isDekan
-              ? "Pantau daftar dosen dan beban mengajar di seluruh program studi (baca-saja)."
-              : "Daftar dosen beserta prodi dan mata kuliah yang diampu, lengkap dengan status akun."}
+            Daftar dosen beserta prodi dan mata kuliah yang diampu, lengkap dengan status akun.
           </p>
         </div>
         <div className="page-actions">

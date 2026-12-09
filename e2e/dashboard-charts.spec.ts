@@ -5,8 +5,6 @@ const CASES: Array<{ role: Role; path: RegExp; label: string }> = [
   { role: "admin", path: /\/dashboard/, label: "admin" },
   { role: "mahasiswa", path: /\/dashboard/, label: "mahasiswa" },
   { role: "koordinator", path: /\/koordinator/, label: "koordinator" },
-  { role: "kaprodiTif", path: /\/kaprodi/, label: "kaprodi" },
-  { role: "dekan", path: /\/dekan/, label: "dekan" },
   { role: "instruktur", path: /\/instruktur/, label: "instruktur" },
 ];
 

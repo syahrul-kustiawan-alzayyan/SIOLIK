@@ -40,7 +40,6 @@ export default function KaprodiCourseRecapDetail() {
   const [msg, setMsg] = useState<string | null>(null);
   const [reloadKey, setReloadKey] = useState(0);
   const [activeKelasKey, setActiveKelasKey] = useState<string | null>(null);
-  /** Dekan membuka detail dari dasbor lintas prodi dan mengirim prodiId di URL. */
   const [prodiId, setProdiId] = useState("");
 
   const reload = useCallback(() => setReloadKey((n) => n + 1), []);
@@ -66,17 +65,17 @@ export default function KaprodiCourseRecapDetail() {
   }, [pathname, router]);
 
   useEffect(() => {
-    if (checked && me && !["KAPRODI", "DEKAN"].includes(me.role)) {
+    if (checked && me && !["KAPRODI"].includes(me.role)) {
       router.replace("/dashboard?denied=1");
     }
   }, [checked, me, router]);
 
   useEffect(() => {
-    if (!checked || !me || !["KAPRODI", "DEKAN"].includes(me.role)) return;
+    if (!checked || !me || !["KAPRODI"].includes(me.role)) return;
     let cancelled = false;
     setLoading(true);
     setMsg(null);
-    loadKaprodiRecap(me.role === "DEKAN" ? prodiId || undefined : undefined)
+    loadKaprodiRecap(undefined)
       .then((d) => {
         if (!cancelled) setData(d);
       })
@@ -101,11 +100,8 @@ export default function KaprodiCourseRecapDetail() {
     () => (data?.courses || []).find((c) => c.id === courseId) || null,
     [data, courseId],
   );
-  const isDekan = me?.role === "DEKAN";
   const activeKelas = course?.classes.find((k) => k.key === activeKelasKey) || null;
-  const backHref = isDekan
-    ? `/dekan${prodiId ? `?prodiId=${encodeURIComponent(prodiId)}` : ""}`
-    : "/attendance";
+  const backHref = "/attendance";
 
   if (!checked || (loading && !data)) {
     return (
@@ -135,7 +131,7 @@ export default function KaprodiCourseRecapDetail() {
 
   if (!course) {
     return (
-      <>
+      <div>
         <div className="page-header">
           <div>
             <div className="krec-crumb">
@@ -148,7 +144,7 @@ export default function KaprodiCourseRecapDetail() {
           </div>
           <div className="page-actions">
             <Link href={backHref} className="btn btn-secondary">
-              {isDekan ? "Kembali ke dasbor dekan" : "Kembali ke rekap"}
+              Kembali ke rekap
             </Link>
           </div>
         </div>
@@ -160,7 +156,7 @@ export default function KaprodiCourseRecapDetail() {
             <p className="empty-text">Kembali ke daftar rekap untuk memilih mata kuliah prodi Anda.</p>
           </div>
         </div>
-      </>
+      </div>
     );
   }
 
@@ -186,7 +182,7 @@ export default function KaprodiCourseRecapDetail() {
             <Icon name="refresh" size={14} /> Muat ulang
           </button>
           <Link href={backHref} className="btn btn-secondary">
-            {isDekan ? "Kembali ke dasbor dekan" : "Kembali ke rekap"}
+            "Kembali ke rekap"
           </Link>
         </div>
       </div>
@@ -293,7 +289,7 @@ export default function KaprodiCourseRecapDetail() {
           </button>
         }
       >
-        {activeKelas && <ClassDetail kelas={activeKelas} isDekan={isDekan} onValidated={reload} />}
+        {activeKelas && <ClassDetail kelas={activeKelas} onValidated={reload} />}
       </Modal>
     </>
   );
@@ -339,11 +335,9 @@ function ClassCard({ kelas, onOpen }: { kelas: RecapClass; onOpen: () => void })
 
 function ClassDetail({
   kelas,
-  isDekan,
   onValidated,
 }: {
   kelas: RecapClass;
-  isDekan: boolean;
   onValidated: () => void;
 }) {
   const last = lastPertemuan(kelas);
@@ -375,7 +369,7 @@ function ClassDetail({
           : `Persetujuan pertemuan ${session.pertemuanKe ? `ke-${session.pertemuanKe}` : ""} dibatalkan; pengajar tidak lagi masuk insentif.`,
       });
       onValidated();
-    } catch (e: any) {
+    } catch (e) {
       setMsg({ type: "danger", text: e?.message || "Validasi kaprodi gagal disimpan." });
     } finally {
       setBusyKey(null);
@@ -419,7 +413,6 @@ function ClassDetail({
             <SessionCard
               key={session.key}
               session={session}
-              isDekan={isDekan}
               busy={busyKey === session.key}
               disabled={!!busyKey && busyKey !== session.key}
               onValidate={() => void ubahValidasi(session)}
@@ -433,13 +426,11 @@ function ClassDetail({
 
 function SessionCard({
   session,
-  isDekan,
   busy,
   disabled,
   onValidate,
 }: {
   session: RecapSession;
-  isDekan: boolean;
   busy: boolean;
   disabled: boolean;
   onValidate: () => void;
@@ -464,7 +455,7 @@ function SessionCard({
   const insentifClass = eligible.length === 0 ? "badge-muted" : allApproved ? "badge-success" : "badge-warning";
   const pertemuanLabel = session.pertemuanKe ? `ke-${session.pertemuanKe}` : "";
   // Validasi kaprodi hanya dibuka setelah KM memvalidasi sesi/pertemuan ini.
-  const canValidate = !isDekan && kmValidated && eligible.length > 0 && !!session.sesiId && !!session.tanggal;
+  const canValidate = kmValidated && eligible.length > 0 && !!session.sesiId && !!session.tanggal;
 
   return (
     <article className="krec-session" aria-label={`Pertemuan ${pertemuanLabel || session.tanggal || ""}`.trim()}>
@@ -501,9 +492,7 @@ function SessionCard({
             </button>
           ) : (
             <p className="krec-session-hint">
-              {isDekan
-                ? "Dekan hanya melihat."
-                : session.total > 0 && !kmValidated
+              {session.total > 0 && !kmValidated
                   ? "Pertemuan belum divalidasi KM. Validasi kaprodi dibuka setelah KM memvalidasi pertemuan ini."
                   : eligible.length === 0
                     ? "Tidak ada pengajar hadir yang dapat divalidasi."

@@ -5,30 +5,29 @@ const PUBLIC_PATHS = ["/", "/login", "/manifest.webmanifest", "/favicon.ico", "/
 
 const ROLE_RULES: { prefix: string; roles: string[] }[] = [
   { prefix: "/koordinator", roles: ["ADMIN_SYSTEM", "COORDINATOR"] },
-  { prefix: "/dekan", roles: ["DEKAN"] },
-  { prefix: "/courses", roles: ["ADMIN_SYSTEM", "COORDINATOR", "KAPRODI", "DEKAN"] },
+  { prefix: "/courses", roles: ["ADMIN_SYSTEM", "COORDINATOR", "KAPRODI"] },
   { prefix: "/attendance/admin", roles: ["ADMIN_SYSTEM", "LEADER"] },
   { prefix: "/attendance/validate", roles: ["ADMIN_SYSTEM", "COORDINATOR", "USER", "LEADER", "INSTRUKTUR", "ASISTEN_DOSEN"] },
-  { prefix: "/attendance", roles: ["ADMIN_SYSTEM", "USER", "INSTRUKTUR", "ASISTEN_DOSEN", "KAPRODI", "DEKAN"] },
+  { prefix: "/attendance", roles: ["ADMIN_SYSTEM", "USER", "INSTRUKTUR", "ASISTEN_DOSEN", "KAPRODI"] },
   { prefix: "/instruktur/matakuliah", roles: ["INSTRUKTUR", "ASISTEN_DOSEN", "USER"] },
   { prefix: "/instruktur", roles: ["INSTRUKTUR", "ASISTEN_DOSEN"] },
-  { prefix: "/bookings", roles: ["ADMIN_SYSTEM", "COORDINATOR", "USER", "LEADER", "DEKAN"] },
-  { prefix: "/issues", roles: ["ADMIN_SYSTEM", "COORDINATOR", "USER", "LEADER", "KAPRODI", "DEKAN"] },
+  { prefix: "/bookings", roles: ["ADMIN_SYSTEM", "COORDINATOR", "USER", "LEADER"] },
+  { prefix: "/issues", roles: ["ADMIN_SYSTEM", "COORDINATOR", "USER", "LEADER", "KAPRODI"] },
   { prefix: "/dashboard", roles: ["ADMIN_SYSTEM", "COORDINATOR", "USER", "LEADER"] },
-  { prefix: "/staff", roles: ["ADMIN_SYSTEM", "COORDINATOR", "USER", "INSTRUKTUR", "ASISTEN_DOSEN", "LEADER", "KAPRODI", "DEKAN"] },
-  { prefix: "/dosen", roles: ["ADMIN_SYSTEM", "COORDINATOR", "KAPRODI", "DEKAN"] },
+  { prefix: "/staff", roles: ["ADMIN_SYSTEM", "COORDINATOR", "USER", "INSTRUKTUR", "ASISTEN_DOSEN", "LEADER", "KAPRODI"] },
+  { prefix: "/dosen", roles: ["ADMIN_SYSTEM", "COORDINATOR", "KAPRODI"] },
   { prefix: "/users", roles: ["ADMIN_SYSTEM"] },
   { prefix: "/periode", roles: ["ADMIN_SYSTEM"] },
   { prefix: "/konten", roles: ["ADMIN_SYSTEM"] },
   { prefix: "/pengaturan", roles: ["ADMIN_SYSTEM"] },
   { prefix: "/audit", roles: ["ADMIN_SYSTEM"] },
   { prefix: "/labs", roles: ["ADMIN_SYSTEM", "COORDINATOR"] },
-  { prefix: "/inventory", roles: ["ADMIN_SYSTEM", "COORDINATOR", "USER", "LEADER", "INSTRUKTUR", "ASISTEN_DOSEN", "DEKAN"] },
+  { prefix: "/inventory", roles: ["ADMIN_SYSTEM", "COORDINATOR", "USER", "LEADER", "INSTRUKTUR", "ASISTEN_DOSEN"] },
   { prefix: "/reports", roles: ["ADMIN_SYSTEM", "LEADER"] },
   { prefix: "/prodi", roles: ["ADMIN_SYSTEM", "LEADER"] },
   { prefix: "/kaprodi", roles: ["ADMIN_SYSTEM", "LEADER", "KAPRODI"] },
   { prefix: "/insentif", roles: ["ADMIN_SYSTEM", "LEADER", "KAPRODI", "INSTRUKTUR", "ASISTEN_DOSEN"] },
-  { prefix: "/notifications", roles: ["ADMIN_SYSTEM", "COORDINATOR", "USER", "LEADER", "INSTRUKTUR", "ASISTEN_DOSEN", "KAPRODI", "DEKAN"] },
+  { prefix: "/notifications", roles: ["ADMIN_SYSTEM", "COORDINATOR", "USER", "LEADER", "INSTRUKTUR", "ASISTEN_DOSEN", "KAPRODI"] },
 ];
 
 function decodeRole(token?: string): string | null {
@@ -87,9 +86,7 @@ export function middleware(req: NextRequest) {
         ? "/instruktur"
         : role === "KAPRODI"
           ? "/kaprodi"
-          : role === "DEKAN"
-            ? "/dekan"
-            : "/dashboard";
+          : "/dashboard";
       url.searchParams.set("denied", "1");
       return NextResponse.redirect(url);
     }

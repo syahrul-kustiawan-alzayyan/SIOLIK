@@ -79,32 +79,6 @@ async function main() {
   console.log("Kaprodi TIF:", kaprodiTIF.nama, kaprodiTIF.prodiId);
   console.log("Kaprodi SIS:", kaprodiSI.nama, kaprodiSI.prodiId);
 
-  // 4. Akun dekan: tidak terikat prodi, sehingga dapat melihat seluruh prodi.
-  const hashDekan = await bcrypt.hash("dekan123", 10);
-  const dekan = await prisma.user.upsert({
-    where: { email: "dekan@labops.local" },
-    update: {
-      nama: "Dekan Ilmu Komputer",
-      passwordHash: hashDekan,
-      role: "DEKAN",
-      subRoles: ["DOSEN"],
-      prodiId: null,
-      status: "ACTIVE",
-      deletedAt: null,
-    },
-    create: {
-      nama: "Dekan Ilmu Komputer",
-      email: "dekan@labops.local",
-      passwordHash: hashDekan,
-      role: "DEKAN",
-      subRoles: ["DOSEN"],
-      prodiId: null,
-      status: "ACTIVE",
-    },
-  });
-
-  console.log("Dekan:", dekan.nama, dekan.role);
-
   // 5. Hubungkan data yang ter-scope periode ke periode aktif.
   //    seed_full.js membuat jadwal, mata kuliah, lab, inventaris, dan pengguna
   //    sebelum periode akademik ada, sehingga periodeId-nya kosong dan data

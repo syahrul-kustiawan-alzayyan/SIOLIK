@@ -49,7 +49,6 @@ export default function LoginPage() {
         const me = await api<{ user: any }>("/auth/me");
         if (me?.user?.role === "COORDINATOR") fallback = "/koordinator";
         else if (me?.user?.role === "KAPRODI") fallback = "/kaprodi";
-        else if (me?.user?.role === "DEKAN") fallback = "/dekan";
         else if (["INSTRUKTUR", "ASISTEN_DOSEN"].includes(me?.user?.role)) fallback = "/instruktur";
       } catch {
         /* tetap arahkan ke dasbor umum bila sesi belum terbaca */
@@ -69,13 +68,12 @@ export default function LoginPage() {
     setError("");
   }
 
-  function fill(role: "admin" | "koordinator" | "kaprodi-tif" | "kaprodi-sis" | "dekan") {
+  function fill(role: "admin" | "koordinator" | "kaprodi-tif" | "kaprodi-sis") {
     const map = {
       admin: ["admin@labops.local", "admin123"],
       koordinator: ["koordinator@labops.local", "koord123"],
       "kaprodi-tif": ["kaprodi-tif@labops.local", "kaprodi123"],
       "kaprodi-sis": ["kaprodi-sis@labops.local", "kaprodi123"],
-      dekan: ["dekan@labops.local", "dekan123"],
     } as const;
     fillCredential(map[role][0], map[role][1]);
   }
@@ -182,9 +180,6 @@ export default function LoginPage() {
               </button>
               <button type="button" className="chip" onClick={() => fill("kaprodi-sis")}>
                 Kaprodi SIS
-              </button>
-              <button type="button" className="chip" onClick={() => fill("dekan")}>
-                Dekan
               </button>
             </div>
 

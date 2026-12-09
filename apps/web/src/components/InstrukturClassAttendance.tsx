@@ -189,9 +189,7 @@ export default function InstrukturClassAttendance({
       router.replace(
         role === "KAPRODI"
           ? "/kaprodi?denied=1"
-          : role === "DEKAN"
-            ? "/dekan?denied=1"
-            : "/dashboard?denied=1",
+          : "/dashboard?denied=1",
       );
     }
   }, [me, router]);

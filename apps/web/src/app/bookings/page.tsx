@@ -111,7 +111,6 @@ export default function BookingsPage() {
   }, [form.labId, form.tanggal, form.jamMulai, form.jamSelesai]);
 
   const isCoord = me && ["COORDINATOR", "ADMIN_SYSTEM"].includes(me.role);
-  const isDekan = me && me.role === "DEKAN";
 
   async function create(e: React.FormEvent) {
     e.preventDefault();
@@ -218,11 +217,9 @@ export default function BookingsPage() {
         <div>
           <h1 className="page-title">Peminjaman Lab</h1>
           <p className="page-subtitle">
-            {isDekan
-              ? "Pantau pengajuan peminjaman lab di seluruh program studi (baca-saja)."
-              : isCoord
-                ? "Tinjau pengajuan, cegah bentrok, dan jaga jejak keputusan."
-                : "Ajukan pemakaian lab di luar jadwal praktikum dan pantau statusnya."}
+            {isCoord
+              ? "Tinjau pengajuan, cegah bentrok, dan jaga jejak keputusan."
+              : "Ajukan pemakaian lab di luar jadwal praktikum dan pantau statusnya."}
           </p>
         </div>
         <div className="page-actions">
@@ -255,8 +252,7 @@ export default function BookingsPage() {
       )}
 
       <div className="split">
-        {!isDekan && (
-          <div className="card card-flush">
+        <div className="card card-flush">
             <div className="card-head">
               <div>
                 <h2 className="card-title">Ajukan peminjaman</h2>
@@ -316,7 +312,6 @@ export default function BookingsPage() {
               </button>
             </form>
           </div>
-        )}
         <div className="card">
           <h2 className="card-title">Ringkasan</h2>
           <p className="card-note" style={{ marginBottom: 14 }}>
@@ -404,7 +399,7 @@ export default function BookingsPage() {
                   </td>
                   <td>
                     <div className="table-actions">
-                      {!isDekan && isCoord && b.status === "DIAJUKAN" && (
+                      {isCoord && b.status === "DIAJUKAN" && (
                         <>
                           <button className="btn btn-sm" onClick={() => approve(b.id)}>
                             Setujui
@@ -414,12 +409,12 @@ export default function BookingsPage() {
                           </button>
                         </>
                       )}
-                      {!isDekan && isCoord && b.status === "DISETUJUI" && (
+                      {isCoord && b.status === "DISETUJUI" && (
                         <button className="btn btn-secondary btn-sm" onClick={() => complete(b.id)}>
                           Selesai
                         </button>
                       )}
-                      {!isDekan && (b.peminjam?.email === me?.email || isCoord) && ["DIAJUKAN", "DISETUJUI"].includes(b.status) && (
+                      {(b.peminjam?.email === me?.email || isCoord) && ["DIAJUKAN", "DISETUJUI"].includes(b.status) && (
                         <button className="btn btn-ghost btn-sm" onClick={() => cancel(b.id)}>
                           Batalkan
                         </button>

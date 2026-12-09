@@ -6,7 +6,6 @@ export const ROLE_LABEL: Record<string, string> = {
   INSTRUKTUR: "Instruktur",
   ASISTEN_DOSEN: "Asisten dosen",
   KAPRODI: "Kepala Prodi",
-  DEKAN: "Dekan Ilmu Komputer",
   USER: "Pengguna",
 };
 

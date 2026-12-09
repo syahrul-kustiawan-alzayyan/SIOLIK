@@ -110,7 +110,6 @@ export default function CoursesPage() {
 
   const canManage = me && ["ADMIN_SYSTEM", "COORDINATOR", "KAPRODI"].includes(me.role);
   const isKaprodi = me?.role === "KAPRODI";
-  const isDekan = me?.role === "DEKAN";
 
   // Modal menangani Escape/stack/focus; hanya form edit inline yang perlu ditutup di sini.
   useEffect(() => {
@@ -435,15 +434,13 @@ export default function CoursesPage() {
           </p>
           <h1 className="page-title">{isKaprodi ? "Mata Kuliah Prodi" : "Kelola Mata Kuliah"}</h1>
           <p className="page-subtitle">
-            {isDekan
-              ? "Pantau mata kuliah praktikum di seluruh program studi (baca-saja)."
-              : isKaprodi
-                ? "Mata kuliah praktikum beserta kelasnya yang menjadi tanggung jawab prodi Anda."
-                : "Kelola mata kuliah praktikum, dosen pengampu, instruktur, asisten dosen, dan jadwal kelasnya."}
+            {isKaprodi
+              ? "Mata kuliah praktikum beserta kelasnya yang menjadi tanggung jawab prodi Anda."
+              : "Kelola mata kuliah praktikum, dosen pengampu, instruktur, asisten dosen, dan jadwal kelasnya."}
           </p>
         </div>
         <div className="page-actions">
-          {!isDekan && canManage && (
+          {canManage && (
             <button
               className="btn btn-primary"
               onClick={() => {
@@ -498,7 +495,7 @@ export default function CoursesPage() {
       </div>
 
       {/* ================= CREATE FORM (card) ================= */}
-      {!isDekan && showForm && canManage && (
+      {showForm && canManage && (
         <div className="card card-flush reveal" style={{ marginTop: 16 }}>
           <div className="card-head">
             <div className="card-title-row">
@@ -644,7 +641,7 @@ export default function CoursesPage() {
       )}
 
       {/* ================= KELAS EDITOR MODAL ================= */}
-      {!isDekan && kelasEditor && canManage && (
+      {kelasEditor && canManage && (
         <Modal
           open
           onClose={() => setKelasEditor(null)}
@@ -781,7 +778,7 @@ export default function CoursesPage() {
                 : "Tambahkan mata kuliah praktikum beserta dosen, instruktur, asisten, dan kelas jadwalnya."
               : "Ubah kata kunci atau filter status untuk melihat mata kuliah lain."}
           </p>
-          {!isDekan && canManage && courses.length === 0 && (
+          {canManage && courses.length === 0 && (
             <button
               type="button"
               className="btn btn-primary"
@@ -819,7 +816,7 @@ export default function CoursesPage() {
                         </span>
                       </div>
                       <div className="course-actions-overlay">
-                        {!isDekan && canManage && (
+                        {canManage && (
                           <>
                             <button
                               type="button"
@@ -925,7 +922,7 @@ export default function CoursesPage() {
             </button>
           }
           headerRight={
-            !isDekan && canManage && (
+            canManage && (
               <button
                 type="button"
                 className="btn btn-ghost btn-sm"
@@ -1036,7 +1033,7 @@ export default function CoursesPage() {
                       <div className="mk-section-title">Kelas &amp; jadwal</div>
                       <div className="mk-section-note">Satu kelas berisi satu sesi praktikum rutin pada lab dan jam tertentu.</div>
                     </div>
-                    {!isDekan && canManage && (
+                    {canManage && (
                       <button
                         type="button"
                         className="mk-add-kelas"
@@ -1081,7 +1078,7 @@ export default function CoursesPage() {
                                 year: "numeric",
                               })}
                             </div>
-                            {!isDekan && canManage && (
+                            {canManage && (
                               <div className="mk-kelas-actions">
                                 <button
                                   type="button"

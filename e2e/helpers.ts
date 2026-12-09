@@ -9,7 +9,6 @@ export const ACCOUNTS = {
   prodi: { email: "prodi@labops.local", password: "prodi123" },
   kaprodiTif: { email: "kaprodi-tif@labops.local", password: "kaprodi123" },
   kaprodiSis: { email: "kaprodi-sis@labops.local", password: "kaprodi123" },
-  dekan: { email: "dekan@labops.local", password: "dekan123" },
 } as const;
 
 export type Role = keyof typeof ACCOUNTS;
@@ -21,7 +20,7 @@ export async function login(page: Page, role: Role) {
   await page.fill("#email", account.email);
   await page.fill("#password", account.password);
   await page.locator('button[type="submit"]').click();
-  await expect(page).toHaveURL(/\/(dashboard|koordinator|instruktur|kaprodi|dekan)/, { timeout: 20_000 });
+  await expect(page).toHaveURL(/\/(dashboard|koordinator|instruktur|kaprodi)/, { timeout: 20_000 });
   await expect(page.locator("h1.page-title")).toBeVisible();
 }
 
