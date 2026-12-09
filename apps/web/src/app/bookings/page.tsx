@@ -5,7 +5,7 @@ import { api, withPeriode } from "@/lib/api";
 import { Icon } from "@/components/Icon";
 import { Modal, useConfirm } from "@/components/Modal";
 import { Pagination } from "@/components/Pagination";
-import { downloadCsv } from "@/lib/export";
+import { downloadExcel } from "@/lib/export";
 
 const STATUS = ["DIAJUKAN", "DISETUJUI", "DITOLAK", "DIBATALKAN", "SELESAI"];
 const STATUS_LABEL: Record<string, string> = {
@@ -211,6 +211,35 @@ export default function BookingsPage() {
     setPage(1);
   }, [filterStatus]);
 
+  const exportBookings = () => {
+    if (bookings.length === 0) return;
+    void downloadExcel(
+      "peminjaman-lab.xlsx",
+      bookings.map((b) => ({
+        peminjam: b.peminjam?.nama || b.namaPeminjam || "",
+        lab: b.lab?.kode || "",
+        tanggal: new Date(b.tanggal).toLocaleDateString("id-ID"),
+        jamMulai: b.jamMulai,
+        jamSelesai: b.jamSelesai,
+        keperluan: b.keperluan,
+        status: STATUS_LABEL[b.status] || b.status,
+      })),
+      {
+        title: "Daftar Peminjaman Laboratorium",
+        subtitle: `${bookings.length} pengajuan · diunduh ${new Date().toLocaleDateString("id-ID")}`,
+        columns: [
+          { key: "peminjam", header: "Peminjam", width: 26 },
+          { key: "lab", header: "Lab", width: 10 },
+          { key: "tanggal", header: "Tanggal", width: 14 },
+          { key: "jamMulai", header: "Mulai", width: 9, align: "center" },
+          { key: "jamSelesai", header: "Selesai", width: 9, align: "center" },
+          { key: "keperluan", header: "Keperluan", width: 40 },
+          { key: "status", header: "Status", width: 13 },
+        ],
+      },
+    );
+  };
+
   return (
     <>
       <div className="page-header">
@@ -225,22 +254,10 @@ export default function BookingsPage() {
         <div className="page-actions">
           <button
             className="btn btn-secondary"
-            onClick={() =>
-              downloadCsv(
-                "peminjaman-lab.csv",
-                bookings.map((b) => ({
-                  peminjam: b.peminjam?.nama || b.namaPeminjam || "",
-                  lab: b.lab?.kode,
-                  tanggal: new Date(b.tanggal).toLocaleDateString("id-ID"),
-                  jamMulai: b.jamMulai,
-                  jamSelesai: b.jamSelesai,
-                  keperluan: b.keperluan,
-                  status: b.status,
-                })),
-              )
-            }
+            onClick={exportBookings}
+            disabled={bookings.length === 0}
           >
-            <Icon name="report" size={16} /> Ekspor CSV
+            <Icon name="report" size={16} /> Ekspor Excel
           </button>
         </div>
       </div>

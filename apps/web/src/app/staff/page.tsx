@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { api, fileUrl, uploadFile, withPeriode, getSelectedPeriodeId } from "@/lib/api";
-import { downloadCsv } from "@/lib/export";
+import { downloadExcel } from "@/lib/export";
 import { Icon } from "@/components/Icon";
 import { Modal } from "@/components/Modal";
 import { StaffRoleTables, type CourseStaffItem } from "@/components/StaffRoleTables";
@@ -218,7 +218,7 @@ export default function StaffPage() {
     [groups],
   );
 
-  /* ---------- Export data ke Excel/CSV ---------- */
+  /* ---------- Export data ke Excel ---------- */
 
   function exportStaffData() {
     if (groups.length === 0) return;
@@ -238,8 +238,24 @@ export default function StaffPage() {
         "Status": r.status || "",
       }))
     );
-    downloadCsv("instruktur-dan-asisten.csv", rows);
-    setMsg({ type: "success", text: "Data diekspor ke file CSV." });
+      void downloadExcel("instruktur-dan-asisten.xlsx", rows, {
+        title: "Instruktur, Asisten, dan Jadwal Praktikum",
+        columns: [
+          { key: "Instruktur", header: "Instruktur", width: 26 },
+          { key: "Mata Kuliah", header: "Mata Kuliah", width: 30 },
+          { key: "Kode MK", header: "Kode MK", width: 12 },
+          { key: "Kelas", header: "Kelas", width: 9, align: "center" },
+          { key: "Hari", header: "Hari", width: 10 },
+          { key: "Jam", header: "Jam", width: 15, align: "center" },
+          { key: "Lab Kode", header: "Lab", width: 10 },
+          { key: "Lab Nama", header: "Nama Lab", width: 24 },
+          { key: "Asisten", header: "Asisten", width: 30 },
+          { key: "NIM Asisten", header: "NIM Asisten", width: 22 },
+          { key: "Dosen Pengampu", header: "Dosen Pengampu", width: 26 },
+          { key: "Status", header: "Status", width: 12 },
+        ],
+      });
+    setMsg({ type: "success", text: "Data diekspor ke file Excel." });
   }
 
   /* ---------- Edit user (instruktur / asisten) via popup ---------- */
@@ -361,7 +377,7 @@ export default function StaffPage() {
                 onClick={exportStaffData}
                 disabled={groups.length === 0}
               >
-                <Icon name="report" size={14} /> Export CSV
+                <Icon name="report" size={14} /> Export Excel
               </button>
             </div>
           )}

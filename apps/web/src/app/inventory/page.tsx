@@ -5,7 +5,7 @@ import { api, withPeriode } from "@/lib/api";
 import { Icon } from "@/components/Icon";
 import { Pagination } from "@/components/Pagination";
 import { Modal, useConfirm } from "@/components/Modal";
-import { downloadCsv } from "@/lib/export";
+import { downloadExcel } from "@/lib/export";
 
 const KONDISI = ["BAIK", "PERLU_PERAWATAN", "RUSAK", "DIHAPUSKAN"];
 
@@ -270,23 +270,39 @@ export default function InventoryPage() {
 
   const exportVisible = () => {
     const rows = selectedLocation ? filteredVisible : items;
+    if (rows.length === 0) return;
     const suffix = selectedLocation ? `-${selectedLocation.kode}` : "-lab";
-    downloadCsv(
-      `inventaris${suffix}.csv`,
+    void downloadExcel(
+      `inventaris${suffix}.xlsx`,
       rows.map((it) => {
         const { jumlahBaik, jumlahRusak, lemari } = parseCatatanAset(it);
         return {
           kodeAset: it.kodeAset,
           nama: it.nama,
           kategori: KATEGORI_LABEL[it.kategori] || it.kategori,
-          lab: it.lab?.kode,
+          lab: it.lab?.kode || "",
           kondisi: KONDISI_LABEL[it.kondisi] || it.kondisi,
           jumlahBaik,
           jumlahRusak,
-          lemari,
+          lemari: lemari || "",
           catatan: it.catatan || "",
         };
-      })
+      }),
+      {
+        title: selectedLocation ? `Inventaris ${selectedLocation.nama}` : "Inventaris Laboratorium",
+        subtitle: `${rows.length} aset · diunduh ${new Date().toLocaleDateString("id-ID")}`,
+        columns: [
+          { key: "kodeAset", header: "Kode Aset", width: 18 },
+          { key: "nama", header: "Nama Aset", width: 32 },
+          { key: "kategori", header: "Kategori", width: 18 },
+          { key: "lab", header: "Lab", width: 10 },
+          { key: "kondisi", header: "Kondisi", width: 14 },
+          { key: "jumlahBaik", header: "Jumlah Baik", width: 12 },
+          { key: "jumlahRusak", header: "Jumlah Rusak", width: 13 },
+          { key: "lemari", header: "Lemari", width: 12 },
+          { key: "catatan", header: "Catatan", width: 36 },
+        ],
+      },
     );
   };
 
@@ -310,8 +326,8 @@ export default function InventoryPage() {
           </p>
         </div>
         <div className="page-actions">
-          <button className="btn btn-secondary btn-sm" onClick={exportVisible} title="Ekspor data yang sedang ditampilkan">
-            <Icon name="report" size={14} /> Ekspor CSV
+          <button className="btn btn-secondary btn-sm" onClick={exportVisible} disabled={(selectedLocation ? filteredVisible : items).length === 0} title="Ekspor data yang sedang ditampilkan">
+            <Icon name="report" size={14} /> Ekspor Excel
           </button>
           {canManageInventory && (
             <button className="btn btn-sm" onClick={() => setDetailItem("NEW")}>
@@ -478,8 +494,8 @@ export default function InventoryPage() {
                     <Icon name="plus" size={14} /> Tambah aset
                   </button>
                 )}
-                <button type="button" className="btn btn-secondary btn-sm" onClick={exportVisible}>
-                  <Icon name="report" size={14} /> Export CSV
+                <button type="button" className="btn btn-secondary btn-sm" onClick={exportVisible} disabled={filteredVisible.length === 0}>
+                  <Icon name="report" size={14} /> Export Excel
                 </button>
               </div>
             </div>

@@ -4,7 +4,7 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import { api } from "@/lib/api";
 import { Icon } from "@/components/Icon";
 import { Modal } from "@/components/Modal";
-import { downloadCsv } from "@/lib/export";
+import { downloadExcel } from "@/lib/export";
 import { roleLabel } from "@/lib/roles";
 
 type ProdiRef = { id: string; kode: string; nama: string };
@@ -172,8 +172,21 @@ export default function DosenPage() {
         });
       }
     }
-    downloadCsv("dosen-lab.csv", rows);
-    setMsg({ type: "success", text: `${filtered.length} dosen diekspor ke CSV.` });
+    void downloadExcel("dosen-lab.xlsx", rows, {
+      title: "Daftar Dosen dan Mata Kuliah",
+      columns: [
+        { key: "Nama", header: "Nama", width: 28 },
+        { key: "Email", header: "Email", width: 32 },
+        { key: "Peran", header: "Peran", width: 16 },
+        { key: "Prodi", header: "Program Studi", width: 28 },
+        { key: "Status", header: "Status", width: 12 },
+        { key: "Mata Kuliah", header: "Mata Kuliah", width: 32 },
+        { key: "Kode MK", header: "Kode MK", width: 12 },
+        { key: "SKS", header: "SKS", width: 8 },
+        { key: "Semester", header: "Semester", width: 12 },
+      ],
+    });
+    setMsg({ type: "success", text: `${filtered.length} dosen diekspor ke Excel.` });
   }
 
   const detailProdi = detail ? pickProdi(detail, preferredProdiId) : null;
@@ -197,7 +210,7 @@ export default function DosenPage() {
             onClick={exportData}
             disabled={filtered.length === 0}
           >
-            <Icon name="report" size={16} /> Export CSV
+            <Icon name="report" size={16} /> Export Excel
           </button>
         </div>
       </div>

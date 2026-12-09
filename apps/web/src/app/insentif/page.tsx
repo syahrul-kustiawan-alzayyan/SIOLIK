@@ -2,7 +2,7 @@
 
 import { Fragment, useCallback, useEffect, useMemo, useState } from "react";
 import { ApiError, api, withPeriode, getSelectedPeriodeId } from "@/lib/api";
-import { downloadApiFile, downloadCsv } from "@/lib/export";
+import { downloadApiFile } from "@/lib/export";
 import { Icon } from "@/components/Icon";
 import { RoleBadge } from "@/components/RoleBadge";
 import { Modal, useConfirm } from "@/components/Modal";
@@ -619,41 +619,6 @@ export default function InsentifPage() {
     );
   }
 
-  const exportCsv = () => {
-    const rows = people.flatMap((person) => {
-      const courseRows: Record<string, unknown>[] = person.courses.map((row) => ({
-        Pengajar: person.user.nama,
-        Email: person.user.email,
-        Peran: person.peranLabel,
-        "Program studi": person.prodi?.nama || "",
-        "Kode MK": row.mataKuliah.kode,
-        "Mata kuliah": row.mataKuliah.nama,
-        "Pertemuan tervalidasi": row.pertemuanCount,
-        "Tarif per pertemuan": row.tarif === null ? "Belum diatur" : row.tarif,
-        "Sumber tarif":
-          row.tarifSumber === "override" ? "Mata kuliah" : row.tarifSumber === "default" ? "Default prodi" : "-",
-        Total: row.total,
-      }));
-      if (person.peran === "INSTRUKTUR" && person.transportHari > 0 && person.transportTarif > 0) {
-        courseRows.push({
-          Pengajar: person.user.nama,
-          Email: person.user.email,
-          Peran: person.peranLabel,
-          "Program studi": person.prodi?.nama || "",
-          "Kode MK": "TRANS",
-          "Mata kuliah": "Transportasi (sekali per hari)",
-          "Pertemuan tervalidasi": `${person.transportHari} hari`,
-          "Tarif per pertemuan": person.transportTarif,
-          "Sumber tarif": "Transport harian",
-          Total: person.transportTotal,
-        });
-      }
-      return courseRows;
-    });
-    if (!rows.length) return;
-    downloadCsv(`insentif-${new Date().toISOString().slice(0, 10)}.csv`, rows);
-  };
-
   const exportExcel = async () => {
     if (!people.length) return;
     setExporting(true);
@@ -1046,12 +1011,9 @@ export default function InsentifPage() {
                 <button
                   type="button"
                   className="btn btn-ghost btn-sm"
-                  onClick={exportCsv}
-                  disabled={!people.length}
+                  onClick={() => void load()}
+                  disabled={loading}
                 >
-                  <Icon name="report" size={14} /> Ekspor CSV
-                </button>
-                <button type="button" className="btn btn-ghost btn-sm" onClick={() => void load()} disabled={loading}>
                   <Icon name="refresh" size={14} /> Muat ulang
                 </button>
               </div>

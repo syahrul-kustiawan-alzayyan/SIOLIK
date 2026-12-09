@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { api, withPeriode } from "@/lib/api";
 import { Icon } from "@/components/Icon";
-import { downloadCsv } from "@/lib/export";
+import { downloadExcel } from "@/lib/export";
 
 const STATUS_LABEL: Record<string, string> = {
   DIAJUKAN: "Menunggu",
@@ -152,6 +152,30 @@ export default function ReportsPage() {
     [weekly],
   );
 
+  const exportWeekly = () => {
+    if (!weekly) return;
+    void downloadExcel(
+      "laporan-mingguan.xlsx",
+      [
+        { metrik: "Sesi terjadwal", nilai: weekly.sessionsScheduled },
+        { metrik: "Sesi dengan absensi", nilai: weekly.sessionsWithAttendance },
+        { metrik: "Peminjaman dibatalkan", nilai: weekly.cancelledBookings },
+        { metrik: "Kendala baru", nilai: weekly.issuesCreated },
+        ...Object.entries(weekly.attendance || {}).map(([k, v]) => ({
+          metrik: `Absensi ${label(k)}`,
+          nilai: v as number,
+        })),
+      ],
+      {
+        title: "Laporan Mingguan Laboratorium",
+        columns: [
+          { key: "metrik", header: "Metrik", width: 34 },
+          { key: "nilai", header: "Nilai", width: 14 },
+        ],
+      },
+    );
+  };
+
   return (
     <>
       <div className="page-header">
@@ -162,18 +186,10 @@ export default function ReportsPage() {
         <div className="page-actions">
           <button
             className="btn btn-secondary"
-            onClick={() =>
-              weekly &&
-              downloadCsv("laporan-mingguan.csv", [
-                { metrik: "Sesi terjadwal", nilai: weekly.sessionsScheduled },
-                { metrik: "Sesi dengan absensi", nilai: weekly.sessionsWithAttendance },
-                { metrik: "Peminjaman dibatalkan", nilai: weekly.cancelledBookings },
-                { metrik: "Kendala baru", nilai: weekly.issuesCreated },
-                ...Object.entries(weekly.attendance || {}).map(([k, v]) => ({ metrik: `Absensi ${label(k)}`, nilai: v as any })),
-              ])
-            }
+            onClick={exportWeekly}
+            disabled={!weekly}
           >
-            <Icon name="report" size={16} /> Ekspor mingguan
+            <Icon name="report" size={16} /> Ekspor Excel
           </button>
           <button className="btn btn-secondary" onClick={() => window.print()}>
             <Icon name="report" size={16} /> Cetak

@@ -271,20 +271,6 @@ test.describe("Insentif instruktur dan asisten", () => {
     expect(await detail.locator("tbody tr").count()).toBe(3);
     await detail.locator(".ui-modal-footer").getByRole("button", { name: "Tutup" }).click();
 
-    const unduhan = page.waitForEvent("download");
-    await page.getByRole("button", { name: /ekspor csv/i }).click();
-    const csvDownload = await unduhan;
-    expect(csvDownload.suggestedFilename()).toMatch(/^insentif-.+\.csv$/);
-    const csvPath = await csvDownload.path();
-    expect(csvPath, "berkas CSV harus tersedia").toBeTruthy();
-    const csv = await readFile(csvPath!, "utf8");
-    expect(csv).toContain("Pengajar,Email,Peran");
-    expect(csv).toContain("Siti Saadah");
-    expect(csv).toContain("Transportasi (sekali per hari)");
-    // CSV memisahkan baris transport, sehingga insentif dan transport diuji terpisah.
-    expect(csv).toContain("180000");
-    expect(csv).toContain("25000");
-
     // Ekspor Excel mengikuti filter aktif dan memuat formula + nilai cache.
     const excelDownload = page.waitForEvent("download");
     await page.getByRole("button", { name: /ekspor excel/i }).click();

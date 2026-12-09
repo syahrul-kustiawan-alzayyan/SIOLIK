@@ -2,7 +2,7 @@
 
 import { Fragment, useCallback, useEffect, useMemo, useState } from "react";
 import { api, fileUrl, uploadFile, withPeriode, getSelectedPeriodeId } from "@/lib/api";
-import { downloadCsv } from "@/lib/export";
+import { downloadExcel } from "@/lib/export";
 import { Icon } from "@/components/Icon";
 import { Pagination } from "@/components/Pagination";
 import { Modal, useConfirm } from "@/components/Modal";
@@ -359,7 +359,24 @@ export default function RecruitmentPage() {
       }),
     }));
     const safeMk = String(g.mataKuliah).replace(/[^\w\s-]/gi, "_").trim();
-    downloadCsv(`lamaran-${safeMk}.csv`, rows);
+    void downloadExcel(`lamaran-${safeMk}.xlsx`, rows, {
+      title: `Lamaran Asisten — ${g.mataKuliah}`,
+      subtitle: `${rows.length} pelamar · diunduh ${new Date().toLocaleDateString("id-ID")}`,
+      columns: [
+        { key: "Nama Pelamar", header: "Nama Pelamar", width: 28 },
+        { key: "Email", header: "Email", width: 30 },
+        { key: "NIM", header: "NIM", width: 16 },
+        { key: "Jenis Pelamar", header: "Jenis Pelamar", width: 16 },
+        { key: "Gelar", header: "Gelar", width: 14 },
+        { key: "No. WhatsApp", header: "No. WhatsApp", width: 16 },
+        { key: "Mata Kuliah", header: "Mata Kuliah", width: 26 },
+        { key: "Nilai", header: "Nilai", width: 9 },
+        { key: "Ketersediaan Waktu", header: "Ketersediaan Waktu", width: 30 },
+        { key: "Status", header: "Status", width: 12 },
+        { key: "Catatan Penilaian", header: "Catatan Penilaian", width: 36 },
+        { key: "Tanggal", header: "Tanggal", width: 14 },
+      ],
+    });
   }
 
   // Opsi dropdown mata kuliah: unik per nama, diurutkan alfabetis.
@@ -1120,8 +1137,8 @@ export default function RecruitmentPage() {
                       </span>
                     </div>
                   </div>
-                  <button type="button" className="btn btn-secondary btn-sm" onClick={() => exportApplications(selectedGroup)}>
-                    <Icon name="report" size={14} /> Export CSV
+                  <button type="button" className="btn btn-secondary btn-sm" onClick={() => exportApplications(selectedGroup)} disabled={selectedGroup.items.length === 0}>
+                    <Icon name="report" size={14} /> Export Excel
                   </button>
                 </div>
                 <div className="card-head rec-manage-head rec-app-toolbar-head">

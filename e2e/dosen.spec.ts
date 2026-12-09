@@ -5,8 +5,9 @@ test.describe("Menu dosen", () => {
   test("admin dapat menelusuri, mencari, dan mengekspor data dosen", async ({ page }) => {
     await login(page, "admin");
 
-    // Menu tersedia di rail dan membuka halaman khusus dosen.
-    await page.locator('.rail-link[href="/dosen"]').click();
+    // Sidebar admin sengaja ringkas (admin system), jadi halaman dosen dibuka
+    // lewat URL langsung; koordinator/kaprodi yang memakai tautan rail.
+    await page.goto("/dosen");
     await expect(page).toHaveURL(/\/dosen$/);
     await expect(page.locator("h1.page-title")).toHaveText("Dosen");
     await expect(page.locator(".ops-stat-value").first()).not.toHaveText("0");
@@ -64,11 +65,11 @@ test.describe("Menu dosen", () => {
     await modal.locator(".ui-modal-footer button").click();
     await expect(modal).toHaveCount(0);
 
-    // Ekspor CSV mengikuti hasil filter yang sedang tampil.
+    // Ekspor Excel mengikuti hasil filter yang sedang tampil.
     const downloadPromise = page.waitForEvent("download");
-    await page.getByRole("button", { name: /export csv/i }).click();
+    await page.getByRole("button", { name: /export excel/i }).click();
     const download = await downloadPromise;
-    expect(download.suggestedFilename()).toBe("dosen-lab.csv");
+    expect(download.suggestedFilename()).toBe("dosen-lab.xlsx");
 
     // Tampilan ponsel tidak melebar keluar viewport dan tabel berubah menjadi kartu.
     await page.setViewportSize({ width: 390, height: 844 });

@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { Icon } from "@/components/Icon";
-import { downloadCsv } from "@/lib/export";
+import { downloadExcel } from "@/lib/export";
 import {
   initials,
   insentifBadge,
@@ -97,7 +97,7 @@ export default function KaprodiAttendanceRecap({
 
   const summary = data?.summary;
 
-  function exportCsv() {
+  function exportExcel() {
     if (!data) return;
     const rows = data.courses.map((course) => ({
       "Program studi": data.prodi?.nama || "",
@@ -110,7 +110,21 @@ export default function KaprodiAttendanceRecap({
       "Tidak hadir": course.tidakHadir,
       "Tingkat kehadiran (%)": course.hadirRate,
     }));
-    downloadCsv(`rekap-absensi-${new Date().toISOString().slice(0, 10)}.csv`, rows);
+    void downloadExcel(`rekap-absensi-${new Date().toISOString().slice(0, 10)}.xlsx`, rows, {
+      title: "Rekap Kehadiran per Mata Kuliah",
+      subtitle: `${data.prodi?.nama || "Semua program studi"} · diunduh ${new Date().toLocaleDateString("id-ID")}`,
+      columns: [
+        { key: "Program studi", header: "Program studi", width: 24 },
+        { key: "Kode MK", header: "Kode MK", width: 12 },
+        { key: "Mata kuliah", header: "Mata kuliah", width: 34 },
+        { key: "Instruktur", header: "Instruktur", width: 24 },
+        { key: "Kelas tercatat", header: "Kelas tercatat", width: 14, align: "center" },
+        { key: "Pertemuan", header: "Pertemuan", width: 11 },
+        { key: "Hadir", header: "Hadir", width: 9 },
+        { key: "Tidak hadir", header: "Tidak hadir", width: 11 },
+        { key: "Tingkat kehadiran (%)", header: "Kehadiran", width: 12 },
+      ],
+    });
   }
 
   return (
@@ -208,10 +222,10 @@ export default function KaprodiAttendanceRecap({
                   <button
                     type="button"
                     className="btn btn-ghost btn-sm"
-                    onClick={exportCsv}
+                    onClick={() => void exportExcel()}
                     disabled={!data?.courses.length}
                   >
-                    <Icon name="report" size={14} /> Ekspor CSV
+                    <Icon name="report" size={14} /> Ekspor Excel
                   </button>
                   <button type="button" className="btn btn-ghost btn-sm" onClick={load} disabled={loading}>
                     <Icon name="refresh" size={14} /> Muat ulang

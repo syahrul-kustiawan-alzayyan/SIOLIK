@@ -9,10 +9,10 @@ Monorepo pnpm + Turborepo: Next.js (web) dan NestJS (API) dengan PostgreSQL/Pris
 - **Peminjaman** — pengajuan, pengecekan slot otomatis, persetujuan koordinator, penolakan dengan alasan, pembatalan, penyelesaian. Pengajuan juga bisa dilakukan tanpa akun lewat halaman publik.
 - **Kendala** — tiket bernomor, penanggung jawab, riwayat status, tenggat SLA per urgensi, lampiran foto. Pelaporan juga tersedia tanpa akun.
 - **Absensi** — token QR per sesi (berlaku 15 menit), QR statis lab sebagai cadangan, peserta kelas terdaftar, rekap dan koreksi sebelum divalidasi KM, serta persetujuan kaprodi per pertemuan sebelum masuk insentif.
-- **Insentif** — tarif per pertemuan per prodi dan peran, pengecualian tarif mata kuliah, serta transport harian khusus instruktur yang dihitung sekali per hari. Rekap dapat diekspor ke CSV maupun Excel siap cetak (rekap, detail kehadiran, dan lembar tarif).
+- **Insentif** — tarif per pertemuan per prodi dan peran, pengecualian tarif mata kuliah, serta transport harian khusus instruktur yang dihitung sekali per hari. Rekap dapat diekspor ke Excel siap cetak (rekap, detail kehadiran, dan lembar tarif).
 - **Inventaris** — aset per lab, kondisi, mutasi antar-lab, keterkaitan dengan tiket kendala.
 - **Rekrutmen** — periode, lamaran dengan berkas PDF, tahapan seleksi, keputusan otomatis menambah instruktur/asisten dosen ke mata kuliah.
-- **Laporan & Prodi** — ringkasan status, laporan mingguan, dasbor pimpinan, dasbor prodi, ekspor CSV.
+- **Laporan & Prodi** — ringkasan status, laporan mingguan, dasbor pimpinan, dasbor prodi, ekspor Excel.
 - **Notifikasi & audit** — notifikasi dalam aplikasi, jejak audit 100 aktivitas terakhir.
 - **Halaman publik** — jadwal, pengajuan peminjaman, pelaporan kendala, dan rekrutmen terbuka untuk mahasiswa tanpa login.
 
@@ -188,7 +188,7 @@ instruktur baru memakai email lengkap, mis. `gilang.ramadhan@labops.local`.
 | `/labs` | admin, koordinator | Manajemen lab & token QR |
 | `/reports` | admin, leader | Laporan & analitik |
 | `/prodi` | admin, leader, kaprodi | Rekap per program studi |
-| `/insentif` | admin, leader, kaprodi, instruktur, asdos | Rekap insentif, tarif, ekspor CSV/Excel |
+| `/insentif` | admin, leader, kaprodi, instruktur, asdos | Rekap insentif, tarif, ekspor Excel |
 | `/audit` | admin | Jejak audit |
 | `/users` | admin | Manajemen pengguna |
 

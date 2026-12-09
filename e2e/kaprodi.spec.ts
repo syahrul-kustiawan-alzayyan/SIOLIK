@@ -1,4 +1,6 @@
 import { expect, test, type Page } from "@playwright/test";
+import * as ExcelJS from "exceljs";
+import { readFile } from "node:fs/promises";
 import { ACCOUNTS, assertNoHorizontalOverflow, login, logout, type Role } from "./helpers";
 
 const KAPRODI: { role: Role; nama: string; prodi: string }[] = [
@@ -52,7 +54,7 @@ test.describe("Dasbor kaprodi", () => {
       await expect(page.locator('.rail-link[href="/instruktur"]')).toHaveCount(0);
       await expect(page.locator('.rail-link[href="/instruktur/matakuliah"]')).toHaveCount(0);
       // Menu instruktur & asisten dari /staff tampil untuk kaprodi.
-      await expect(page.locator('.rail-link[href="/staff"]')).toContainText("Instruktur & Asisten");
+      await expect(page.locator('.rail-link[href="/staff"]')).toContainText("Asisten & Dosen");
       const railHrefs = await page.locator(".rail-link").evaluateAll((links) =>
         links.map((a) => a.getAttribute("href") || ""),
       );
@@ -101,11 +103,23 @@ test.describe("Dasbor kaprodi", () => {
           await assertNoHorizontalOverflow(page);
           await page.locator("#krec-kelas").selectOption("");
 
-          // Rekap dapat diunduh sebagai CSV untuk keperluan akreditasi.
+          // Rekap dapat diunduh sebagai Excel untuk keperluan akreditasi.
           const downloadPromise = page.waitForEvent("download");
-          await page.getByRole("button", { name: /ekspor csv/i }).click();
+          await page.getByRole("button", { name: /ekspor excel/i }).click();
           const download = await downloadPromise;
-          expect(download.suggestedFilename()).toMatch(/^rekap-absensi-.+\.csv$/);
+          expect(download.suggestedFilename()).toMatch(/^rekap-absensi-.+\.xlsx$/);
+          const rekapPath = await download.path();
+          expect(rekapPath, "berkas Excel harus tersedia").toBeTruthy();
+          const rekapWb = new ExcelJS.Workbook();
+          await rekapWb.xlsx.load(await readFile(rekapPath!));
+          const rekapTeks = rekapWb.worksheets[0]
+            .getSheetValues()
+            .flat()
+            .filter(Boolean)
+            .map(String)
+            .join(" | ");
+          expect(rekapTeks).toContain("Rekap Kehadiran per Mata Kuliah");
+          expect(rekapTeks).toContain("Kode MK");
 
           // Kartu mata kuliah menuju halaman detail per kelas.
           const ownCard = kodeCards

@@ -4,7 +4,7 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import { api, withPeriode, getSelectedPeriodeId } from "@/lib/api";
 import { Icon } from "@/components/Icon";
 import { Modal, useConfirm } from "@/components/Modal";
-import { downloadCsv } from "@/lib/export";
+import { downloadExcel } from "@/lib/export";
 
 const ROLES = [
   { value: "USER", label: "Pengguna" },
@@ -92,6 +92,32 @@ export default function UsersPage() {
 
   const hasFilter = Boolean(search || filterRole || filterStatus);
 
+  function exportUsers() {
+    if (visible.length === 0) return;
+    void downloadExcel(
+      "pengguna-lab.xlsx",
+      visible.map((u) => ({
+        nama: u.nama,
+        email: u.email,
+        role: ROLES.find((r) => r.value === u.role)?.label || u.role,
+        subRoles: (u.subRoles || [])
+          .map((s: string) => SUB_ROLES.find((r) => r.value === s)?.label || s)
+          .join(", "),
+        status: u.status === "ACTIVE" ? "Aktif" : "Nonaktif",
+      })),
+      {
+        title: "Daftar Pengguna Lab",
+        columns: [
+          { key: "nama", header: "Nama", width: 28 },
+          { key: "email", header: "Email", width: 34 },
+          { key: "role", header: "Peran", width: 18 },
+          { key: "subRoles", header: "Sub-peran", width: 20 },
+          { key: "status", header: "Status", width: 12 },
+        ],
+      },
+    );
+  }
+
   function clearFilters() {
     setSearch("");
     setFilterRole("");
@@ -175,9 +201,10 @@ export default function UsersPage() {
         <div className="page-actions">
           <button
             className="btn btn-secondary"
-            onClick={() => downloadCsv("pengguna-lab.csv", visible.map((u) => ({ nama: u.nama, email: u.email, role: u.role, subRoles: (u.subRoles || []).join(";"), status: u.status })))}
+            onClick={exportUsers}
+            disabled={visible.length === 0}
           >
-            <Icon name="report" size={16} /> Ekspor CSV
+            <Icon name="report" size={16} /> Ekspor Excel
           </button>
           <button className="btn" onClick={openForm}>
             <Icon name="plus" size={16} /> Tambah pengguna
