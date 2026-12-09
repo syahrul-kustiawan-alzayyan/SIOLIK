@@ -20,14 +20,13 @@ Monorepo pnpm + Turborepo: Next.js (web) dan NestJS (API) dengan PostgreSQL/Pris
 
 - `apps/web` — Next.js App Router (port 3000)
 - `apps/api` — NestJS (port 4000)
-- `packages/shared` — skema Zod, enum, tipe
+- `packages/shared` — enum domain bersama
 - `prisma` — schema, migrasi, seed
 - `e2e` — pengujian Playwright
 
-Enum dan tipe domain saat ini didefinisikan di Prisma schema dan dipakai
-langsung oleh web maupun API. Paket `packages/shared` masih declaring
-dependency Zod dan path alias di kedua app, tetapi belum dipakai sebagai
-sumber kebenaran.
+Enum domain saat ini didefinisikan di Prisma schema dan dipakai langsung oleh
+web maupun API. Paket `packages/shared` menyediakan enum bersama beserta path
+alias di kedua app, tetapi belum dipakai sebagai sumber kebenaran.
 
 ## Prasyarat
 

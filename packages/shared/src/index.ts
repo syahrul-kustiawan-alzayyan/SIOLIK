@@ -1,3 +1,2 @@
+// Enum domain bersama yang digunakan web dan API.
 export * from "./enums";
-export * from "./schemas";
-export * from "./types";
