@@ -115,4 +115,56 @@ test.describe("Ekspor Excel", () => {
       expect(ws.views[0]?.state).toBe("frozen");
     });
   }
+
+  test("lamaran rekrutmen memuat tautan surat lamaran, CV, dan transkrip", async ({ page }) => {
+    await page.goto("/recruitment");
+    await page.getByRole("button", { name: /kelola lamaran/i }).click();
+    await expect(page.locator(".rec-period-card").first()).toBeVisible();
+
+    // Pilih rekrutmen yang pelamarnya benar-benar melampirkan berkas.
+    const kartu = page.locator(".rec-period-card");
+    const jumlahKartu = await kartu.count();
+    let adaBerkas = false;
+    for (let i = 0; i < jumlahKartu; i += 1) {
+      await kartu.nth(i).click();
+      await expect(page.locator("#rec-app-search")).toBeVisible();
+      if ((await page.locator(".app-file-link").count()) > 0) {
+        adaBerkas = true;
+        break;
+      }
+      await page.getByRole("button", { name: /kembali ke daftar/i }).click();
+      await expect(page.locator(".rec-period-card").first()).toBeVisible();
+    }
+    expect(adaBerkas, "perlu minimal satu lamaran dengan berkas").toBe(true);
+
+    const tombol = page.getByRole("button", { name: /export excel/i });
+    await expect(tombol, "tombol ekspor aktif setelah data pelamar termuat").toBeEnabled();
+
+    const unduhan = page.waitForEvent("download");
+    await tombol.click();
+    const download = await unduhan;
+    expect(download.suggestedFilename()).toMatch(/^lamaran-.+\.xlsx$/);
+
+    const wb = new ExcelJS.Workbook();
+    await wb.xlsx.load(await readFile((await download.path())!));
+    const ws = wb.worksheets[0];
+
+    const kolomBerkas = ["Surat Lamaran", "CV", "Transkrip Nilai"];
+    const kepala = new Set<string>();
+    let tautan = 0;
+    ws.eachRow((row) => {
+      row.eachCell((cell) => {
+        if (typeof cell.value === "string" && kolomBerkas.includes(cell.value)) kepala.add(cell.value);
+        const nilai = cell.value as { hyperlink?: string } | null;
+        if (nilai && typeof nilai === "object" && typeof nilai.hyperlink === "string" && /^https?:/.test(nilai.hyperlink)) {
+          tautan += 1;
+        }
+      });
+    });
+
+    for (const kolom of kolomBerkas) {
+      expect(kepala.has(kolom), `kolom ${kolom} harus ada di kepala tabel`).toBe(true);
+    }
+    expect(tautan, "berkas pelamar harus tersimpan sebagai tautan yang bisa diklik").toBeGreaterThan(0);
+  });
 });
