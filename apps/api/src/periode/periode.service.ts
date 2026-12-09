@@ -1,4 +1,4 @@
-import { Injectable, BadRequestException, NotFoundException, ForbiddenException } from "@nestjs/common";
+import { Injectable, BadRequestException, NotFoundException } from "@nestjs/common";
 import { PrismaService } from "../prisma/prisma.service";
 import { AuditService } from "../audit/audit.service";
 
@@ -8,7 +8,8 @@ type Actor = { id: string; role: string };
 export class PeriodeService {
   constructor(private prisma: PrismaService, private audit: AuditService) {}
 
-  async findAll(actor?: Actor) {
+  /** Semua periode yang belum dihapus, diurutkan status lalu nama. */
+  async findAll() {
     return this.prisma.periode.findMany({
       where: { deletedAt: null },
       include: {

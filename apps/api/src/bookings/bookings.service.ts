@@ -3,10 +3,7 @@ import { PrismaService } from "../prisma/prisma.service";
 import { AuditService } from "../audit/audit.service";
 import { NotificationsService } from "../notifications/notifications.service";
 import { addDays, dayOfWeekJakarta, jakartaDayRange, parseTimeToMinutes, startOfJakartaDay, todayJakarta } from "../common/time";
-
-function timeOverlap(aS: string, aE: string, bS: string, bE: string): boolean {
-  return parseTimeToMinutes(aS) < parseTimeToMinutes(bE) && parseTimeToMinutes(aE) > parseTimeToMinutes(bS);
-}
+import { timeOverlap } from "../common/schedule-conflict";
 
 const MAX_LIMIT = 500;
 

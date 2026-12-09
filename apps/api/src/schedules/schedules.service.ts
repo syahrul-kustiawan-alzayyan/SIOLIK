@@ -169,7 +169,7 @@ export class SchedulesService {
   async remove(id: string, actorId?: string) {
     const existing = await this.prisma.schedule.findUnique({ where: { id } });
     if (!existing) throw new NotFoundException("Jadwal tidak ditemukan");
-    const sch = await this.prisma.schedule.update({ where: { id }, data: { deletedAt: new Date(), status: "DIBATALKAN" } });
+    await this.prisma.schedule.update({ where: { id }, data: { deletedAt: new Date(), status: "DIBATALKAN" } });
     if (actorId) await this.audit.log({ actorId, action: "DELETE_SCHEDULE", objectType: "Schedule", objectId: id, oldValue: existing });
     return { ok: true };
   }

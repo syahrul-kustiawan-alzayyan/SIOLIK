@@ -1,4 +1,4 @@
-import { Body, Controller, Delete, Get, Param, Post, Put, Query, UseGuards, Req } from "@nestjs/common";
+import { Body, Controller, Delete, Get, Param, Post, Put, UseGuards, Req } from "@nestjs/common";
 import { Request } from "express";
 import { PeriodeService } from "./periode.service";
 import { JwtAuthGuard } from "../auth/jwt-auth.guard";
@@ -12,8 +12,8 @@ export class PeriodeController {
 
   @Get()
   @Roles("ADMIN_SYSTEM", "COORDINATOR", "LEADER", "KAPRODI")
-  findAll(@Req() req: Request) {
-    return this.svc.findAll((req as any).user);
+  findAll() {
+    return this.svc.findAll();
   }
 
   @Get(":id")

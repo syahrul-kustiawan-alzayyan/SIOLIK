@@ -60,36 +60,14 @@ export function todayJakarta(): Date {
   return startOfJakartaDay(new Date());
 }
 
-export function tomorrowJakarta(): Date {
-  return addDays(todayJakarta(), 1);
-}
-
 export function dayOfWeekJakarta(d: Date): number {
   return jakartaParts(d).weekday;
-}
-
-export function minutesNowJakarta(): number {
-  return jakartaParts(new Date()).minutes;
-}
-
-export function isSameJakartaDay(a: Date | string, b: Date | string): boolean {
-  return startOfJakartaDay(a).getTime() === startOfJakartaDay(b).getTime();
 }
 
 /** Rentang [awal, akhir) untuk query tanggal tersimpan. */
 export function jakartaDayRange(input: Date | string) {
   const start = startOfJakartaDay(input);
   return { gte: start, lt: addDays(start, 1) };
-}
-
-export function formatJakartaDate(input: Date | string): string {
-  const d = typeof input === "string" ? new Date(input) : input;
-  return new Intl.DateTimeFormat("id-ID", {
-    timeZone: TZ,
-    day: "2-digit",
-    month: "long",
-    year: "numeric",
-  }).format(d);
 }
 
 export function parseTimeToMinutes(t: string): number {

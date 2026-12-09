@@ -1,6 +1,6 @@
 import { Injectable } from "@nestjs/common";
 import { PrismaService } from "../prisma/prisma.service";
-import { addDays, dayOfWeekJakarta, startOfJakartaDay, todayJakarta } from "../common/time";
+import { addDays, dayOfWeekJakarta, todayJakarta } from "../common/time";
 
 @Injectable()
 export class ReportsService {

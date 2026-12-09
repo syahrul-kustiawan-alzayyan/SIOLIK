@@ -1,4 +1,4 @@
-import { Body, Controller, Delete, Get, Param, Post, Put, Query, UseGuards, Req } from "@nestjs/common";
+import { Body, Controller, Delete, Get, Param, Post, Put, UseGuards, Req } from "@nestjs/common";
 import { Request } from "express";
 import { ProdiService } from "./prodi.service";
 import { JwtAuthGuard } from "../auth/jwt-auth.guard";
@@ -12,7 +12,7 @@ export class ProdiController {
 
   @Get()
   @Roles("ADMIN_SYSTEM", "COORDINATOR", "LEADER", "KAPRODI")
-  findAll(@Query() q: any, @Req() req: Request) {
+  findAll(@Req() req: Request) {
     return this.svc.findAll((req as any).user);
   }
 

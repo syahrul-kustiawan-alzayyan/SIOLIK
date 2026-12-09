@@ -29,15 +29,9 @@ type SessionActor = { sub: string; role: string; subRoles?: string[] };
  * lebih dulu karena itu sumber kebenaran terbaru; `subRoles` hanya jadi cadangan
  * untuk akun lama yang belum diperbarui.
  */
-type PeranPengajar = "INSTRUKTUR" | "ASISTEN_DOSEN" | null;
+import { peranPengajar } from "../common/peran-pengajar";
 
-function peranPengajar(user: { role?: string | null; subRoles?: string[] | null }): PeranPengajar {
-  if (user.role === "INSTRUKTUR") return "INSTRUKTUR";
-  if (user.role === "ASISTEN_DOSEN") return "ASISTEN_DOSEN";
-  if (user.subRoles?.includes("INSTRUKTUR")) return "INSTRUKTUR";
-  if (user.subRoles?.includes("ASISTEN_DOSEN")) return "ASISTEN_DOSEN";
-  return null;
-}
+type PeranPengajar = "INSTRUKTUR" | "ASISTEN_DOSEN" | null;
 
 /**
  * Daftar tim pengajar selalu menampilkan instruktur di atas asisten dosen.
@@ -1912,7 +1906,8 @@ export class AttendanceService {
     return created;
   }
 
-  async requestCorrection(sesiId: string, reason: string, userId: string) {
+  /** Pengguna meminta koreksi absensi pada satu sesi. Alasan wajib diisi. */
+  async requestCorrection(sesiId: string, reason: string) {
     const sesi = await this.prisma.schedule.findUnique({ where: { id: sesiId } });
     if (!sesi) throw new NotFoundException("Sesi tidak ditemukan");
     if (!reason || !reason.trim()) throw new BadRequestException("Alasan wajib diisi");

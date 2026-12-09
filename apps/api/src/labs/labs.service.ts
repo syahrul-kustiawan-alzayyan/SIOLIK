@@ -125,7 +125,7 @@ export class LabsService {
 
   async remove(id: string, actorId?: string) {
     const before = await this.prisma.lab.findUnique({ where: { id } });
-    const lab = await this.prisma.lab.update({ where: { id }, data: { deletedAt: new Date(), status: "NONAKTIF" } });
+    await this.prisma.lab.update({ where: { id }, data: { deletedAt: new Date(), status: "NONAKTIF" } });
     if (actorId) await this.audit.log({ actorId, action: "DELETE_LAB", objectType: "Lab", objectId: id, oldValue: before });
     return { ok: true };
   }

@@ -20,7 +20,7 @@ export const MAX_UPLOAD_BYTES = 10 * 1024 * 1024;
 
 export const uploadStorage = diskStorage({
   destination: "./uploads",
-  filename: (req, file, cb) => {
+  filename: (_req, file, cb) => {
     const ext = extname(file.originalname).toLowerCase();
     const unique = `${Date.now()}-${Math.round(Math.random() * 1e9)}`;
     cb(null, unique + ext);
@@ -29,7 +29,7 @@ export const uploadStorage = diskStorage({
 
 /** Filter multer: hanya tipe MIME + ekstensi yang terdaftar boleh lewat. */
 export function uploadFileFilter(
-  req: any,
+  _req: any,
   file: any,
   cb: (error: Error | null, acceptFile?: boolean) => void,
 ) {

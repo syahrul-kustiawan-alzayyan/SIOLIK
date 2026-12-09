@@ -9,6 +9,8 @@ import {
 } from "./insentif-workbook";
 
 type Actor = { sub?: string; role?: string; prodiId?: string | null };
+import { peranPengajar } from "../common/peran-pengajar";
+
 type Peran = "INSTRUKTUR" | "ASISTEN_DOSEN";
 
 const PERAN: Peran[] = ["INSTRUKTUR", "ASISTEN_DOSEN"];
@@ -23,14 +25,6 @@ const BULAN_REGEX = /^\d{4}-(0[1-9]|1[0-2])$/;
  * Instruktur/asdos lebih baru memakai `role` langsung; akun lama menyimpan
  * penandanya di `subRoles`. Sama seperti aturan pada modul absensi.
  */
-function peranPengajar(user: { role?: string | null; subRoles?: string[] | null }): Peran | null {
-  if (user.role === "INSTRUKTUR") return "INSTRUKTUR";
-  if (user.role === "ASISTEN_DOSEN") return "ASISTEN_DOSEN";
-  if (user.subRoles?.includes("INSTRUKTUR")) return "INSTRUKTUR";
-  if (user.subRoles?.includes("ASISTEN_DOSEN")) return "ASISTEN_DOSEN";
-  return null;
-}
-
 function scopeKey(prodiId: string, mataKuliahId: string | null | undefined, periodeId: string, peran: Peran) {
   return [prodiId, mataKuliahId || "*", periodeId, peran].join("|");
 }

@@ -1,4 +1,4 @@
-import { Body, Controller, Get, Post, Put, Patch, Delete, Param, Query, UseGuards, Req } from "@nestjs/common";
+import { Body, Controller, Get, Post, Put, Delete, Param, Query, UseGuards, Req } from "@nestjs/common";
 import { Request } from "express";
 import { SchedulesService } from "./schedules.service";
 import { JwtAuthGuard } from "../auth/jwt-auth.guard";

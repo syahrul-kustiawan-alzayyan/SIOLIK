@@ -105,10 +105,7 @@ const REKAP_COLUMNS = [
   { width: 17 },
 ];
 
-function rupiah(value: number | null | undefined) {
-  return value ?? 0;
-}
-
+/** Label bulan "YYYY-MM" menjadi "Bulan Tahun" Indonesia. */
 function bulanLabel(key: string) {
   const [year, month] = key.split("-").map(Number);
   if (!year || !month) return key;
@@ -119,6 +116,7 @@ function bulanLabel(key: string) {
   }).format(new Date(Date.UTC(year, month - 1, 1)));
 }
 
+/** Format tanggal pendek Indonesia untuk cell Excel. */
 function tanggalPendek(value: string) {
   const d = new Date(`${value}T12:00:00Z`);
   if (Number.isNaN(d.getTime())) return value;
@@ -880,7 +878,6 @@ function buildDetailSheet(
       ws.getRow(rowNumber).height = 18;
       rowNumber += 1;
 
-      const firstDataRow = rowNumber;
       let mkSesi = 0;
       let mkInsentif = 0;
       let mkTransport = 0;
@@ -896,8 +893,6 @@ function buildDetailSheet(
         mkInsentif += insentif;
         totalInsentif += insentif;
 
-        let transportHari = 0;
-        let transportTarif = 0;
         let transportJumlah = 0;
         if (row.peran === "INSTRUKTUR") {
           const personTransport = transportMap.get(row.user.id);
@@ -905,8 +900,6 @@ function buildDetailSheet(
             const transportKey = `${row.user.id}|${pertemuan.tanggal}`;
             if (!transportShown.has(transportKey)) {
               transportShown.add(transportKey);
-              transportHari = 1;
-              transportTarif = personTransport.tarif;
               transportJumlah = personTransport.tarif;
               mkTransport += transportJumlah;
               totalTransport += transportJumlah;

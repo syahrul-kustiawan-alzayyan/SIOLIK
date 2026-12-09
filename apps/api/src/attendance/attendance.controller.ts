@@ -24,8 +24,9 @@ export class AttendanceController {
 
   @Post("request-correction")
   @Roles("ADMIN_SYSTEM", "COORDINATOR", "USER", "INSTRUKTUR", "ASISTEN_DOSEN")
-  requestCorrection(@Body() body: { sesiId: string; reason: string }, @Req() req: Request) {
-    return this.svc.requestCorrection(body.sesiId, body.reason, (req as any).user.sub);
+  /** Pengguna mengajukan koreksi absensi; actor diambil dari JWT oleh service. */
+  requestCorrection(@Body() body: { sesiId: string; reason: string }) {
+    return this.svc.requestCorrection(body.sesiId, body.reason);
   }
 
   @Get()
@@ -87,19 +88,22 @@ export class AttendanceController {
 
   @Post("validate/confirm")
   @Roles("ADMIN_SYSTEM", "COORDINATOR", "USER", "LEADER", "INSTRUKTUR", "ASISTEN_DOSEN")
+  /** Konfirmasi validasi QR absensi oleh petugas yang login. */
   confirmValidation(@Body() body: { qrToken: string }, @Req() req: Request) {
     return this.svc.confirmValidation(body.qrToken, (req as any).user.sub);
   }
 
   @Get("admin/stats")
   @Roles("ADMIN_SYSTEM", "COORDINATOR", "LEADER")
-  adminStats(@Req() req: Request) {
+  /** Statistik rekap absensi untuk halaman admin. Tidak perlu data aktor JWT. */
+  adminStats() {
     return this.svc.adminStats();
   }
 
   @Get("admin/courses")
   @Roles("ADMIN_SYSTEM", "COORDINATOR", "LEADER")
-  adminCourses(@Req() req: Request) {
+  /** Daftar mata kuliah yang dikelola admin untuk tampilan daftar absensi. */
+  adminCourses() {
     return this.svc.adminCourses();
   }
 
