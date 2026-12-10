@@ -158,6 +158,46 @@ export function instructorCourseBars(
     .slice(0, limit);
 }
 
+/** Persentase kehadiran per anggota tim pengajar, diambil dari kelas yang diampu/didampingi. */
+export function instructorTeamBars(
+  sessions: Array<{ mataKuliahId: string | null; total: number; hadir: number }>,
+  courses: Array<{ id: string; team: Array<{ id: string; nama: string }> }>,
+  limit = 6,
+): BarItem[] {
+  const byMember = new Map<string, { total: number; hadir: number; nama: string }>();
+  for (const course of courses) {
+    for (const member of course.team || []) {
+      if (!member.id) continue;
+      byMember.set(member.id, { total: 0, hadir: 0, nama: member.nama || "Pengajar" });
+    }
+  }
+  for (const session of sessions) {
+    if (!session.mataKuliahId || session.total <= 0) continue;
+    const course = courses.find((c) => c.id === session.mataKuliahId);
+    if (!course) continue;
+    for (const member of course.team || []) {
+      if (!member.id) continue;
+      const st = byMember.get(member.id)!;
+      st.total += session.total;
+      st.hadir += session.hadir;
+    }
+  }
+  return [...byMember.values()]
+    .map((member) => {
+      const pct = member.total ? Math.round((member.hadir / member.total) * 100) : 0;
+      return {
+        key: member.nama,
+        label: member.nama,
+        value: pct,
+        valueLabel: `${pct}%`,
+        color: pct && pct < 80 ? CHART.signal : CHART.ok,
+      };
+    })
+    .filter((item) => item.value > 0)
+    .sort((a, b) => b.value - a.value)
+    .slice(0, limit);
+}
+
 export function instructorValidationProgress(sessions: Array<{ total: number; validated: number }>) {
   const counted = sessions.filter((session) => session.total > 0);
   const value = counted.filter((session) => session.validated >= session.total).length;
