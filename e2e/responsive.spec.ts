@@ -107,7 +107,7 @@ test.describe("Tampilan responsif", () => {
       page.waitForURL(/\/attendance\/class\//),
       page.locator(".class-card").first().click(),
     ]);
-    await expect(page.locator("#instruktur-materi")).toBeVisible();
+    await expect(page.locator(".class-session-cta")).toBeVisible();
     await assertNoHorizontalOverflow(page);
 
     const columns = await page

@@ -14,13 +14,13 @@ test.describe("Absensi QR sesi", () => {
     await Promise.all([page.waitForURL(/\/attendance\/class\//), cards.first().click()]);
     await expect(page.locator(".class-hero")).toBeVisible();
     await expect(page.locator(".class-hero .page-title")).toHaveText(title);
-    await expect(page.locator("#instruktur-materi")).toBeVisible();
     await expect(page.getByRole("heading", { name: "Riwayat kelas" })).toBeVisible();
+    await expect(page.getByRole("link", { name: /buat sesi absensi/i })).toBeVisible();
 
     // Badge peran harus membedakan instruktur dan asisten dosen secara visual.
-    const instrukturBadge = page.locator(".class-form-team .role-badge-instruktur").first();
+    const instrukturBadge = page.locator(".class-session-cta-team .role-badge-instruktur").first();
     await expect(instrukturBadge).toBeVisible();
-    const asistenBadge = page.locator(".class-form-team .role-badge-asisten").first();
+    const asistenBadge = page.locator(".class-session-cta-team .role-badge-asisten").first();
     if ((await asistenBadge.count()) > 0) {
       const instructorStyle = await instrukturBadge.evaluate((el) => {
         const s = getComputedStyle(el);
@@ -76,8 +76,10 @@ test.describe("Absensi QR sesi", () => {
     await page.locator("#instruktur-materi").fill("E2E absensi instruktur");
     await page.getByRole("button", { name: /generate qr code/i }).click();
 
-    await expect(page.locator('img[alt="QR code absensi"]')).toBeVisible({ timeout: 20_000 });
-    await expect(page.getByText(/qr code berhasil dibuat/i)).toBeVisible();
+    // QR tampil di dialog, bukan lagi di dalam halaman.
+    await expect(page.getByRole("dialog")).toBeVisible({ timeout: 20_000 });
+    await expect(page.locator('img[alt="QR code absensi"]')).toBeVisible();
+    await expect(page.getByRole("dialog")).toContainText(/QR code sesi/i);
   });
 
   test("token tidak dikenal ditolak dengan pesan", async ({ page }) => {

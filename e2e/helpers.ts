@@ -65,11 +65,12 @@ export async function assertNoHorizontalOverflow(page: Page) {
 }
 
 /**
- * Membuka kartu kelas yang berjadwal hari ini pada halaman absensi instruktur.
+ * Membuka kartu kelas yang berjadwal hari ini pada halaman absensi instruktur,
+ * lalu masuk ke halaman pembuatan sesi.
  *
  * Kartu kelas hanya menampilkan penanda jadwal bila kelas tersebut punya
  * praktikum hari ini, sehingga helper memilih kartu pertama dengan penanda
- * tersebut, membuka halaman kelas, dan menunggu formulir absensi tampil.
+ * tersebut, membuka halaman kelas, lalu menekan tombol buat sesi.
  *
  * Mengembalikan true bila ada kelas yang bisa dipakai.
  */
@@ -79,6 +80,11 @@ export async function pickCourseWithSchedule(page: Page): Promise<boolean> {
     .filter({ has: page.locator(".class-card-today") });
   if ((await cards.count()) === 0) return false;
   await Promise.all([page.waitForURL(/\/attendance\/class\//), cards.first().click()]);
+  await expect(page.locator(".class-hero")).toBeVisible();
+  await Promise.all([
+    page.waitForURL(/\/attendance\/class\/.+\/sesi$/),
+    page.getByRole("link", { name: /buat sesi absensi/i }).click(),
+  ]);
   await expect(page.locator("#instruktur-materi")).toBeVisible();
   return true;
 }

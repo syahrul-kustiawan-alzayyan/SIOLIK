@@ -15,6 +15,8 @@ test.describe("Dasbor instruktur", () => {
     await expect(page.locator(".ops-strip .ops-stat")).toHaveCount(4);
     await expect(page.getByRole("heading", { name: "Fokus mengajar hari ini" })).toBeVisible();
     await expect(page.locator(".rail-section")).toContainText("Menu Instruktur");
+    // Pemilih periode disembunyikan untuk instruktur; periode mengikuti server.
+    await expect(page.locator(".rail-period")).toHaveCount(0);
 
     await expect(page.locator('.rail-link[href="/instruktur"]')).toContainText("Dasbor Instruktur");
     await expect(page.locator('.rail-link[href="/instruktur/matakuliah"]')).toContainText("Mata Kuliah Saya");
@@ -29,33 +31,30 @@ test.describe("Dasbor instruktur", () => {
     await logout(page);
   });
 
-  test("halaman mata kuliah instruktur memakai panel data yang dapat dicari", async ({ page }) => {
+  test("halaman mata kuliah instruktur menampilkan kartu mata kuliah yang dapat dicari", async ({ page }) => {
     await login(page, "instruktur");
     await page.goto("/instruktur/matakuliah");
 
     await expect(page.getByRole("heading", { name: "Mata kuliah saya" })).toBeVisible();
+    // Kartu baru muncul setelah data selesai dimuat.
+    await expect(page.locator(".imk-card").first()).toBeVisible();
     await expect(page.locator(".ops-strip .ops-stat")).toHaveCount(4);
-    await expect(page.locator(".instr-toolbar-count")).toContainText("Menampilkan");
-    const tabInstruktur = page.getByRole("tab", { name: /^Instruktur/ });
-    const tabAsisten = page.getByRole("tab", { name: /^Asisten Dosen/ });
+    await expect(page.locator(".instr-toolbar .instr-toolbar-count")).toContainText("Menampilkan");
+    await expect(page.getByRole("tab", { name: /^Instruktur/ })).toHaveCount(0);
+    await expect(page.locator(".staff-role-table")).toHaveCount(0);
 
-    await expect(page.locator(".staff-role-table").first()).toBeVisible();
-    await expect(tabInstruktur).toHaveAttribute("aria-selected", "true");
-    await expect(page.getByRole("heading", { name: "Instruktur", exact: true })).toBeVisible();
-    await expect(page.getByRole("heading", { name: "Asisten Dosen", exact: true })).toHaveCount(0);
-
-    // Menu tab menampilkan data per peran, bukan dua tabel sekaligus.
-    await tabAsisten.click();
-    await expect(tabAsisten).toHaveAttribute("aria-selected", "true");
-    await expect(page.getByRole("heading", { name: "Asisten Dosen", exact: true })).toBeVisible();
-    await expect(page.locator(".staff-person-nim-cell").first()).toBeVisible();
-    await tabInstruktur.click();
-    await expect(page.getByRole("heading", { name: "Instruktur", exact: true })).toBeVisible();
+    // Setiap mata kuliah tampil sebagai kartu berisi kelas, tim, dan kehadiran.
+    await expect(page.locator(".imk-kode").first()).toContainText(/\S/);
+    await expect(page.locator(".imk-name").first()).toContainText(/\S/);
+    await expect(page.locator(".imk-label").first()).toContainText(/kelas/i);
 
     await page.locator("#mk-search").fill("tidak-ada-mata-kuliah-ini");
     await expect(page.locator(".empty-title")).toHaveText("Tidak ada hasil");
     await page.getByRole("button", { name: "Hapus pencarian" }).click();
-    await expect(page.locator(".staff-role-table").first()).toBeVisible();
+    await expect(page.locator(".imk-card").first()).toBeVisible();
+
+    // Instruktur tidak memakai pemilih periode di sidebar.
+    await expect(page.locator(".rail-period")).toHaveCount(0);
 
     await assertNoHorizontalOverflow(page);
     await logout(page);

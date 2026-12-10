@@ -24,20 +24,24 @@ test.describe("Koreksi riwayat absensi", () => {
     expect(created.qrToken).toBeTruthy();
     await expect(page.locator('img[alt="QR code absensi"]')).toBeVisible({ timeout: 20_000 });
 
-    // Tutup panel QR, lalu tampilkan kembali QR dari riwayat sesi.
-    await page.getByRole("button", { name: /buat baru/i }).click();
+    // Tutup dialog QR: halaman kembali ke halaman kelas dan riwayat sesi
+    // menampilkan pertemuan yang baru dibuat.
+    await page.getByRole("button", { name: "Tutup", exact: true }).click();
+    await expect(page).toHaveURL(/\/attendance\/class\//);
+    await expect(page.locator(".alert-success").first()).toContainText(/tersimpan/i);
+
     const createdItem = page.locator(".class-session").filter({ hasText: materi });
     await expect(createdItem).toBeVisible();
     await expect(createdItem.getByRole("button", { name: "Edit", exact: true })).toBeVisible();
     const showQr = createdItem.getByRole("button", { name: /tampilkan qr/i });
     await expect(showQr).toBeVisible();
     await showQr.click();
-    await expect(page.locator('img[alt="QR code absensi"]')).toBeVisible({ timeout: 20_000 });
+    await expect(page.getByRole("dialog")).toBeVisible({ timeout: 20_000 });
+    await expect(page.locator('img[alt="QR code absensi"]')).toBeVisible();
     await expect(page.locator(".qr-info")).toContainText(materi);
-    await expect(page.locator(".alert-success").first()).toContainText(/ditampilkan ulang/i);
 
-    // Tutup panel QR, lalu buka editor dari tautan Edit di dasbor instruktur.
-    await page.getByRole("button", { name: /buat baru/i }).click();
+    // Tutup dialog QR, lalu buka editor dari tautan Edit di dasbor instruktur.
+    await page.getByRole("dialog").getByRole("button", { name: "Tutup", exact: true }).click();
     await page.goto("/instruktur");
     const historyCard = page.locator(".instr-card").filter({
       has: page.getByRole("heading", { name: "Riwayat sesi absensi" }),
