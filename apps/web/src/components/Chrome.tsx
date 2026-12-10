@@ -197,6 +197,12 @@ export default function Chrome({ children }: { children: React.ReactNode }) {
       const data = await api<any[]>("/periode");
       setPeriods(data);
 
+      // Instruktur/asisten tidak memiliki pemilih periode di sidebar. Mereka
+      // selalu mengikuti periode aktif agar data tidak kosong karena pilihan
+      // periode lama yang masih tersimpan di perangkat.
+      const role = user?.role;
+      const forceCurrent = role === "INSTRUKTUR" || role === "ASISTEN_DOSEN";
+
       // Ambil pilihan tersimpan, tapi pastikan masih ada di database.
       // Setelah reset/re-seed database, id lama bisa tidak valid dan membuat
       // semua halaman terfilter ke periode yang tidak ada (data tampak kosong).
@@ -207,7 +213,9 @@ export default function Chrome({ children }: { children: React.ReactNode }) {
         /* localStorage tidak tersedia */
       }
       const stored = storedId ? data.find((p) => p.id === storedId) : undefined;
-      const cur = stored || data.find((p) => p.isCurrent) || data[0];
+      const cur = forceCurrent
+        ? data.find((p) => p.isCurrent) || data[0]
+        : stored || data.find((p) => p.isCurrent) || data[0];
       setCurrentPeriod(cur);
 
       if (cur?.id) {
@@ -216,9 +224,9 @@ export default function Chrome({ children }: { children: React.ReactNode }) {
         } catch {
           /* abaikan */
         }
-        // Pilihan lama tidak valid: beri tahu halaman yang sudah terlanjur
-        // memuat data dengan id lama agar memuat ulang.
-        if (storedId && !stored) {
+        // Pilihan lama berbeda dari periode yang dipakai: beri tahu halaman
+        // yang sudah terlanjur memuat data dengan id lama agar memuat ulang.
+        if (storedId && storedId !== cur.id) {
           try {
             window.dispatchEvent(
               new CustomEvent("labops:periode-changed", { detail: { periodeId: cur.id } }),
@@ -231,7 +239,7 @@ export default function Chrome({ children }: { children: React.ReactNode }) {
     } catch {
       /* periode bersifat opsional di sidebar */
     }
-  }, []);
+  }, [user]);
 
   useEffect(() => {
     if (loaded && user) loadPeriods();
@@ -413,7 +421,7 @@ export default function Chrome({ children }: { children: React.ReactNode }) {
           )}
         </Link>
 
-        {loaded && user && periods.length > 0 && (
+        {loaded && user && periods.length > 0 && !isInstruktur && (
           <div className="rail-period">
             <label className="rail-period-label">Periode</label>
             <div className="rail-period-wrap">
