@@ -56,14 +56,7 @@ function formatTime(value?: string | null) {
   });
 }
 
-function peranTone(peran?: string | null) {
-  const key = (peran || "").trim().toUpperCase().replace(/[\s-]+/g, "_");
-  if (key === "INSTRUKTUR") return "instruktur";
-  if (key === "ASISTEN_DOSEN" || key === "ASISTEN" || key === "ASDOS") return "asisten";
-  return "lainnya";
-}
-
-/** Halaman validasi absensi QR untuk KM kelas: tampilan khusus ponsel, tanpa login. */
+/** Halaman validasi absensi QR untuk KM kelas: tanpa login, dioptimalkan untuk ponsel. */
 export default function ValidateAttendancePage() {
   const [qrToken, setQrToken] = useState("");
   const [result, setResult] = useState<ValidationResult | null>(null);
@@ -71,6 +64,18 @@ export default function ValidateAttendancePage() {
   const [loading, setLoading] = useState(false);
   const [manualOpen, setManualOpen] = useState(false);
   const [msg, setMsg] = useState<string | null>(null);
+  const [today, setToday] = useState("");
+
+  useEffect(() => {
+    setToday(
+      new Intl.DateTimeFormat("id-ID", {
+        weekday: "long",
+        day: "numeric",
+        month: "long",
+        year: "numeric",
+      }).format(new Date()),
+    );
+  }, []);
 
   // Jika datang dari scan QR (parameter ?token=), langsung verifikasi otomatis.
   const autoScanned = useRef(false);
@@ -153,274 +158,287 @@ export default function ValidateAttendancePage() {
 
   return (
     <div className="kmv">
-      <header className="kmv-header">
-        <span className="kmv-brand-mark" aria-hidden="true">
-          <BrandIcon size={28} priority />
-        </span>
-        <span className="kmv-brand-text">
-          <strong>SIOLIK</strong>
-          <span>Validasi KM</span>
-        </span>
-        <span className="kmv-header-chip">
-          <Icon name="shield" size={13} /> Tanpa login
+      <header className="topbar kmv-topbar">
+        <div className="topbar-context">
+          <span className="kmv-brand-ico" aria-hidden="true">
+            <BrandIcon size={24} priority />
+          </span>
+          <span className="topbar-title">Validasi KM</span>
+          {today && <span className="topbar-date">{today}</span>}
+        </div>
+        <span className="badge badge-plain">
+          <Icon name="shield" size={12} /> Tanpa login
         </span>
       </header>
 
       <main className="kmv-main">
-        {msg && (
-          <div className="kmv-alert kmv-alert-danger" role="alert">
-            <Icon name="alert" size={16} />
-            <span>{msg}</span>
-          </div>
-        )}
-
-        {!result ? (
-          <>
-            <section className="kmv-hero">
-              <span className="kmv-eyebrow">Validasi kehadiran</span>
-              <h1 className="kmv-title">{loading ? "Memeriksa QR…" : "Pindai QR dari instruktur"}</h1>
-              <p className="kmv-desc">
-                {loading
-                  ? "Sebentar, data sesi dan kehadiran tim sedang dimuat."
-                  : "KM kelas memvalidasi kehadiran tim pengajar lewat QR code sesi yang ditampilkan instruktur."}
-              </p>
-            </section>
-
-            {loading ? (
-              <section className="kmv-card kmv-loading" role="status" aria-live="polite">
-                <span className="kmv-spinner kmv-spinner-dark" aria-hidden="true" />
-                <p>Memeriksa token QR…</p>
-              </section>
-            ) : (
-              <section className="kmv-card kmv-scan">
-                <span className="kmv-scan-visual" aria-hidden="true">
-                  <Icon name="qr" size={30} />
-                </span>
-                <h2 className="kmv-scan-title">Buka lewat kamera ponsel</h2>
-                <p className="kmv-scan-text">
-                  Arahkan kamera ponsel ke QR code sesi di layar lab. Tautan hasil pindai langsung membuka halaman
-                  ini lengkap dengan data kehadiran tim.
-                </p>
-
-                {manualOpen ? (
-                  <form
-                    className="kmv-manual"
-                    onSubmit={(e) => {
-                      e.preventDefault();
-                      verify(qrToken);
-                    }}
-                  >
-                    <label className="kmv-label" htmlFor="kmv-token">
-                      Token QR
-                    </label>
-                    <div className="kmv-input">
-                      <Icon name="qr" size={18} />
-                      <input
-                        id="kmv-token"
-                        value={qrToken}
-                        onChange={(e) => setQrToken(e.target.value)}
-                        placeholder="Tempel token dari QR"
-                        autoCapitalize="none"
-                        autoCorrect="off"
-                        spellCheck={false}
-                        autoComplete="off"
-                        inputMode="text"
-                        required
-                      />
-                    </div>
-                    <p className="kmv-hint">
-                      Isian ini hanya cadangan bila tautan QR tidak membawa token. Biasanya token terisi otomatis.
-                    </p>
-                    <button
-                      className="kmv-btn kmv-btn-primary kmv-btn-block"
-                      type="submit"
-                      disabled={!qrToken.trim()}
-                    >
-                      <Icon name="qr" size={17} /> Verifikasi token
-                    </button>
-                  </form>
-                ) : (
-                  <button
-                    type="button"
-                    className="kmv-btn kmv-btn-secondary kmv-btn-block"
-                    onClick={() => setManualOpen(true)}
-                  >
-                    <Icon name="qr" size={16} /> Masukkan token manual
-                  </button>
-                )}
-              </section>
-            )}
-
-            <section className="kmv-card kmv-guide">
-              <h2 className="kmv-card-title">Cara validasi</h2>
-              <ol className="kmv-steps">
-                <li>
-                  <span className="kmv-step-num">1</span>
-                  <span>Instruktur menampilkan QR code sesi di layar lab.</span>
-                </li>
-                <li>
-                  <span className="kmv-step-num">2</span>
-                  <span>Pindai QR dengan kamera ponsel; halaman ini terbuka otomatis dan langsung memeriksa token.</span>
-                </li>
-                <li>
-                  <span className="kmv-step-num">3</span>
-                  <span>Periksa daftar tim, lalu tekan <strong>Konfirmasi Validasi</strong>.</span>
-                </li>
-              </ol>
-            </section>
-
-            <p className="kmv-note">
-              <Icon name="info" size={14} />
-              Validasi mencatat bahwa QR sudah dipindai KM kelas. Status hadir ditentukan instruktur saat membuat
-              sesi.
-            </p>
-          </>
-        ) : (
-          <>
-            <div className={`kmv-banner ${result.confirmed ? "is-done" : "is-valid"}`} role="status">
-              <span className="kmv-banner-icon" aria-hidden="true">
-                <Icon name="check" size={20} strokeWidth={2.4} />
-              </span>
-              <span className="kmv-banner-text">
-                <strong>{result.confirmed ? "Validasi tersimpan" : "QR code valid"}</strong>
-                <span>
-                  {result.confirmed
-                    ? "Kehadiran tim pengajar sudah diverifikasi."
-                    : "Periksa daftar tim di bawah sebelum konfirmasi."}
-                </span>
-              </span>
+        <div className="kmv-wrap">
+          {msg && (
+            <div className="alert alert-danger" role="alert">
+              {msg}
             </div>
+          )}
 
-            {sesi && (
-              <section className="kmv-card kmv-session">
-                <div className="kmv-session-top">
-                  {sesi.kode && <span className="kmv-code">{sesi.kode}</span>}
-                  <span className="kmv-pill">Kelas {sesi.kelas}</span>
-                  {result.pertemuanKe != null && <span className="kmv-pill">Pertemuan {result.pertemuanKe}</span>}
+          {!result ? (
+            <>
+              <div className="page-header kmv-page-head">
+                <div>
+                  <h1 className="page-title">{loading ? "Memeriksa QR…" : "Pindai QR dari instruktur"}</h1>
+                  <p className="page-subtitle">
+                    {loading
+                      ? "Sebentar, data sesi dan kehadiran tim sedang dimuat."
+                      : "KM kelas memvalidasi kehadiran tim pengajar lewat QR code sesi yang ditampilkan instruktur."}
+                  </p>
                 </div>
-                <h1 className="kmv-course">{sesi.mataKuliah}</h1>
-                <div className="kmv-chips">
-                  <span className="kmv-chip">
-                    <Icon name="clock" size={14} /> {sesi.jamMulai}–{sesi.jamSelesai}
-                  </span>
-                  {sesi.lab && (
-                    <span className="kmv-chip">
-                      <Icon name="lab" size={14} /> {sesi.lab.kode}
-                    </span>
-                  )}
-                  {sesi.semester && (
-                    <span className="kmv-chip">
-                      <Icon name="calendar" size={14} /> {sesi.semester}
-                    </span>
-                  )}
-                </div>
-                {result.materi && <p className="kmv-materi">{result.materi}</p>}
+              </div>
 
-                <dl className="kmv-meta">
-                  {sesi.lab && (
+              {loading ? (
+                <div className="card kmv-loading" role="status" aria-live="polite">
+                  <span className="kmv-spinner" aria-hidden="true" />
+                  <p>Memeriksa token QR…</p>
+                </div>
+              ) : (
+                <div className="card">
+                  <div className="kmv-scan">
+                    <span className="kmv-scan-visual" aria-hidden="true">
+                      <Icon name="qr" size={26} />
+                    </span>
                     <div>
-                      <dt>Lab</dt>
-                      <dd>{sesi.lab.nama}</dd>
+                      <h2 className="card-title">Buka lewat kamera ponsel</h2>
+                      <p className="card-note">
+                        Arahkan kamera ponsel ke QR code sesi di layar lab. Tautan hasil pindai langsung membuka
+                        halaman ini lengkap dengan data kehadiran tim.
+                      </p>
+                    </div>
+                  </div>
+
+                  {manualOpen ? (
+                    <form
+                      className="kmv-manual"
+                      onSubmit={(e) => {
+                        e.preventDefault();
+                        verify(qrToken);
+                      }}
+                    >
+                      <div className="field">
+                        <label htmlFor="kmv-token">Token QR</label>
+                        <input
+                          id="kmv-token"
+                          className="input"
+                          value={qrToken}
+                          onChange={(e) => setQrToken(e.target.value)}
+                          placeholder="Tempel token dari QR"
+                          autoCapitalize="none"
+                          autoCorrect="off"
+                          spellCheck={false}
+                          autoComplete="off"
+                          inputMode="text"
+                          required
+                        />
+                        <span className="field-hint">
+                          Isian ini hanya cadangan bila tautan QR tidak membawa token.
+                        </span>
+                      </div>
+                      <button className="btn btn-full" type="submit" disabled={!qrToken.trim()}>
+                        <Icon name="qr" size={15} /> Verifikasi token
+                      </button>
+                    </form>
+                  ) : (
+                    <button
+                      type="button"
+                      className="btn btn-secondary btn-full"
+                      onClick={() => setManualOpen(true)}
+                    >
+                      <Icon name="qr" size={15} /> Masukkan token manual
+                    </button>
+                  )}
+                </div>
+              )}
+
+              <div className="card">
+                <h2 className="card-title">Cara validasi</h2>
+                <ol className="guide-list">
+                  <li>Instruktur menampilkan QR code sesi di layar lab.</li>
+                  <li>Pindai QR dengan kamera ponsel; halaman ini terbuka otomatis dan langsung memeriksa token.</li>
+                  <li>Periksa daftar tim, lalu tekan <strong>Konfirmasi Validasi</strong>.</li>
+                </ol>
+                <p className="card-note">
+                  Validasi mencatat bahwa QR sudah dipindai KM kelas. Status hadir ditentukan instruktur saat
+                  membuat sesi.
+                </p>
+              </div>
+            </>
+          ) : (
+            <>
+              <div
+                className={`alert kmv-banner ${result.confirmed ? "alert-success" : "alert-info"}`}
+                role="status"
+              >
+                <Icon name={result.confirmed ? "check" : "info"} size={18} />
+                <div>
+                  <strong>{result.confirmed ? "Validasi tersimpan" : "QR code valid"}</strong>
+                  <p>
+                    {result.confirmed
+                      ? "Kehadiran tim pengajar sudah diverifikasi."
+                      : "Periksa daftar tim di bawah sebelum konfirmasi."}
+                  </p>
+                </div>
+              </div>
+
+              {sesi && (
+                <section className="class-hero kmv-session">
+                  <span className="class-hero-letter" aria-hidden="true">
+                    {sesi.kode || "?"}
+                  </span>
+                  <div className="class-hero-main">
+                    <span className="class-hero-code">
+                      Kelas {sesi.kelas}
+                      {result.pertemuanKe != null ? ` · Pertemuan ${result.pertemuanKe}` : ""}
+                    </span>
+                    <h1 className="page-title kmv-course">{sesi.mataKuliah}</h1>
+                    <div className="class-hero-meta">
+                      <span className="class-hero-chip">
+                        <Icon name="clock" size={13} /> {sesi.jamMulai}–{sesi.jamSelesai}
+                      </span>
+                      {sesi.lab && (
+                        <span className="class-hero-chip">
+                          <Icon name="lab" size={13} /> {sesi.lab.kode}
+                        </span>
+                      )}
+                      {sesi.semester && (
+                        <span className="class-hero-chip">
+                          <Icon name="calendar" size={13} /> {sesi.semester}
+                        </span>
+                      )}
+                      <span className={`class-hero-chip ${result.confirmed ? "is-live" : ""}`}>
+                        {result.confirmed ? "Sudah divalidasi" : "Menunggu konfirmasi"}
+                      </span>
+                    </div>
+                  </div>
+                </section>
+              )}
+
+              <div className="card">
+                <div className="card-head">
+                  <h2 className="card-title">Detail sesi</h2>
+                  <span className="badge badge-plain">{totalMembers} anggota</span>
+                </div>
+                <div className="validate-detail">
+                  {result.materi && (
+                    <div className="validate-field" style={{ gridColumn: "1 / -1" }}>
+                      <span className="validate-label">Materi ajar</span>
+                      <span className="validate-value">{result.materi}</span>
                     </div>
                   )}
-                  <div>
-                    <dt>Dipindai</dt>
-                    <dd>{formatTime(result.scannedAt)}</dd>
-                  </div>
-                  <div>
-                    <dt>Petugas</dt>
-                    <dd>KM kelas</dd>
-                  </div>
-                </dl>
-              </section>
-            )}
-
-            <div className="kmv-stats">
-              <div className="kmv-stat">
-                <strong>{totalMembers}</strong>
-                <span>Anggota</span>
-              </div>
-              <div className="kmv-stat is-ok">
-                <strong>{totalHadir}</strong>
-                <span>Hadir</span>
-              </div>
-              <div className={`kmv-stat ${totalAbsen > 0 ? "is-danger" : ""}`}>
-                <strong>{totalAbsen}</strong>
-                <span>Tidak hadir</span>
-              </div>
-            </div>
-
-            <section className="kmv-card kmv-team">
-              <div className="kmv-team-head">
-                <h2 className="kmv-card-title">Tim pengajar</h2>
-                <span className="kmv-team-count">
-                  {totalHadir}/{totalMembers} hadir
-                </span>
-              </div>
-              {members.length === 0 ? (
-                <p className="kmv-empty">Belum ada data kehadiran anggota tim pada sesi ini.</p>
-              ) : (
-                <ul className="kmv-members">
-                  {members.map((m) => {
-                    const hadir = m.status === "HADIR";
-                    return (
-                      <li key={m.id} className="kmv-member">
-                        <span className={`kmv-avatar is-${peranTone(m.peran)}`} aria-hidden="true">
-                          {initials(m.nama)}
-                        </span>
-                        <span className="kmv-member-body">
-                          <span className="kmv-member-name">{m.nama}</span>
-                          <RoleBadge peran={m.peran} className="kmv-role" />
-                        </span>
-                        <span className="kmv-member-side">
-                          <span className={`kmv-att ${hadir ? "is-hadir" : "is-absen"}`}>
-                            {hadir ? "Hadir" : "Tidak hadir"}
-                          </span>
-                          {m.validatedBy && (
-                            <span className="kmv-verified">
-                              <Icon name="check" size={11} strokeWidth={2.5} /> Terverifikasi
-                            </span>
-                          )}
-                        </span>
-                      </li>
-                    );
-                  })}
-                </ul>
-              )}
-            </section>
-
-            <div className="kmv-actions">
-              {!result.confirmed ? (
-                <button
-                  className="kmv-btn kmv-btn-primary kmv-btn-block"
-                  onClick={confirm}
-                  disabled={confirming}
-                >
-                  {confirming ? (
-                    <>
-                      <span className="kmv-spinner" aria-hidden="true" /> Menyimpan…
-                    </>
-                  ) : (
-                    <>
-                      <Icon name="check" size={17} strokeWidth={2.4} /> Konfirmasi Validasi
-                    </>
+                  {sesi?.lab && (
+                    <div className="validate-field">
+                      <span className="validate-label">Lab</span>
+                      <span className="validate-value">{sesi.lab.nama}</span>
+                    </div>
                   )}
-                </button>
-              ) : (
-                <button className="kmv-btn kmv-btn-secondary kmv-btn-block" onClick={reset}>
-                  <Icon name="refresh" size={16} /> Validasi QR lain
-                </button>
-              )}
-              <p className="kmv-note">
-                <Icon name="info" size={14} />
-                {result.confirmed
-                  ? "Validasi sudah tersimpan dan tidak perlu diulang."
-                  : "Pastikan semua anggota tim yang hadir sudah tercatat sebelum konfirmasi."}
-              </p>
-            </div>
-          </>
-        )}
+                  <div className="validate-field">
+                    <span className="validate-label">Dipindai pada</span>
+                    <span className="validate-value">{formatTime(result.scannedAt)}</span>
+                  </div>
+                  <div className="validate-field">
+                    <span className="validate-label">Petugas</span>
+                    <span className="validate-value">KM kelas</span>
+                  </div>
+                  <div className="validate-field">
+                    <span className="validate-label">Token QR</span>
+                    <span className="validate-value mono">{result.tokenId}</span>
+                  </div>
+                </div>
+              </div>
 
+              <div className="kmv-stats">
+                <div className="stat-card">
+                  <span className="stat-label">Anggota</span>
+                  <div className="stat-value">{totalMembers}</div>
+                </div>
+                <div className="stat-card">
+                  <span className="stat-label">Hadir</span>
+                  <div className="stat-value" style={{ color: "var(--ok)" }}>
+                    {totalHadir}
+                  </div>
+                </div>
+                <div className="stat-card">
+                  <span className="stat-label">Tidak hadir</span>
+                  <div className="stat-value" style={totalAbsen > 0 ? { color: "var(--danger)" } : undefined}>
+                    {totalAbsen}
+                  </div>
+                </div>
+              </div>
+
+              <div className="card">
+                <div className="card-head">
+                  <h2 className="card-title">Tim pengajar</h2>
+                  <span className="kmv-team-count">
+                    {totalHadir}/{totalMembers} hadir
+                  </span>
+                </div>
+                {members.length === 0 ? (
+                  <div className="empty" style={{ padding: 16 }}>
+                    <p className="empty-text">Belum ada data kehadiran anggota tim pada sesi ini.</p>
+                  </div>
+                ) : (
+                  <div className="team-member-list">
+                    {members.map((m) => {
+                      const hadir = m.status === "HADIR";
+                      return (
+                        <div key={m.id} className="team-member-row">
+                          <span className="team-avatar" aria-hidden="true">
+                            {initials(m.nama)}
+                          </span>
+                          <div className="team-member-info">
+                            <strong>{m.nama}</strong>
+                            <RoleBadge peran={m.peran} />
+                          </div>
+                          <div className="kmv-member-status">
+                            <span className={`badge ${hadir ? "badge-success" : "badge-danger"}`}>
+                              {hadir ? "Hadir" : "Tidak hadir"}
+                            </span>
+                            {m.validatedBy && (
+                              <span className="kmv-verified">
+                                <Icon name="check" size={11} strokeWidth={2.5} /> Terverifikasi
+                              </span>
+                            )}
+                          </div>
+                        </div>
+                      );
+                    })}
+                  </div>
+                )}
+
+                {!result.confirmed ? (
+                  <>
+                    <button className="btn btn-full kmv-confirm" onClick={confirm} disabled={confirming}>
+                      {confirming ? (
+                        "Menyimpan validasi…"
+                      ) : (
+                        <>
+                          <Icon name="check" size={15} /> Konfirmasi Validasi
+                        </>
+                      )}
+                    </button>
+                    <p className="card-note kmv-actions-note">
+                      Pastikan semua anggota tim yang hadir sudah tercatat sebelum konfirmasi.
+                    </p>
+                  </>
+                ) : (
+                  <>
+                    <button className="btn btn-secondary btn-full kmv-confirm" onClick={reset}>
+                      <Icon name="refresh" size={15} /> Validasi QR lain
+                    </button>
+                    <p className="card-note kmv-actions-note">
+                      Validasi sudah tersimpan dan tidak perlu diulang.
+                    </p>
+                  </>
+                )}
+              </div>
+            </>
+          )}
+        </div>
       </main>
     </div>
   );
