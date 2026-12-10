@@ -2,11 +2,11 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
 import { api, withPeriode, getSelectedPeriodeId } from "@/lib/api";
 import { Icon } from "@/components/Icon";
 import { Pagination } from "@/components/Pagination";
 import { RoleBadge } from "@/components/RoleBadge";
+import { SessionQrModal, type SessionQrData } from "@/components/SessionQrModal";
 import { sortPengajar } from "@/lib/sort-pengajar";
 import { cleanText, formatTanggal, initials } from "@/lib/format";
 import QRCode from "qrcode";
@@ -34,13 +34,6 @@ type CourseOption = {
     email: string;
     peran: "INSTRUKTUR" | "ASISTEN_DOSEN";
   }>;
-};
-
-type Member = {
-  id: string;
-  nama: string;
-  email: string;
-  peran: "INSTRUKTUR" | "ASISTEN_DOSEN";
 };
 
 type SessionItem = {
@@ -79,7 +72,10 @@ function dateParts(dateStr: string | null) {
   };
 }
 
-/** Halaman input absensi instruktur per sesi dengan tampilan QR dan daftar peserta. */
+/**
+ * Halaman kerja satu kelas absensi: ringkasan kehadiran, tombol menuju
+ * halaman pembuatan sesi, dan riwayat pertemuan yang sudah tercatat.
+ */
 export default function InstrukturClassAttendance({
   courseId,
   kelas,
@@ -87,7 +83,6 @@ export default function InstrukturClassAttendance({
   courseId: string;
   kelas: string;
 }) {
-  const router = useRouter();
   const [me, setMe] = useState<any>(null);
   const [courses, setCourses] = useState<CourseOption[]>([]);
   const [history, setHistory] = useState<SessionItem[]>([]);
@@ -96,32 +91,23 @@ export default function InstrukturClassAttendance({
   const [historyPage, setHistoryPage] = useState(1);
   const [historyPageSize, setHistoryPageSize] = useState(10);
   const [error, setError] = useState("");
-  const [date, setDate] = useState("");
-  const [pertemuanKe, setPertemuanKe] = useState(1);
-  const [materi, setMateri] = useState("");
-  const [members, setMembers] = useState<Member[]>([]);
-  const [drafts, setDrafts] = useState<Record<string, string>>({});
-  const [saving, setSaving] = useState(false);
-  const [qrDataUrl, setQrDataUrl] = useState<string | null>(null);
-  const [qrResult, setQrResult] = useState<any>(null);
   const [msg, setMsg] = useState<{ type: string; text: string } | null>(null);
   const [editing, setEditing] = useState<SessionItem | null>(null);
   const [editStatus, setEditStatus] = useState<Record<string, string>>({});
   const [editMateri, setEditMateri] = useState("");
   const [editSaving, setEditSaving] = useState(false);
   const [qrLoadingKey, setQrLoadingKey] = useState<string | null>(null);
+  const [qrData, setQrData] = useState<SessionQrData | null>(null);
+  const [qrDataUrl, setQrDataUrl] = useState<string | null>(null);
+  const [qrOpen, setQrOpen] = useState(false);
   const deepLinkDone = useRef(false);
-  const pertemuanInit = useRef(false);
 
-  const today = new Intl.DateTimeFormat("en-CA", {
-    timeZone: "Asia/Jakarta",
-    year: "numeric",
-    month: "2-digit",
-    day: "2-digit",
-  }).format(new Date());
-
+  const baseHref = `/attendance/class/${courseId}/${encodeURIComponent(kelas)}`;
   const course = courses.find((c) => c.id === courseId) ?? null;
-  const isInstruktur = !!me?.subRoles?.includes("INSTRUKTUR");
+  const canCreate =
+    me?.role === "INSTRUKTUR" ||
+    me?.role === "ADMIN_SYSTEM" ||
+    !!me?.subRoles?.includes("INSTRUKTUR");
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -159,28 +145,21 @@ export default function InstrukturClassAttendance({
 
   useEffect(() => {
     load();
-  }, [load]);
-
-  useEffect(() => {
-    if (me && !["INSTRUKTUR", "ASISTEN_DOSEN"].includes(me?.role)) {
-      const role = me?.role;
-      router.replace(
-        role === "KAPRODI"
-          ? "/kaprodi?denied=1"
-          : "/dashboard?denied=1",
-      );
-    }
-  }, [me, router]);
-
-  useEffect(() => {
     loadHistory();
-  }, [loadHistory]);
+  }, [load, loadHistory]);
 
   useEffect(() => {
     const handler = () => loadHistory();
     window.addEventListener("labops:periode-changed", handler);
     return () => window.removeEventListener("labops:periode-changed", handler);
   }, [loadHistory]);
+
+  useEffect(() => {
+    // Halaman ini hanya untuk instruktur/asisten. Peran lain diarahkan keluar.
+    if (me && !["INSTRUKTUR", "ASISTEN_DOSEN"].includes(me?.role)) {
+      setError("Halaman ini hanya dapat diakses instruktur atau asisten dosen.");
+    }
+  }, [me]);
 
   const classHistory = useMemo(() => {
     if (!course) return [];
@@ -191,6 +170,21 @@ export default function InstrukturClassAttendance({
           (!h.mataKuliahId && h.mataKuliah === course.nama)),
     );
   }, [history, course, kelas]);
+
+  const teamMembers = useMemo(() => {
+    if (!course) return [];
+    const map = new Map<string, CourseOption["team"][number]>();
+    for (const t of course.team) map.set(t.id, t);
+    if (me?.id && canCreate && !map.has(me.id)) {
+      map.set(me.id, {
+        id: me.id,
+        nama: me.nama,
+        email: me.email,
+        peran: "INSTRUKTUR",
+      });
+    }
+    return sortPengajar([...map.values()]);
+  }, [course, me, canCreate]);
 
   const historyTotalPages = Math.max(
     1,
@@ -214,42 +208,31 @@ export default function InstrukturClassAttendance({
     if (historyPage > historyTotalPages) setHistoryPage(historyTotalPages);
   }, [historyPage, historyTotalPages]);
 
-  // Pastikan instruktur yang login selalu ada di daftar tim.
-  useEffect(() => {
-    if (!course || !me || !isInstruktur) return;
-    const teamMap = new Map<string, Member>();
-    for (const t of course.team) {
-      teamMap.set(t.id, { id: t.id, nama: t.nama, email: t.email, peran: t.peran });
-    }
-    if (me.id && !teamMap.has(me.id)) {
-      teamMap.set(me.id, {
-        id: me.id,
-        nama: me.nama,
-        email: me.email,
-        peran: "INSTRUKTUR",
-      });
-    }
-    const memberList = sortPengajar([...teamMap.values()]);
-    setMembers(memberList);
-  }, [course, me, isInstruktur]);
-
-  function nextPertemuan() {
-    if (!course) return 1;
-    const max = classHistory
-      .filter(
-        (h) =>
-          h.mataKuliahId === course.id ||
-          (!h.mataKuliahId && h.mataKuliah === course.nama),
-      )
-      .reduce((acc, h) => Math.max(acc, h.pertemuanKe ?? 0), 0);
+  const nextPertemuan = useMemo(() => {
+    const max = classHistory.reduce(
+      (acc, h) => Math.max(acc, h.pertemuanKe ?? 0),
+      0,
+    );
     return max + 1;
-  }
+  }, [classHistory]);
 
+  // Pesan singkat setelah kembali dari halaman pembuatan sesi.
   useEffect(() => {
-    if (pertemuanInit.current || historyLoading || !course) return;
-    setPertemuanKe(nextPertemuan());
-    pertemuanInit.current = true;
-  }, [historyLoading, course, classHistory]);
+    const params = new URLSearchParams(window.location.search);
+    if (params.get("validated") === "1") {
+      setMsg({
+        type: "success",
+        text: "Sesi absensi sudah divalidasi KM dan terkunci. Catatannya tersimpan di riwayat kelas.",
+      });
+      window.history.replaceState({}, "", baseHref);
+    } else if (params.get("created") === "1") {
+      setMsg({
+        type: "success",
+        text: "Sesi absensi tersimpan. QR sesi masih dapat ditampilkan dari riwayat di bawah.",
+      });
+      window.history.replaceState({}, "", baseHref);
+    }
+  }, [baseHref]);
 
   // Tautan Edit/QR dari dasbor membuka halaman ini dengan query.
   useEffect(() => {
@@ -273,79 +256,27 @@ export default function InstrukturClassAttendance({
     } else {
       void showSessionQr(target);
     }
-    window.history.replaceState(
-      {},
-      "",
-      `/attendance/class/${courseId}/${encodeURIComponent(kelas)}`,
-    );
-  }, [historyLoading, classHistory, course, courseId, kelas]);
-
-  function setMemberStatus(userId: string, status: string) {
-    setDrafts((prev) => ({ ...prev, [userId]: status }));
-  }
-
-  async function generateQr() {
-    if (!course || !kelas || !me) return;
-    setSaving(true);
-    setMsg(null);
-    try {
-      const records = members.map((m) => ({
-        userId: m.id,
-        status: drafts[m.id] || "HADIR",
-      }));
-      const data = await api<any>("/attendance/instruktur/session", {
-        method: "POST",
-        body: {
-          mataKuliahId: course.id,
-          kelas,
-          tanggal: date || today,
-          pertemuanKe,
-          materi: materi || null,
-          records,
-        },
-      });
-      setQrResult(data);
-      const baseUrl = typeof window !== "undefined" ? window.location.origin : "";
-      const validateUrl = `${baseUrl}/attendance/validate?token=${encodeURIComponent(data.qrToken)}`;
-      const dataUrl = await QRCode.toDataURL(validateUrl, {
-        width: 300,
-        margin: 2,
-        color: { dark: "#071F4D", light: "#ffffff" },
-      });
-      setQrDataUrl(dataUrl);
-      setMsg({
-        type: "success",
-        text: "QR code berhasil dibuat. Tampilkan di layar lab untuk dipindai KM kelas.",
-      });
-      await loadHistory();
-    } catch (e: any) {
-      setMsg({ type: "danger", text: e.message });
-    } finally {
-      setSaving(false);
-    }
-  }
+    window.history.replaceState({}, "", baseHref);
+  }, [historyLoading, classHistory, course, baseHref]);
 
   async function showSessionQr(session: SessionItem) {
     setQrLoadingKey(session.key);
     setMsg(null);
     try {
-      const data = await api<any>(`/attendance/instruktur/sessions/${session.sesiId}/qr`, {
+      const data = await api<SessionQrData>(`/attendance/instruktur/sessions/${session.sesiId}/qr`, {
         method: "POST",
         body: { tanggal: session.tanggal, pertemuanKe: session.pertemuanKe },
       });
       const baseUrl = typeof window !== "undefined" ? window.location.origin : "";
       const validateUrl = `${baseUrl}/attendance/validate?token=${encodeURIComponent(data.qrToken)}`;
       const dataUrl = await QRCode.toDataURL(validateUrl, {
-        width: 300,
+        width: 320,
         margin: 2,
         color: { dark: "#071F4D", light: "#ffffff" },
       });
-      setQrResult(data);
+      setQrData(data);
       setQrDataUrl(dataUrl);
-      setMsg({
-        type: "success",
-        text: "QR code sesi ditampilkan ulang. Berlaku 15 menit untuk validasi KM kelas.",
-      });
+      setQrOpen(true);
     } catch (e: any) {
       setMsg({ type: "danger", text: e.message });
     } finally {
@@ -398,14 +329,6 @@ export default function InstrukturClassAttendance({
     }
   }
 
-  async function downloadQr() {
-    if (!qrDataUrl || !course) return;
-    const link = document.createElement("a");
-    link.download = `qr-absensi-${course.kode}-${kelas}.png`;
-    link.href = qrDataUrl;
-    link.click();
-  }
-
   if (loading) {
     return (
       <div className="instruktur-attendance">
@@ -438,9 +361,7 @@ export default function InstrukturClassAttendance({
   const todaySchedule = course.jadwalHariIni.find((j) => j.kelas === kelas);
   const totalHadir = classHistory.reduce((sum, h) => sum + h.hadir, 0);
   const totalCatatan = classHistory.reduce((sum, h) => sum + h.total, 0);
-  const waiting = classHistory.filter((h) => h.validated === 0).length;
-  const hadirDraft = members.filter((m) => (drafts[m.id] || "HADIR") === "HADIR").length;
-  const tidakDraft = members.length - hadirDraft;
+  const waiting = classHistory.filter((h) => h.total > h.validated).length;
 
   return (
     <div className="instruktur-attendance class-page">
@@ -474,7 +395,7 @@ export default function InstrukturClassAttendance({
               </span>
             )}
             <span className="class-hero-chip">
-              <Icon name="clock" size={13} /> Periode aktif mengikuti sidebar
+              <Icon name="clock" size={13} /> Periode aktif
             </span>
           </div>
         </div>
@@ -507,448 +428,282 @@ export default function InstrukturClassAttendance({
         </div>
         <div className="class-stat">
           <span className="class-stat-label">Anggota tim</span>
-          <strong className="class-stat-value">{members.length}</strong>
+          <strong className="class-stat-value">{teamMembers.length}</strong>
           <span className="class-stat-note">Instruktur dan asisten</span>
         </div>
       </div>
 
       <div className="split-narrow class-workspace">
-        <div className="card class-form-card">
+        <div className="card class-form-card class-session-cta">
           <div className="card-head">
             <div>
               <h2 className="card-title">Buat sesi absensi</h2>
               <p className="card-note">
-                Tandai kehadiran tim pengajar, lalu buat QR untuk KM kelas.
+                Sesi dibuat di halaman terpisah agar QR mudah ditampilkan ke KM kelas.
               </p>
             </div>
           </div>
 
-          <div className="class-form-grid">
-            <div className="field">
-              <label htmlFor="instruktur-date">Tanggal pertemuan</label>
-              <input
-                id="instruktur-date"
-                type="date"
-                className="input"
-                value={date || today}
-                max={today}
-                onChange={(e) => setDate(e.target.value || today)}
-              />
-            </div>
-            <div className="field">
-              <label htmlFor="instruktur-pertemuan-ke">Pertemuan ke-</label>
-              <input
-                id="instruktur-pertemuan-ke"
-                type="number"
-                className="input"
-                min="1"
-                max="50"
-                value={pertemuanKe}
-                onChange={(e) =>
-                  setPertemuanKe(Math.max(1, parseInt(e.target.value) || 1))
-                }
-              />
+          <div className="class-session-cta-body">
+            <span className="class-session-cta-icon" aria-hidden="true">
+              <Icon name="qr" size={22} />
+            </span>
+            <div>
+              <strong>Pertemuan {nextPertemuan}</strong>
+              <p className="class-session-cta-note">
+                Catat kehadiran {teamMembers.length} anggota tim, lalu tampilkan QR
+                dalam dialog. Halaman kembali otomatis setelah KM memvalidasi.
+              </p>
             </div>
           </div>
-          <p className="field-hint class-form-hint">
-            Pertemuan terisi otomatis dari sesi terakhir kelas ini. Ubah bila perlu
-            mengoreksi sesi yang sudah ada.
-          </p>
 
-          {(date || today) === today &&
-            (todaySchedule ? (
-              <div className="class-form-schedule">
-                <Icon name="calendar" size={14} />
-                <span>
-                  Jadwal hari ini {todaySchedule.jamMulai}-{todaySchedule.jamSelesai}
-                  {todaySchedule.labKode ? ` · ${todaySchedule.labKode}` : ""}
+          <div className="class-session-cta-team">
+            {teamMembers.map((m) => (
+              <span key={m.id} className="class-team-chip">
+                <span className="team-avatar" aria-hidden="true">
+                  {initials(m.nama)}
                 </span>
-              </div>
-            ) : (
-              <div className="alert alert-warning class-form-warning">
-                Tidak ada jadwal kelas ini hari ini. Pilih tanggal yang sesuai jadwal
-                praktikum.
-              </div>
-            ))}
-
-          <div className="field">
-            <label htmlFor="instruktur-materi">Materi ajar</label>
-            <textarea
-              id="instruktur-materi"
-              className="input"
-              rows={3}
-              value={materi}
-              onChange={(e) => setMateri(e.target.value)}
-              placeholder="Deskripsi materi atau tautan ke materi ajar"
-            />
-          </div>
-
-          <div className="class-form-team">
-            <div className="class-form-team-head">
-              <h3>Tim pengajar</h3>
-              <span>
-                {hadirDraft} hadir · {tidakDraft} tidak hadir
+                <span className="class-team-chip-name">{m.nama.split(" ")[0]}</span>
+                <RoleBadge peran={m.peran} />
               </span>
-            </div>
-            <div className="team-member-list">
-              {members.map((m) => (
-                <div key={m.id} className="team-member-row">
-                  <span className="team-avatar" aria-hidden="true">
-                    {initials(m.nama)}
-                  </span>
-                  <div className="team-member-info">
-                    <strong>{m.nama}</strong>
-                    <RoleBadge peran={m.peran} />
-                  </div>
-                  <select
-                    className="input team-status-select"
-                    aria-label={`Status ${m.nama}`}
-                    value={drafts[m.id] || "HADIR"}
-                    onChange={(e) => setMemberStatus(m.id, e.target.value)}
-                  >
-                    {STATUS_OPTIONS.map((o) => (
-                      <option key={o.value} value={o.value}>
-                        {o.label}
-                      </option>
-                    ))}
-                  </select>
-                </div>
-              ))}
-            </div>
+            ))}
           </div>
 
-          <button
-            className="btn btn-full class-generate"
-            onClick={generateQr}
-            disabled={saving || members.length === 0}
-          >
-            <Icon name="qr" size={15} />
-            {saving ? "Membuat sesi..." : "Generate QR Code"}
-          </button>
+          {canCreate ? (
+            <Link href={`${baseHref}/sesi`} className="btn btn-full class-generate">
+              <Icon name="qr" size={15} /> Buat sesi absensi
+            </Link>
+          ) : (
+            <div className="alert alert-warning class-form-warning">
+              Hanya instruktur pengampu yang dapat membuat sesi absensi untuk kelas ini.
+            </div>
+          )}
         </div>
 
         <div className="card card-flush class-result-card">
-          {qrResult && qrDataUrl ? (
-            <>
-              <div className="class-result-head">
-                <div>
-                  <h2 className="card-title">QR code sesi</h2>
-                  <p className="card-note">
-                    Tampilkan di layar lab untuk dipindai KM kelas.
-                  </p>
-                </div>
-                <span className="badge badge-success">Aktif</span>
-              </div>
-              <div className="qr-panel class-qr-panel">
-                <div className="qr-wrapper">
-                  <img src={qrDataUrl} alt="QR code absensi" className="class-qr-image" />
-                </div>
-                <div className="qr-info" style={{ marginTop: 14 }}>
-                  <p>
-                    <strong>{cleanText(qrResult.sesi.mataKuliah)}</strong> · Kelas{" "}
-                    {qrResult.sesi.kelas}
-                  </p>
-                  <p>
-                    {qrResult.sesi.jamMulai}-{qrResult.sesi.jamSelesai} ·{" "}
-                    {qrResult.sesi.lab?.kode || "Lab"}
-                  </p>
-                  <p style={{ fontSize: 12, color: "var(--ink-soft)" }}>
-                    Berlaku sampai{" "}
-                    {new Date(qrResult.qrExpiresAt).toLocaleString("id-ID", {
-                      day: "2-digit",
-                      month: "short",
-                      hour: "2-digit",
-                      minute: "2-digit",
-                    })}
-                  </p>
-                  {qrResult.materi && (
-                    <p style={{ fontSize: 12, color: "var(--ink-soft)", marginTop: 6 }}>
-                      <strong>Materi:</strong> {cleanText(qrResult.materi)}
-                    </p>
-                  )}
-                  <p style={{ fontSize: 12, color: "var(--ink-soft)" }}>
-                    {qrResult.marked} anggota tim telah ditandai
-                  </p>
-                </div>
-                <div className="class-qr-actions">
-                  <button
-                    className="btn btn-secondary btn-sm"
-                    onClick={downloadQr}
-                    disabled={!qrDataUrl}
-                  >
-                    <Icon name="external" size={13} /> Unduh QR
-                  </button>
-                  <button
-                    className="btn btn-primary btn-sm"
-                    onClick={() => {
-                      if (!qrResult?.tokenId) return;
-                      router.push(
-                        `/attendance/validate?token=${encodeURIComponent(
-                          qrResult.tokenId,
-                        )}`,
-                      );
-                    }}
-                  >
-                    <Icon name="scan-line" size={13} /> Buka Validasi KM
-                  </button>
-                  <button
-                    className="btn btn-ghost btn-sm"
-                    onClick={() => {
-                      setQrDataUrl(null);
-                      setQrResult(null);
-                      setMsg(null);
-                      setPertemuanKe(nextPertemuan());
-                      loadHistory();
-                    }}
-                  >
-                    <Icon name="close" size={13} /> Buat baru
-                  </button>
-                </div>
-                <div className="qr-hint class-qr-hint">
-                  <Icon name="info" size={14} />
-                  KM kelas memindai QR ini dengan kamera ponsel untuk membuka halaman
-                  validasi.
-                </div>
-              </div>
-            </>
-          ) : (
-            <>
-              <div className="class-result-head">
-                <div>
-                  <h2 className="card-title">Riwayat kelas</h2>
-                  <p className="card-note">
-                    {classHistory.length} sesi tercatat untuk kelas ini
-                  </p>
-                </div>
-              </div>
+          <div className="class-result-head">
+            <div>
+              <h2 className="card-title">Riwayat kelas</h2>
+              <p className="card-note">
+                {classHistory.length} sesi tercatat untuk kelas ini
+              </p>
+            </div>
+          </div>
 
-              {historyLoading ? (
-                <div style={{ padding: 16 }}>
-                  {[0, 1, 2].map((i) => (
-                    <div
-                      key={i}
-                      className="skeleton"
-                      style={{ height: 88, marginBottom: 12, borderRadius: 10 }}
-                    />
-                  ))}
-                </div>
-              ) : classHistory.length === 0 ? (
-                <div className="empty" style={{ padding: 34, textAlign: "center" }}>
-                  <Icon name="attendance" size={22} />
-                  <p className="empty-title">Belum ada sesi</p>
-                  <p className="empty-text">
-                    Sesi absensi untuk kelas ini akan muncul di sini.
-                  </p>
-                </div>
-              ) : (
-                <div className="class-history-list">
-                  {visibleClassHistory.map((s) => {
-                    const fullyValidated = s.total > 0 && s.validated >= s.total;
-                    const partiallyValidated = s.validated > 0 && !fullyValidated;
-                    const canEdit = s.canEdit ?? s.validated === 0;
-                    const isEditing = editing?.key === s.key;
-                    const parts = dateParts(s.tanggal);
-                    return (
-                      <article
-                        key={s.key}
-                        className={`class-session${isEditing ? " is-editing" : ""}`}
-                      >
-                        <div className="class-session-date">
-                          <strong>{parts.day}</strong>
-                          <span>{parts.month}</span>
-                        </div>
-                        <div className="class-session-body">
-                          {isEditing ? (
-                            <div className="class-session-editor">
-                              <div className="class-session-editor-head">
-                                <div>
-                                  <strong>
-                                    Koreksi pertemuan {s.pertemuanKe ?? "-"}
-                                  </strong>
-                                  <span>{formatTanggal(s.tanggal)}</span>
-                                </div>
-                                <span className="badge badge-warning">
-                                  Menunggu KM
+          {historyLoading ? (
+            <div style={{ padding: 16 }}>
+              {[0, 1, 2].map((i) => (
+                <div
+                  key={i}
+                  className="skeleton"
+                  style={{ height: 88, marginBottom: 12, borderRadius: 10 }}
+                />
+              ))}
+            </div>
+          ) : classHistory.length === 0 ? (
+            <div className="empty" style={{ padding: 34, textAlign: "center" }}>
+              <Icon name="attendance" size={22} />
+              <p className="empty-title">Belum ada sesi</p>
+              <p className="empty-text">
+                Sesi absensi untuk kelas ini akan muncul di sini.
+              </p>
+            </div>
+          ) : (
+            <div className="class-history-list">
+              {visibleClassHistory.map((s) => {
+                const fullyValidated = s.total > 0 && s.validated >= s.total;
+                const partiallyValidated = s.validated > 0 && !fullyValidated;
+                const canEdit = s.canEdit ?? s.validated === 0;
+                const isEditing = editing?.key === s.key;
+                const parts = dateParts(s.tanggal);
+                return (
+                  <article
+                    key={s.key}
+                    className={`class-session${isEditing ? " is-editing" : ""}`}
+                  >
+                    <div className="class-session-date">
+                      <strong>{parts.day}</strong>
+                      <span>{parts.month}</span>
+                    </div>
+                    <div className="class-session-body">
+                      {isEditing ? (
+                        <div className="class-session-editor">
+                          <div className="class-session-editor-head">
+                            <div>
+                              <strong>Koreksi pertemuan {s.pertemuanKe ?? "-"}</strong>
+                              <span>{formatTanggal(s.tanggal)}</span>
+                            </div>
+                            <span className="badge badge-warning">Menunggu KM</span>
+                          </div>
+                          <div className="field">
+                            <label htmlFor={`edit-materi-${s.key}`}>Materi ajar</label>
+                            <textarea
+                              id={`edit-materi-${s.key}`}
+                              className="input"
+                              rows={2}
+                              value={editMateri}
+                              onChange={(e) => setEditMateri(e.target.value)}
+                              placeholder="Materi yang dibahas pada pertemuan ini"
+                            />
+                          </div>
+                          <div className="team-member-list">
+                            {sortPengajar(s.members).map((m) => (
+                              <div key={m.attendanceId} className="team-member-row">
+                                <span className="team-avatar" aria-hidden="true">
+                                  {initials(m.nama)}
                                 </span>
+                                <div className="team-member-info">
+                                  <strong>{m.nama}</strong>
+                                  <span>Status kehadiran</span>
+                                </div>
+                                <select
+                                  className="input team-status-select"
+                                  aria-label={`Status ${m.nama}`}
+                                  value={editStatus[m.attendanceId] || m.status}
+                                  onChange={(e) =>
+                                    setEditStatus((prev) => ({
+                                      ...prev,
+                                      [m.attendanceId]: e.target.value,
+                                    }))
+                                  }
+                                >
+                                  {STATUS_OPTIONS.map((o) => (
+                                    <option key={o.value} value={o.value}>
+                                      {o.label}
+                                    </option>
+                                  ))}
+                                </select>
                               </div>
-                              <div className="field">
-                                <label htmlFor={`edit-materi-${s.key}`}>
-                                  Materi ajar
-                                </label>
-                                <textarea
-                                  id={`edit-materi-${s.key}`}
-                                  className="input"
-                                  rows={2}
-                                  value={editMateri}
-                                  onChange={(e) => setEditMateri(e.target.value)}
-                                  placeholder="Materi yang dibahas pada pertemuan ini"
-                                />
-                              </div>
-                              <div className="team-member-list">
-                                {sortPengajar(s.members).map((m) => (
-                                  <div
-                                    key={m.attendanceId}
-                                    className="team-member-row"
-                                  >
-                                    <span className="team-avatar" aria-hidden="true">
-                                      {initials(m.nama)}
-                                    </span>
-                                    <div className="team-member-info">
-                                      <strong>{m.nama}</strong>
-                                      <span>Status kehadiran</span>
-                                    </div>
-                                    <select
-                                      className="input team-status-select"
-                                      aria-label={`Status ${m.nama}`}
-                                      value={editStatus[m.attendanceId] || m.status}
-                                      onChange={(e) =>
-                                        setEditStatus((prev) => ({
-                                          ...prev,
-                                          [m.attendanceId]: e.target.value,
-                                        }))
-                                      }
-                                    >
-                                      {STATUS_OPTIONS.map((o) => (
-                                        <option key={o.value} value={o.value}>
-                                          {o.label}
-                                        </option>
-                                      ))}
-                                    </select>
-                                  </div>
-                                ))}
-                              </div>
-                              <div className="class-session-editor-actions">
+                            ))}
+                          </div>
+                          <div className="class-session-editor-actions">
+                            <button
+                              type="button"
+                              className="btn btn-ghost btn-sm"
+                              onClick={cancelEdit}
+                              disabled={editSaving}
+                            >
+                              Batal
+                            </button>
+                            <button
+                              type="button"
+                              className="btn btn-sm"
+                              onClick={saveEdit}
+                              disabled={editSaving}
+                            >
+                              {editSaving ? "Menyimpan..." : "Simpan perubahan"}
+                            </button>
+                          </div>
+                        </div>
+                      ) : (
+                        <>
+                          <div className="class-session-head">
+                            <div className="class-session-title">
+                              <strong>Pertemuan {s.pertemuanKe ?? "-"}</strong>
+                              <span>
+                                {s.jamMulai}-{s.jamSelesai}
+                                {s.labKode ? ` · ${s.labKode}` : ""}
+                              </span>
+                            </div>
+                            <span
+                              className={`badge ${
+                                fullyValidated
+                                  ? "badge-success"
+                                  : partiallyValidated
+                                    ? "badge-warning"
+                                    : "badge-plain"
+                              }`}
+                            >
+                              {fullyValidated
+                                ? "Tervalidasi KM"
+                                : partiallyValidated
+                                  ? "Sebagian tervalidasi"
+                                  : "Menunggu KM"}
+                            </span>
+                          </div>
+                          <p className="class-session-materi">
+                            {s.materi ? cleanText(s.materi) : "Materi belum diisi"}
+                          </p>
+                          <div className="class-session-members">
+                            {sortPengajar(s.members).map((m) => (
+                              <span
+                                key={m.id}
+                                className={`class-member ${
+                                  m.status === "HADIR" ? "is-present" : "is-absent"
+                                }`}
+                                title={`${m.nama} · ${
+                                  m.status === "HADIR" ? "Hadir" : "Tidak hadir"
+                                }`}
+                              >
+                                <span className="class-member-dot" />
+                                <span className="class-member-name">
+                                  {m.nama.split(" ")[0]}
+                                </span>
+                                {m.peran && (
+                                  <RoleBadge peran={m.peran} className="class-member-role" />
+                                )}
+                              </span>
+                            ))}
+                          </div>
+                          <div className="class-session-footer">
+                            <span className="class-session-count">
+                              <Icon name="check" size={13} /> {s.hadir}/{s.total} hadir
+                            </span>
+                            {canEdit ? (
+                              <div className="class-session-actions">
+                                <button
+                                  type="button"
+                                  className="btn btn-secondary btn-sm"
+                                  onClick={() => startEdit(s)}
+                                >
+                                  Edit
+                                </button>
                                 <button
                                   type="button"
                                   className="btn btn-ghost btn-sm"
-                                  onClick={cancelEdit}
-                                  disabled={editSaving}
+                                  onClick={() => showSessionQr(s)}
+                                  disabled={qrLoadingKey === s.key}
                                 >
-                                  Batal
-                                </button>
-                                <button
-                                  type="button"
-                                  className="btn btn-sm"
-                                  onClick={saveEdit}
-                                  disabled={editSaving}
-                                >
-                                  {editSaving ? "Menyimpan..." : "Simpan perubahan"}
+                                  <Icon name="qr" size={13} />{" "}
+                                  {qrLoadingKey === s.key ? "Memuat..." : "Tampilkan QR"}
                                 </button>
                               </div>
-                            </div>
-                          ) : (
-                            <>
-                              <div className="class-session-head">
-                                <div className="class-session-title">
-                                  <strong>
-                                    Pertemuan {s.pertemuanKe ?? "-"}
-                                  </strong>
-                                  <span>
-                                    {s.jamMulai}-{s.jamSelesai}
-                                    {s.labKode ? ` · ${s.labKode}` : ""}
-                                  </span>
-                                </div>
-                                <span
-                                  className={`badge ${
-                                    fullyValidated
-                                      ? "badge-success"
-                                      : partiallyValidated
-                                        ? "badge-warning"
-                                        : "badge-plain"
-                                  }`}
-                                >
-                                  {fullyValidated
-                                    ? "Tervalidasi KM"
-                                    : partiallyValidated
-                                      ? "Sebagian tervalidasi"
-                                      : "Menunggu KM"}
-                                </span>
-                              </div>
-                              <p className="class-session-materi">
-                                {s.materi
-                                  ? cleanText(s.materi)
-                                  : "Materi belum diisi"}
-                              </p>
-                              <div className="class-session-members">
-                                {sortPengajar(s.members).map((m) => (
-                                  <span
-                                    key={m.id}
-                                    className={`class-member ${
-                                      m.status === "HADIR" ? "is-present" : "is-absent"
-                                    }`}
-                                    title={`${m.nama} · ${
-                                      m.status === "HADIR" ? "Hadir" : "Tidak hadir"
-                                    }`}
-                                  >
-                                    <span className="class-member-dot" />
-                                    <span className="class-member-name">
-                                      {m.nama.split(" ")[0]}
-                                    </span>
-                                    {m.peran && (
-                                      <RoleBadge
-                                        peran={m.peran}
-                                        className="class-member-role"
-                                      />
-                                    )}
-                                  </span>
-                                ))}
-                              </div>
-                              <div className="class-session-footer">
-                                <span className="class-session-count">
-                                  <Icon name="check" size={13} /> {s.hadir}/{s.total}{" "}
-                                  hadir
-                                </span>
-                                {canEdit ? (
-                                  <div className="class-session-actions">
-                                    <button
-                                      type="button"
-                                      className="btn btn-secondary btn-sm"
-                                      onClick={() => startEdit(s)}
-                                    >
-                                      Edit
-                                    </button>
-                                    <button
-                                      type="button"
-                                      className="btn btn-ghost btn-sm"
-                                      onClick={() => showSessionQr(s)}
-                                      disabled={qrLoadingKey === s.key}
-                                    >
-                                      <Icon name="qr" size={13} />{" "}
-                                      {qrLoadingKey === s.key
-                                        ? "Memuat..."
-                                        : "Tampilkan QR"}
-                                    </button>
-                                  </div>
-                                ) : (
-                                  <span className="class-session-locked">
-                                    Hanya dapat dilihat
-                                  </span>
-                                )}
-                              </div>
-                            </>
-                          )}
-                        </div>
-                      </article>
-                    );
-                  })}
-                </div>
-              )}
-              {classHistory.length > historyPageSize && (
-                <Pagination
-                  total={classHistory.length}
-                  page={currentHistoryPage}
-                  pageSize={historyPageSize}
-                  onChange={(nextPage, nextSize) => {
-                    setHistoryPage(nextPage);
-                    setHistoryPageSize(nextSize);
-                  }}
-                  className="class-history-pagination"
-                />
-              )}
-            </>
+                            ) : (
+                              <span className="class-session-locked">
+                                Hanya dapat dilihat
+                              </span>
+                            )}
+                          </div>
+                        </>
+                      )}
+                    </div>
+                  </article>
+                );
+              })}
+            </div>
+          )}
+          {classHistory.length > historyPageSize && (
+            <Pagination
+              total={classHistory.length}
+              page={currentHistoryPage}
+              pageSize={historyPageSize}
+              onChange={(nextPage, nextSize) => {
+                setHistoryPage(nextPage);
+                setHistoryPageSize(nextSize);
+              }}
+              className="class-history-pagination"
+            />
           )}
         </div>
       </div>
+
+      <SessionQrModal
+        open={qrOpen}
+        data={qrData}
+        dataUrl={qrDataUrl}
+        onClose={() => setQrOpen(false)}
+        note="QR berlaku 15 menit. Tampilkan ulang dari riwayat selama sesi belum divalidasi KM."
+      />
     </div>
   );
 }

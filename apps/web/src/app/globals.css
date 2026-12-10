@@ -12237,3 +12237,352 @@ a.instr-row-title:hover {
     font-size: 21px;
   }
 }
+
+/* ============================================================
+   INSTRUKTUR — fokus mengajar, tren, kartu mata kuliah, sesi QR
+   ============================================================ */
+
+/* Penanda kelas yang berjadwal hari ini pada kartu pemilih kelas. */
+.class-card-today {
+  color: var(--petrol-600);
+  font-weight: 600;
+}
+
+/* Panel fokus di dasbor instruktur. */
+.instr-focus-title {
+  margin: 2px 0 0;
+  font-size: 18px;
+}
+.instr-focus-time-sep {
+  padding: 0 4px;
+  color: var(--line-strong);
+}
+.instr-focus-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 14px;
+}
+.instr-focus-progress {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.instr-progress-track {
+  height: 7px;
+  border-radius: 999px;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  overflow: hidden;
+}
+.instr-progress-track span {
+  display: block;
+  height: 100%;
+  border-radius: 999px;
+  background: linear-gradient(90deg, var(--petrol-600), var(--brand-cyan));
+  transition: width 220ms ease;
+}
+
+/* Aksi cepat dasbor memakai daftar bertanda ikon, bukan deretan tombol. */
+.instr-card .instr-actions {
+  padding: 2px 0 4px;
+}
+
+/* Kartu aksi pembuatan sesi di halaman kelas. */
+.class-workspace {
+  grid-template-columns: minmax(0, 340px) minmax(0, 1fr);
+  align-items: start;
+}
+.class-workspace > .class-session-cta {
+  position: sticky;
+  top: 88px;
+}
+.class-session-cta-body {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+}
+.class-session-cta-icon {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 46px;
+  height: 46px;
+  border-radius: 12px;
+  background: var(--petrol-050);
+  color: var(--petrol-600);
+}
+.class-session-cta-note {
+  margin: 4px 0 0;
+  font-size: 13px;
+  line-height: 1.55;
+  color: var(--ink-soft);
+}
+.class-session-cta-team {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 14px;
+}
+.class-team-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 3px 9px 3px 3px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: var(--surface-2);
+  font-size: 12px;
+}
+.class-team-chip .team-avatar {
+  width: 23px;
+  height: 23px;
+  font-size: 9.5px;
+}
+.class-team-chip-name {
+  font-weight: 600;
+  color: var(--ink);
+}
+.class-session-cta .class-generate {
+  margin-top: 16px;
+}
+
+/* Dialog QR: status polling validasi KM. */
+.class-qr-expiry {
+  font-size: 12px;
+  color: var(--ink-soft);
+}
+.class-qr-status {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 12px;
+  padding: 9px 12px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  font-size: 13px;
+  line-height: 1.45;
+}
+.class-qr-status.is-waiting {
+  color: #8a5a00;
+  background: var(--signal-050);
+  border-color: #f0d6ae;
+}
+.class-qr-status.is-validated {
+  color: var(--ok);
+  background: var(--ok-050);
+  border-color: #bfe6d8;
+}
+.class-qr-pulse {
+  flex: none;
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: var(--signal);
+  animation: class-qr-pulse 1.4s ease-in-out infinite;
+}
+@keyframes class-qr-pulse {
+  0%,
+  100% {
+    opacity: 1;
+    transform: scale(1);
+  }
+  50% {
+    opacity: 0.45;
+    transform: scale(0.75);
+  }
+}
+
+/* Kartu mata kuliah di halaman "Mata kuliah saya". */
+.imk-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+  gap: 14px;
+  padding-top: 4px;
+}
+.imk-card {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  min-width: 0;
+  padding: 16px 18px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-lg);
+  background: var(--surface);
+  box-shadow: 0 1px 0 rgba(16, 42, 84, 0.04);
+  transition: border-color 160ms ease, box-shadow 160ms ease;
+}
+.imk-card:hover {
+  border-color: var(--line-strong);
+  box-shadow: 0 18px 36px -30px rgba(16, 42, 84, 0.5);
+}
+.imk-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.imk-kode {
+  font-family: var(--font-mono);
+  font-size: 11.5px;
+  font-weight: 700;
+  letter-spacing: 0.05em;
+  color: var(--petrol-600);
+  background: var(--petrol-050);
+  padding: 3px 8px;
+  border-radius: 7px;
+}
+.imk-name {
+  margin: 0;
+  font-size: 15.5px;
+  font-weight: 650;
+  line-height: 1.35;
+  letter-spacing: -0.01em;
+}
+.imk-dosen {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 0;
+  font-size: 12.5px;
+  color: var(--ink-soft);
+}
+.imk-section {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding-top: 10px;
+  border-top: 1px solid var(--line);
+}
+.imk-label {
+  font-family: var(--font-mono);
+  font-size: 10.5px;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--ink-soft);
+}
+.imk-chip-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.imk-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 9px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--surface-2);
+  font-size: 12px;
+  color: var(--ink-soft);
+  min-width: 0;
+}
+.imk-chip strong {
+  color: var(--ink);
+  font-weight: 650;
+}
+.imk-chip-lab {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  color: var(--petrol-600);
+}
+.imk-chip.is-muted {
+  color: var(--ink-soft);
+  opacity: 0.8;
+}
+.imk-team {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.imk-person {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+.imk-avatar {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  background: var(--petrol-050);
+  color: var(--petrol-600);
+  font-size: 11px;
+  font-weight: 700;
+}
+.imk-person-name {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--ink);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.imk-attendance-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.imk-bar {
+  height: 7px;
+  border-radius: 999px;
+  background: var(--surface-2);
+  overflow: hidden;
+}
+.imk-bar span {
+  display: block;
+  height: 100%;
+  border-radius: 999px;
+  background: linear-gradient(90deg, var(--petrol-600), var(--brand-cyan));
+}
+.imk-attendance-note {
+  font-size: 12px;
+  color: var(--ink-soft);
+}
+.imk-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-top: auto;
+  padding-top: 12px;
+  border-top: 1px solid var(--line);
+  flex-wrap: wrap;
+}
+
+/* Grafik tren garis. */
+.chart-trend {
+  min-height: 150px;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 6px;
+  padding: 4px 2px;
+}
+
+@media (max-width: 720px) {
+  .imk-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .instr-focus-progress {
+    grid-column: 1 / -1;
+  }
+}
+
+@media (max-width: 980px) {
+  .class-workspace {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .class-workspace > .class-session-cta {
+    position: static;
+  }
+}
+
