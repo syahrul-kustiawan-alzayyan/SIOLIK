@@ -6,23 +6,25 @@ import { RolesGuard } from "../auth/roles.guard";
 import { Roles } from "../auth/roles.decorator";
 
 @Controller("attendance")
-@UseGuards(JwtAuthGuard, RolesGuard)
 export class AttendanceController {
   constructor(private svc: AttendanceService) {}
 
   @Post("scan")
+  @UseGuards(JwtAuthGuard, RolesGuard)
   @Roles("ADMIN_SYSTEM", "COORDINATOR", "USER", "LEADER", "INSTRUKTUR", "ASISTEN_DOSEN")
   scan(@Body() body: { qrToken: string }, @Req() req: Request) {
     return this.svc.scan(body.qrToken, (req as any).user.sub);
   }
 
   @Post("manual")
+  @UseGuards(JwtAuthGuard, RolesGuard)
   @Roles("ADMIN_SYSTEM", "COORDINATOR")
   manual(@Body() body: { sesiId: string; userId: string; status: string; reason: string; tanggal?: string }, @Req() req: Request) {
     return this.svc.manual(body.sesiId, body.userId, body.status, body.reason, (req as any).user.sub, body.tanggal);
   }
 
   @Post("request-correction")
+  @UseGuards(JwtAuthGuard, RolesGuard)
   @Roles("ADMIN_SYSTEM", "COORDINATOR", "USER", "INSTRUKTUR", "ASISTEN_DOSEN")
   /** Pengguna mengajukan koreksi absensi; actor diambil dari JWT oleh service. */
   requestCorrection(@Body() body: { sesiId: string; reason: string }) {
@@ -30,6 +32,7 @@ export class AttendanceController {
   }
 
   @Get()
+  @UseGuards(JwtAuthGuard, RolesGuard)
   @Roles("ADMIN_SYSTEM", "COORDINATOR", "USER", "LEADER", "INSTRUKTUR", "ASISTEN_DOSEN", "KAPRODI")
   list(@Query() q: any, @Req() req: Request) {
     const user = (req as any).user;
@@ -37,12 +40,14 @@ export class AttendanceController {
   }
 
   @Get("team")
+  @UseGuards(JwtAuthGuard, RolesGuard)
   @Roles("ADMIN_SYSTEM", "COORDINATOR", "USER", "LEADER", "INSTRUKTUR", "ASISTEN_DOSEN")
   team(@Query("date") date: string | undefined, @Req() req: Request) {
     return this.svc.team(date, (req as any).user);
   }
 
   @Post("team")
+  @UseGuards(JwtAuthGuard, RolesGuard)
   @Roles("ADMIN_SYSTEM", "COORDINATOR", "INSTRUKTUR")
   markTeam(
     @Body() body: { sesiId: string; date?: string; records: { userId: string; status: string; reason?: string }[] },
@@ -52,6 +57,7 @@ export class AttendanceController {
   }
 
   @Post("instruktur/session")
+  @UseGuards(JwtAuthGuard, RolesGuard)
   @Roles("ADMIN_SYSTEM", "COORDINATOR", "INSTRUKTUR")
   createInstrukturSession(
     @Body() body: { mataKuliahId: string; kelas: string; tanggal?: string; pertemuanKe?: number; materi?: string; records: { userId: string; status: string; reason?: string }[] },
@@ -61,6 +67,7 @@ export class AttendanceController {
   }
 
   @Patch("instruktur/sessions/:sesiId")
+  @UseGuards(JwtAuthGuard, RolesGuard)
   @Roles("ADMIN_SYSTEM", "INSTRUKTUR")
   updateInstrukturSession(
     @Param("sesiId") sesiId: string,
@@ -71,6 +78,7 @@ export class AttendanceController {
   }
 
   @Post("instruktur/sessions/:sesiId/qr")
+  @UseGuards(JwtAuthGuard, RolesGuard)
   @Roles("ADMIN_SYSTEM", "INSTRUKTUR")
   instrukturSessionQr(
     @Param("sesiId") sesiId: string,
@@ -81,19 +89,19 @@ export class AttendanceController {
   }
 
   @Post("validate")
-  @Roles("ADMIN_SYSTEM", "COORDINATOR", "USER", "LEADER", "INSTRUKTUR", "ASISTEN_DOSEN")
+  /** Validasi token QR oleh KM kelas tanpa perlu login. */
   validateScan(@Body() body: { qrToken: string }, @Req() req: Request) {
-    return this.svc.validateScan(body.qrToken, (req as any).user.sub);
+    return this.svc.validateScan(body.qrToken, (req as any).user?.sub ?? "KM_CLASS");
   }
 
   @Post("validate/confirm")
-  @Roles("ADMIN_SYSTEM", "COORDINATOR", "USER", "LEADER", "INSTRUKTUR", "ASISTEN_DOSEN")
-  /** Konfirmasi validasi QR absensi oleh petugas yang login. */
+  /** Konfirmasi validasi QR oleh KM kelas tanpa perlu login. */
   confirmValidation(@Body() body: { qrToken: string }, @Req() req: Request) {
-    return this.svc.confirmValidation(body.qrToken, (req as any).user.sub);
+    return this.svc.confirmValidation(body.qrToken, (req as any).user?.sub ?? "KM_CLASS");
   }
 
   @Get("admin/stats")
+  @UseGuards(JwtAuthGuard, RolesGuard)
   @Roles("ADMIN_SYSTEM", "COORDINATOR", "LEADER")
   /** Statistik rekap absensi untuk halaman admin. Tidak perlu data aktor JWT. */
   adminStats() {
@@ -101,6 +109,7 @@ export class AttendanceController {
   }
 
   @Get("admin/courses")
+  @UseGuards(JwtAuthGuard, RolesGuard)
   @Roles("ADMIN_SYSTEM", "COORDINATOR", "LEADER")
   /** Daftar mata kuliah yang dikelola admin untuk tampilan daftar absensi. */
   adminCourses() {
@@ -108,18 +117,21 @@ export class AttendanceController {
   }
 
   @Get("admin/courses/:courseId")
+  @UseGuards(JwtAuthGuard, RolesGuard)
   @Roles("ADMIN_SYSTEM", "COORDINATOR", "LEADER")
   adminCourseDetail(@Param("courseId") courseId: string) {
     return this.svc.adminCourseDetail(courseId);
   }
 
   @Post("admin/adjust")
+  @UseGuards(JwtAuthGuard, RolesGuard)
   @Roles("ADMIN_SYSTEM", "LEADER")
   adminAdjust(@Body() body: any, @Req() req: Request) {
     return this.svc.adminAdjustSession(body, (req as any).user);
   }
 
   @Get("kaprodi/recap")
+  @UseGuards(JwtAuthGuard, RolesGuard)
   @Roles("KAPRODI")
   kaprodiRecap(@Query() q: any, @Req() req: Request) {
     const user = (req as any).user;
@@ -130,6 +142,7 @@ export class AttendanceController {
   }
 
   @Post("kaprodi/validate")
+  @UseGuards(JwtAuthGuard, RolesGuard)
   @Roles("KAPRODI")
   kaprodiValidate(@Body() body: { attendanceId: string; validated: boolean }, @Req() req: Request) {
     const user = (req as any).user;
@@ -141,6 +154,7 @@ export class AttendanceController {
   }
 
   @Post("kaprodi/validate-session")
+  @UseGuards(JwtAuthGuard, RolesGuard)
   @Roles("KAPRODI")
   kaprodiValidateSession(
     @Body() body: { sesiId: string; tanggal: string; pertemuanKe?: number | null; validated?: boolean },
@@ -155,12 +169,14 @@ export class AttendanceController {
   }
 
   @Get("instruktur/courses")
+  @UseGuards(JwtAuthGuard, RolesGuard)
   @Roles("ADMIN_SYSTEM", "COORDINATOR", "USER", "LEADER", "INSTRUKTUR", "ASISTEN_DOSEN")
   instrukturCourses(@Req() req: Request) {
     return this.svc.instrukturCourses((req as any).user.sub);
   }
 
   @Get("instruktur/sessions")
+  @UseGuards(JwtAuthGuard, RolesGuard)
   @Roles("ADMIN_SYSTEM", "COORDINATOR", "USER", "LEADER", "INSTRUKTUR", "ASISTEN_DOSEN")
   instrukturSessions(@Query() q: any, @Req() req: Request) {
     return this.svc.instrukturSessions(
@@ -171,32 +187,38 @@ export class AttendanceController {
   }
 
   @Get("recap/:sesiId")
+  @UseGuards(JwtAuthGuard, RolesGuard)
   @Roles("ADMIN_SYSTEM", "COORDINATOR", "LEADER")
   recap(@Param("sesiId") sesiId: string) { return this.svc.recap(sesiId); }
 
   @Get("enrollments/:sesiId")
+  @UseGuards(JwtAuthGuard, RolesGuard)
   @Roles("ADMIN_SYSTEM", "COORDINATOR")
   enrollments(@Param("sesiId") sesiId: string) { return this.svc.enrollments(sesiId); }
 
   @Post("enrollments")
+  @UseGuards(JwtAuthGuard, RolesGuard)
   @Roles("ADMIN_SYSTEM", "COORDINATOR")
   addEnrollment(@Body() body: { sesiId: string; userId: string }, @Req() req: Request) {
     return this.svc.addEnrollment(body.sesiId, body.userId, (req as any).user.sub);
   }
 
   @Delete("enrollments/:id")
+  @UseGuards(JwtAuthGuard, RolesGuard)
   @Roles("ADMIN_SYSTEM", "COORDINATOR")
   removeEnrollment(@Param("id") id: string, @Req() req: Request) {
     return this.svc.removeEnrollment(id, (req as any).user.sub);
   }
 
   @Post("session-token")
+  @UseGuards(JwtAuthGuard, RolesGuard)
   @Roles("ADMIN_SYSTEM", "COORDINATOR")
   createSessionToken(@Body() body: { sesiId: string }, @Req() req: Request) {
     return this.svc.createSessionToken(body.sesiId, (req as any).user.sub);
   }
 
   @Get("session-token/mine")
+  @UseGuards(JwtAuthGuard, RolesGuard)
   @Roles("ADMIN_SYSTEM", "COORDINATOR")
   mySessionTokens(@Req() req: Request) {
     return this.svc.activeSessionTokens((req as any).user.sub);

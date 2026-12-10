@@ -50,7 +50,11 @@ export async function api<T = any>(path: string, options: Options = {}, retry = 
 
   if (res.status === 401 && retry && !path.startsWith("/auth/")) {
     if (await tryRefresh()) return api<T>(path, options, false);
-    if (typeof window !== "undefined" && !window.location.pathname.startsWith("/login")) {
+    if (
+      typeof window !== "undefined" &&
+      !window.location.pathname.startsWith("/login") &&
+      !window.location.pathname.startsWith("/attendance/validate")
+    ) {
       window.location.href = `/login?next=${encodeURIComponent(window.location.pathname)}`;
     }
     throw new ApiError("Sesi berakhir, silakan masuk kembali.", 401);

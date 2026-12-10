@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { api } from "@/lib/api";
 import { Icon } from "@/components/Icon";
 import { RoleBadge } from "@/components/RoleBadge";
@@ -24,27 +24,13 @@ function formatTime(id: string | null) {
   });
 }
 
-/** Halaman validasi absensi: instruktur mencatat kehadiran peserta per sesi. */
+/** Halaman validasi absensi QR: KM kelas memindai QR instruktur tanpa perlu login. */
 export default function ValidateAttendancePage() {
   const [qrToken, setQrToken] = useState("");
-  const [me, setMe] = useState<any>(null);
   const [result, setResult] = useState<any>(null);
   const [confirming, setConfirming] = useState(false);
   const [loading, setLoading] = useState(false);
   const [msg, setMsg] = useState<{ type: string; text: string } | null>(null);
-
-  const loadMe = useCallback(async () => {
-    try {
-      const m = await api<{ user: any }>("/auth/me");
-      setMe(m.user);
-    } catch {
-      /* abaikan */
-    }
-  }, []);
-
-  useEffect(() => {
-    loadMe();
-  }, [loadMe]);
 
   // Jika datang dari scan QR (parameter ?token=), langsung verifikasi otomatis
   const autoScanned = useRef(false);
@@ -210,7 +196,7 @@ export default function ValidateAttendancePage() {
               </div>
               <div className="validate-field">
                 <span className="validate-label">Dipindai oleh</span>
-                <span className="validate-value">{me?.nama || result.scannedBy}</span>
+                <span className="validate-value">{result.scannedBy || "KM kelas"}</span>
               </div>
               <div className="validate-field">
                 <span className="validate-label">Token QR</span>

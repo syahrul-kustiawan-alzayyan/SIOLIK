@@ -678,6 +678,11 @@ export default function InstrukturClassAttendance({
                   >
                     <Icon name="external" size={13} /> Unduh QR
                   </button>
+                  <Link href="/attendance/validate" passHref legacyBehavior>
+                    <a className="btn btn-primary btn-sm">
+                      <Icon name="scan-line" size={13} /> Buka Validasi KM
+                    </a>
+                  </Link>
                   <button
                     className="btn btn-ghost btn-sm"
                     onClick={() => {

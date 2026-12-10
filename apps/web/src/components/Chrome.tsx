@@ -286,7 +286,10 @@ export default function Chrome({ children }: { children: React.ReactNode }) {
     // Tunggu hasil /auth/me untuk path ini agar tidak memakai status pengguna
     // dari halaman sebelumnya (mis. setelah login dari /login).
     if (checkedPath !== pathname) return;
-    if (!user && !isPublic) router.replace(`/login?next=${encodeURIComponent(pathname)}`);
+    // Halaman validasi QR oleh KM kelas bisa diakses tanpa login.
+    if (!user && !isPublic && pathname !== "/attendance/validate") {
+      router.replace(`/login?next=${encodeURIComponent(pathname)}`);
+    }
   }, [checkedPath, pathname, user, isPublic, router]);
 
   function toggleRail() {

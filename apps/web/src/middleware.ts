@@ -1,13 +1,20 @@
 import { NextResponse } from "next/server";
 import type { NextRequest } from "next/server";
 
-const PUBLIC_PATHS = ["/", "/login", "/manifest.webmanifest", "/favicon.ico", "/icon.svg", "/apple-icon.png"];
+const PUBLIC_PATHS = [
+  "/",
+  "/login",
+  "/attendance/validate",
+  "/manifest.webmanifest",
+  "/favicon.ico",
+  "/icon.svg",
+  "/apple-icon.png",
+];
 
 const ROLE_RULES: { prefix: string; roles: string[] }[] = [
   { prefix: "/koordinator", roles: ["ADMIN_SYSTEM", "COORDINATOR"] },
   { prefix: "/courses", roles: ["ADMIN_SYSTEM", "COORDINATOR", "KAPRODI"] },
   { prefix: "/attendance/admin", roles: ["ADMIN_SYSTEM", "LEADER"] },
-  { prefix: "/attendance/validate", roles: ["ADMIN_SYSTEM", "COORDINATOR", "USER", "LEADER", "INSTRUKTUR", "ASISTEN_DOSEN"] },
   { prefix: "/attendance", roles: ["ADMIN_SYSTEM", "USER", "INSTRUKTUR", "ASISTEN_DOSEN", "KAPRODI"] },
   { prefix: "/instruktur/matakuliah", roles: ["INSTRUKTUR", "ASISTEN_DOSEN", "USER"] },
   { prefix: "/instruktur", roles: ["INSTRUKTUR", "ASISTEN_DOSEN"] },
@@ -51,6 +58,12 @@ function decodeRole(token?: string): string | null {
 export function middleware(req: NextRequest) {
   const { pathname } = req.nextUrl;
 
+  // KM kelas dapat memindai QR dan memvalidasi kehadiran tanpa perlu login.
+  // Halaman validasi diakses langsung setelah memindai gambar QR instruktur di layar lab.
+  if (pathname === "/attendance/validate" || pathname.startsWith("/attendance/validate/")) {
+    return NextResponse.next();
+  }
+
   if (
     PUBLIC_PATHS.includes(pathname) ||
     pathname.startsWith("/informasi") ||
@@ -80,8 +93,6 @@ export function middleware(req: NextRequest) {
     const rule = ROLE_RULES.find((r) => pathname === r.prefix || pathname.startsWith(r.prefix + "/"));
     if (rule && !rule.roles.includes(role)) {
       const url = req.nextUrl.clone();
-      // Setiap peran dengan dasbor khusus kembali ke dasbornya masing-masing,
-      // agar tidak terjadi redirect berulang ke /dashboard yang juga dilarang.
       url.pathname = ["INSTRUKTUR", "ASISTEN_DOSEN"].includes(role)
         ? "/instruktur"
         : role === "KAPRODI"
