@@ -375,7 +375,15 @@ export default function Chrome({ children }: { children: React.ReactNode }) {
       if (n.href === "/insentif") return "Keuangan";
       return "Menu Kaprodi";
     }
-    if (isInstruktur) return "Menu Instruktur";
+    if (isInstruktur) {
+      // Bagi menu instruktur menjadi beberapa section agar navigasi lebih terstruktur,
+      // bukan satu section panjang dengan semua menu kerja.
+      if (n.href === "/instruktur") return "Dasbor";
+      if (n.href === "/schedules") return "Jadwal & Kelas";
+      if (n.href === "/attendance") return "Absensi";
+      if (n.href === "/instruktur/matakuliah") return "Mata Kuliah";
+      return "Menu Instruktur";
+    }
     return n.group;
   };
   const groups = Array.from(new Set(allowed.map(groupOf)));
