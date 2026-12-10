@@ -12044,3 +12044,623 @@ a.instr-row-title:hover {
 @media (max-width: 980px) {
   .adm-settings-preview { position: static; top: auto; }
 }
+
+/* ------------------------------------------------------------ validasi KM (mandiri, ponsel dulu) */
+/* Halaman /attendance/validate tampil tanpa rail & topbar. Tata letaknya
+   satu kolom dengan lebar maksimum seperti aplikasi ponsel, lalu tetap rapi
+   saat dibuka di layar lebar. */
+.kmv {
+  --kmv-card: #ffffff;
+  --kmv-line: #DCE8F7;
+  --kmv-line-strong: #B6CDEF;
+  --kmv-ink: #0E2A52;
+  --kmv-soft: #5A7292;
+  --kmv-brand: #071F4D;
+  --kmv-accent: #0B63D6;
+  min-height: 100dvh;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 0 16px calc(24px + env(safe-area-inset-bottom));
+  background:
+    radial-gradient(120% 55% at 50% -8%, rgba(11, 99, 214, 0.2), transparent 62%),
+    linear-gradient(180deg, #E6F0FC 0%, #F5FAFF 44%, #F5FAFF 100%);
+  color: var(--kmv-ink);
+  font-family: var(--font-body);
+  -webkit-tap-highlight-color: transparent;
+}
+.kmv-header {
+  width: 100%;
+  max-width: 480px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: calc(16px + env(safe-area-inset-top)) 2px 8px;
+}
+.kmv-brand-mark {
+  width: 40px;
+  height: 40px;
+  display: grid;
+  place-items: center;
+  flex: none;
+  border-radius: 12px;
+  background: transparent;
+}
+.kmv-brand-mark img {
+  display: block;
+}
+.kmv-brand-text {
+  display: flex;
+  flex-direction: column;
+  line-height: 1.15;
+}
+.kmv-brand-text strong {
+  font-family: var(--font-display);
+  font-size: 16px;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  color: var(--kmv-brand);
+}
+.kmv-brand-text span {
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--kmv-soft);
+}
+.kmv-header-chip {
+  margin-left: auto;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 5px 10px;
+  border: 1px solid var(--kmv-line);
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.78);
+  backdrop-filter: blur(6px);
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--kmv-soft);
+}
+.kmv-main {
+  width: 100%;
+  max-width: 480px;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  padding-top: 4px;
+}
+.kmv-hero {
+  padding: 8px 2px 0;
+}
+.kmv-eyebrow {
+  font-size: 11.5px;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--kmv-accent);
+}
+.kmv-title {
+  margin: 8px 0;
+  font-family: var(--font-display);
+  font-size: clamp(26px, 7.2vw, 32px);
+  font-weight: 700;
+  line-height: 1.12;
+  letter-spacing: -0.02em;
+  color: var(--kmv-brand);
+}
+.kmv-desc {
+  margin: 0;
+  font-size: 14.5px;
+  line-height: 1.55;
+  color: var(--kmv-soft);
+}
+.kmv-card {
+  background: var(--kmv-card);
+  border: 1px solid var(--kmv-line);
+  border-radius: 16px;
+  padding: 16px;
+  box-shadow: var(--shadow);
+}
+.kmv-card-title {
+  margin: 0 0 10px;
+  font-family: var(--font-display);
+  font-size: 15px;
+  font-weight: 700;
+  color: var(--kmv-ink);
+}
+.kmv-label {
+  display: block;
+  margin-bottom: 8px;
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--kmv-soft);
+}
+.kmv-input {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  height: 52px;
+  padding: 0 12px;
+  border: 1.5px solid var(--kmv-line);
+  border-radius: 12px;
+  background: #F7FAFF;
+  transition: border-color 0.15s ease, box-shadow 0.15s ease, background 0.15s ease;
+}
+.kmv-input:focus-within {
+  border-color: var(--kmv-accent);
+  background: #fff;
+  box-shadow: 0 0 0 3px rgba(11, 99, 214, 0.14);
+}
+.kmv-input > svg {
+  flex: none;
+  color: var(--kmv-soft);
+}
+.kmv-input input {
+  flex: 1;
+  min-width: 0;
+  padding: 0;
+  border: 0;
+  outline: none;
+  background: transparent;
+  font: inherit;
+  font-size: 16px; /* cegah zoom otomatis iOS saat fokus */
+  font-weight: 600;
+  color: var(--kmv-ink);
+}
+.kmv-input input::placeholder {
+  font-weight: 400;
+  color: #8FA6C2;
+}
+.kmv-hint {
+  margin: 8px 0 0;
+  font-size: 12.5px;
+  line-height: 1.5;
+  color: var(--kmv-soft);
+}
+.kmv-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  height: 50px;
+  padding: 0 18px;
+  border: 0;
+  border-radius: 12px;
+  font: inherit;
+  font-size: 15px;
+  font-weight: 600;
+  text-decoration: none;
+  cursor: pointer;
+  transition: transform 0.08s ease, background 0.15s ease, box-shadow 0.15s ease;
+}
+.kmv-btn:active:not(:disabled) {
+  transform: translateY(1px);
+}
+.kmv-btn:focus-visible {
+  outline: 2px solid var(--kmv-accent);
+  outline-offset: 2px;
+}
+.kmv-btn-block {
+  width: 100%;
+  margin-top: 14px;
+}
+.kmv-btn-primary {
+  background: linear-gradient(180deg, #1169DD 0%, #0B57BE 100%);
+  color: #fff;
+  box-shadow: 0 12px 22px -14px rgba(11, 87, 190, 0.95);
+}
+.kmv-btn-primary:disabled {
+  background: #B9CEE9;
+  box-shadow: none;
+  cursor: not-allowed;
+}
+.kmv-btn-secondary {
+  border: 1px solid var(--kmv-line-strong);
+  background: #fff;
+  color: var(--kmv-brand);
+}
+.kmv-spinner {
+  width: 16px;
+  height: 16px;
+  flex: none;
+  border-radius: 50%;
+  border: 2px solid rgba(255, 255, 255, 0.4);
+  border-top-color: #fff;
+  animation: kmv-spin 0.7s linear infinite;
+}
+@keyframes kmv-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .kmv-spinner {
+    animation-duration: 2s;
+  }
+}
+.kmv-guide {
+  padding-bottom: 14px;
+}
+.kmv-steps {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  counter-reset: kmv-step;
+}
+.kmv-steps li {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  font-size: 13.5px;
+  line-height: 1.45;
+  color: var(--kmv-soft);
+}
+.kmv-steps strong {
+  color: var(--kmv-ink);
+}
+.kmv-step-num {
+  width: 22px;
+  height: 22px;
+  flex: none;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  background: var(--petrol-050);
+  color: var(--kmv-accent);
+  font-size: 11.5px;
+  font-weight: 700;
+}
+.kmv-note {
+  display: flex;
+  align-items: flex-start;
+  gap: 7px;
+  margin: 0 2px;
+  font-size: 12px;
+  line-height: 1.5;
+  color: var(--kmv-soft);
+}
+.kmv-note svg {
+  flex: none;
+  margin-top: 1px;
+  color: #7C93B0;
+}
+.kmv-alert {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  padding: 11px 13px;
+  border: 1px solid transparent;
+  border-radius: 12px;
+  font-size: 13px;
+  line-height: 1.5;
+}
+.kmv-alert svg {
+  flex: none;
+  margin-top: 1px;
+}
+.kmv-alert-danger {
+  background: var(--danger-050);
+  border-color: #F2C4BD;
+  color: #A82A22;
+}
+.kmv-alert-success {
+  background: var(--ok-050);
+  border-color: #BEE5D7;
+  color: #0B5F47;
+}
+.kmv-banner {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 13px 14px;
+  border: 1px solid transparent;
+  border-radius: 14px;
+}
+.kmv-banner.is-valid {
+  background: #E9F4FF;
+  border-color: #C3DCF9;
+  color: var(--info);
+}
+.kmv-banner.is-done {
+  background: var(--ok-050);
+  border-color: #BEE5D7;
+  color: #0B5F47;
+}
+.kmv-banner-icon {
+  width: 38px;
+  height: 38px;
+  flex: none;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  background: #fff;
+  box-shadow: 0 6px 14px -10px rgba(7, 31, 77, 0.8);
+}
+.kmv-banner-text {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  line-height: 1.35;
+}
+.kmv-banner-text strong {
+  font-family: var(--font-display);
+  font-size: 15px;
+  font-weight: 700;
+}
+.kmv-banner-text span {
+  font-size: 12.5px;
+  opacity: 0.92;
+}
+.kmv-session-top {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  margin-bottom: 8px;
+}
+.kmv-code {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 8px;
+  border-radius: 6px;
+  background: var(--kmv-brand);
+  color: #fff;
+  font-family: var(--font-mono);
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+}
+.kmv-pill {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 9px;
+  border: 1px solid var(--kmv-line);
+  border-radius: 999px;
+  background: #F6FAFF;
+  font-size: 11.5px;
+  font-weight: 600;
+  color: var(--kmv-soft);
+}
+.kmv-course {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: 19px;
+  font-weight: 700;
+  line-height: 1.25;
+  letter-spacing: -0.01em;
+  color: var(--kmv-brand);
+  overflow-wrap: anywhere;
+}
+.kmv-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 10px;
+}
+.kmv-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 4px 9px;
+  border-radius: 8px;
+  background: #F1F7FF;
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--ink-soft);
+}
+.kmv-chip svg {
+  color: var(--kmv-accent);
+}
+.kmv-materi {
+  margin: 10px 0 0;
+  font-size: 13px;
+  line-height: 1.5;
+  color: var(--ink-soft);
+}
+.kmv-meta {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px 14px;
+  margin: 14px 0 0;
+  padding-top: 12px;
+  border-top: 1px solid #EDF3FB;
+}
+.kmv-meta > div {
+  min-width: 0;
+}
+.kmv-meta dt {
+  margin-bottom: 2px;
+  font-size: 10.5px;
+  font-weight: 700;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  color: #7C93B0;
+}
+.kmv-meta dd {
+  margin: 0;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--kmv-ink);
+  overflow-wrap: anywhere;
+}
+.kmv-stats {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+}
+.kmv-stat {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  padding: 12px 8px;
+  border: 1px solid var(--kmv-line);
+  border-radius: 14px;
+  background: #fff;
+  box-shadow: var(--shadow);
+}
+.kmv-stat strong {
+  font-family: var(--font-display);
+  font-size: 24px;
+  font-weight: 700;
+  line-height: 1;
+  color: var(--kmv-brand);
+}
+.kmv-stat span {
+  font-size: 10.5px;
+  font-weight: 700;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  color: #7C93B0;
+}
+.kmv-stat.is-ok strong {
+  color: var(--ok);
+}
+.kmv-stat.is-danger strong {
+  color: var(--danger);
+}
+.kmv-team {
+  padding-bottom: 8px;
+}
+.kmv-team-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 4px;
+}
+.kmv-team-head .kmv-card-title {
+  margin: 0;
+}
+.kmv-team-count {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--kmv-soft);
+}
+.kmv-empty {
+  margin: 8px 0;
+  font-size: 13px;
+  color: var(--kmv-soft);
+}
+.kmv-members {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.kmv-member {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 0;
+  border-top: 1px solid #EDF3FB;
+}
+.kmv-member:first-child {
+  border-top: 0;
+}
+.kmv-avatar {
+  width: 38px;
+  height: 38px;
+  flex: none;
+  display: grid;
+  place-items: center;
+  border: 1px solid rgba(7, 31, 77, 0.12);
+  border-radius: 12px;
+  background: var(--petrol-050);
+  color: var(--petrol-600);
+  font-family: var(--font-mono);
+  font-size: 12px;
+  font-weight: 700;
+}
+.kmv-avatar.is-instruktur {
+  background: var(--info-050);
+  color: var(--info);
+  border-color: #C7DDF7;
+}
+.kmv-avatar.is-asisten {
+  background: var(--signal-050);
+  color: #A85A08;
+  border-color: #F4D6AE;
+}
+.kmv-avatar.is-lainnya {
+  background: var(--surface-2);
+  color: var(--ink-soft);
+  border-color: var(--line);
+}
+.kmv-member-body {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.kmv-member-name {
+  font-size: 13.5px;
+  font-weight: 600;
+  line-height: 1.3;
+  color: var(--kmv-ink);
+  overflow-wrap: anywhere;
+}
+.kmv-member-side {
+  flex: none;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 3px;
+}
+.kmv-att {
+  padding: 2px 9px;
+  border-radius: 999px;
+  background: var(--ok-050);
+  color: var(--ok);
+  font-size: 11px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+.kmv-att.is-absen {
+  background: var(--danger-050);
+  color: var(--danger);
+}
+.kmv-verified {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  font-size: 10px;
+  font-weight: 600;
+  color: var(--ok);
+  white-space: nowrap;
+}
+.kmv .role-badge {
+  padding: 1px 8px 1px 6px;
+  font-size: 10.5px;
+}
+.kmv-actions {
+  position: sticky;
+  bottom: 0;
+  margin: 2px -16px -24px;
+  padding: 14px 16px calc(14px + env(safe-area-inset-bottom));
+  background: rgba(245, 250, 255, 0.97);
+  border-top: 1px solid rgba(220, 232, 247, 0.9);
+  box-shadow: 0 -14px 24px -22px rgba(14, 42, 82, 0.6);
+  backdrop-filter: blur(8px);
+}
+.kmv-actions .kmv-btn-block {
+  margin-top: 0;
+}
+.kmv-actions .kmv-note {
+  margin-top: 10px;
+}
+@media (min-width: 640px) {
+  .kmv-header {
+    padding-top: 26px;
+  }
+  .kmv-card {
+    padding: 20px;
+  }
+  .kmv-actions {
+    margin: 2px -16px -24px;
+  }
+}

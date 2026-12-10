@@ -97,6 +97,10 @@ export default function Chrome({ children }: { children: React.ReactNode }) {
   const isPublic =
     pathname === "/login" || pathname === "/" || pathname.startsWith("/informasi");
 
+  // Halaman validasi KM dipakai petugas di ponsel: tampil mandiri tanpa rail
+  // dan topbar agar layar kecil tidak terpotong navigasi.
+  const isStandalone = pathname === "/attendance/validate";
+
   useEffect(() => {
     setOpen(window.localStorage.getItem("labops.rail") === "open");
     setToday(
@@ -327,7 +331,7 @@ export default function Chrome({ children }: { children: React.ReactNode }) {
     }
   }
 
-  if (isPublic) return <>{children}</>;
+  if (isPublic || isStandalone) return <>{children}</>;
 
   const role = user?.role;
   // Periode yang sedang ditampilkan: admin mengubah periode aktif di server,

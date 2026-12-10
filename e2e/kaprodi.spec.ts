@@ -60,10 +60,12 @@ test.describe("Dasbor kaprodi", () => {
       );
       expect(new Set(railHrefs).size, "menu sidebar kaprodi tidak boleh duplikat").toBe(railHrefs.length);
       await expect(page.locator('.rail-link[href="/attendance"]')).toContainText("Rekap Absensi");
-      // Halaman validasi KM bukan bagian dari menu kaprodi dan tidak boleh dibuka langsung.
+      // Halaman validasi KM tidak ada di menu kaprodi, tetapi tetap publik:
+      // KM kelas membukanya dari hasil pindai QR tanpa login.
       await expect(page.locator('.rail-link[href="/attendance/validate"]')).toHaveCount(0);
       await page.goto("/attendance/validate");
-      await expect(page).not.toHaveURL(/\/attendance\/validate/);
+      await expect(page).toHaveURL(/\/attendance\/validate$/);
+      await expect(page.getByRole("heading", { name: "Pindai QR dari instruktur" })).toBeVisible();
 
       // Fokus verifikasi dua halaman yang berubah: rekap absensi dan mata kuliah prodi.
       for (const href of ["/attendance", "/courses"]) {
