@@ -407,12 +407,22 @@ export class AttendanceService {
       include: {
         lab: { select: { id: true, kode: true, nama: true } },
         course: {
-          select: { id: true, kode: true, nama: true, instrukturId: true, asistenIds: true },
+          select: {
+            id: true,
+            kode: true,
+            nama: true,
+            instrukturId: true,
+            asistenIds: true,
+            prodiId: true,
+          },
         },
       },
     });
     if (!sesi) throw new NotFoundException("Jadwal praktikum tidak ditemukan untuk mata kuliah dan kelas ini pada hari ini");
     if (!sesi.course) throw new BadRequestException("Sesi belum tertaut dengan mata kuliah");
+    // Turunkan program studi dari mata kuliah sesi agar rekap insentif (yang
+    // memfilter per prodi) dapat menemukan baris pertemuan ini.
+    const prodiIdFromCourse = sesi.course.prodiId ?? null;
 
     // Hanya instruktur pengampu mata kuliah (atau admin) yang boleh membuat sesi
     if (actor.role !== "ADMIN_SYSTEM" && sesi.course.instrukturId !== actor.sub) {
@@ -438,16 +448,20 @@ export class AttendanceService {
         where: { sesiId: sesi.id, userId: record.userId, tanggal: day, pertemuanKe: body.pertemuanKe ?? null, deletedAt: null },
       });
       if (existing) {
+        // Lengkapi program studi untuk baris yang dibuat sebelum kolom ini
+        // diadopsi (pertemuan lama), agar ikut dihitung di rekap insentif.
+        const data: any = {
+          status: record.status as any,
+          pertemuanKe: body.pertemuanKe ?? null,
+          materi: body.materi ?? null,
+          correctedBy: actor.sub,
+          correctionReason: reason,
+          oldValue: existing.status,
+        };
+        if (existing.prodiId !== prodiIdFromCourse) data.prodiId = prodiIdFromCourse;
         const updated = await this.prisma.attendance.update({
           where: { id: existing.id },
-          data: {
-            status: record.status as any,
-            pertemuanKe: body.pertemuanKe ?? null,
-            materi: body.materi ?? null,
-            correctedBy: actor.sub,
-            correctionReason: reason,
-            oldValue: existing.status,
-          },
+          data,
         });
         await this.audit.log({
           actorId: actor.sub,
@@ -464,6 +478,7 @@ export class AttendanceService {
             sesiId: sesi.id,
             userId: record.userId,
             labId: sesi.labId,
+            prodiId: prodiIdFromCourse,
             periodeId: sesi.periodeId ?? null,
             tanggal: day,
             pertemuanKe: body.pertemuanKe ?? null,
