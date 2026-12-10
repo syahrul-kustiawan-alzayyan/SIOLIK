@@ -138,6 +138,24 @@ function pesan(error: unknown) {
   return error instanceof ApiError ? error.message : "Data insentif belum dapat dimuat.";
 }
 
+/** Kelompokkan pertemuan rincian insentif per kelas, urut pertemuan naik. */
+function grupPerKelas(pertemuan: Pertemuan[]): Map<string, Pertemuan[]> {
+  const map = new Map<string, Pertemuan[]>();
+  for (const p of pertemuan) {
+    const kunci = p.kelas || "-";
+    const list = map.get(kunci) || [];
+    list.push(p);
+    map.set(kunci, list);
+  }
+  for (const list of map.values()) {
+    list.sort((a, b) => {
+      if (a.tanggal !== b.tanggal) return a.tanggal < b.tanggal ? -1 : 1;
+      return (a.pertemuanKe ?? 0) - (b.pertemuanKe ?? 0);
+    });
+  }
+  return map;
+}
+
 export default function InsentifPage() {
   const [tab, setTab] = useState<Tab>("tarif");
   const [me, setMe] = useState<any>(null);
@@ -1294,57 +1312,85 @@ export default function InsentifPage() {
         }
       >
         {detail && (
-          <>
-            <div className="ops-strip" style={{ marginBottom: 16 }}>
-              <div className="ops-stat">
-                <div className="ops-stat-label">Pertemuan</div>
-                <div className="ops-stat-value">{detail.pertemuanCount}</div>
+          <div className="ins-detail">
+            {/* Ringkasan pengajar */}
+            <div className="ins-detail-hero">
+              <div className="ins-detail-hero-id">
+                <span className="insentif-avatar" aria-hidden="true">
+                  {detail.user.nama.slice(0, 1).toUpperCase()}
+                </span>
+                <div className="ins-detail-hero-text">
+                  <strong>{detail.user.nama}</strong>
+                  <span>{detail.user.email}</span>
+                </div>
               </div>
-              <div className="ops-stat">
-                <div className="ops-stat-label">Tarif</div>
-                <div className="ops-stat-value">{rupiah(detail.tarif)}</div>
-              </div>
-              <div className="ops-stat">
-                <div className="ops-stat-label">Total</div>
-                <div className="ops-stat-value">{rupiah(detail.total)}</div>
+              <div className="ins-detail-hero-stats">
+                <div className="ins-detail-hero-stat">
+                  <span className="ins-detail-hero-value">{detail.pertemuanCount}</span>
+                  <span className="ins-detail-hero-label">Pertemuan</span>
+                </div>
+                <div className="ins-detail-hero-stat">
+                  <span className="ins-detail-hero-value">{rupiah(detail.tarif)}</span>
+                  <span className="ins-detail-hero-label">Tarif / pertemuan</span>
+                </div>
+                <div className="ins-detail-hero-stat is-total">
+                  <span className="ins-detail-hero-value">{rupiah(detail.total)}</span>
+                  <span className="ins-detail-hero-label">Total insentif</span>
+                </div>
               </div>
             </div>
-            <div className="table-wrap">
-              <table className="table">
-                <thead>
-                  <tr>
-                    <th>Tanggal</th>
-                    <th className="num">Pertemuan</th>
-                    <th>Kelas</th>
-                    <th>Lab</th>
-                    <th>Jam</th>
-                    <th>Divalidasi</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {detail.pertemuan.map((p) => (
-                    <tr key={p.id}>
-                      <td>{tanggalPendek(p.tanggal)}</td>
-                      <td className="num">{p.pertemuanKe ?? "-"}</td>
-                      <td>{p.kelas}</td>
-                      <td>{p.labKode}</td>
-                      <td>
-                        {p.jamMulai}–{p.jamSelesai}
-                      </td>
-                      <td>
-                        <span className="badge badge-success" title="Sudah divalidasi KM">
-                          KM
-                        </span>{" "}
-                        <span className="badge badge-success" title="Sudah disetujui kaprodi">
-                          Kaprodi
-                        </span>
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
+
+            {/* Rincian per kelas */}
+            <div className="ins-detail-grouped">
+              {Array.from(grupPerKelas(detail.pertemuan).entries()).map(([kelas, list]) => {
+                const lab = list[0].labKode || "—";
+                return (
+                  <section key={kelas} className="ins-class-group">
+                    <header className="ins-class-group-head">
+                      <div className="ins-class-group-id">
+                        <span className="ins-class-badge">Kelas {kelas}</span>
+                        <span className="ins-class-group-count">{list.length} pertemuan</span>
+                      </div>
+                      <span className="ins-class-group-sub">
+                        {detail.mataKuliah.kode} · {lab}
+                      </span>
+                    </header>
+                    <div className="ins-class-table-wrap">
+                      <table className="table ins-class-table">
+                        <thead>
+                          <tr>
+                            <th>Tanggal</th>
+                            <th className="num">No.</th>
+                            <th>Jam</th>
+                            <th>Validasi</th>
+                          </tr>
+                        </thead>
+                        <tbody>
+                          {list.map((p) => (
+                            <tr key={p.id}>
+                              <td>{tanggalPendek(p.tanggal)}</td>
+                              <td className="num ins-class-meet-no">
+                                {p.pertemuanKe != null ? `P${p.pertemuanKe}` : "—"}
+                              </td>
+                              <td className="ins-class-time">
+                                {p.jamMulai}–{p.jamSelesai}
+                              </td>
+                              <td>
+                                <span className="ins-class-validated">
+                                  <span className="badge badge-success">KM</span>
+                                  <span className="badge badge-success">Kaprodi</span>
+                                </span>
+                              </td>
+                            </tr>
+                          ))}
+                        </tbody>
+                      </table>
+                    </div>
+                  </section>
+                );
+              })}
             </div>
-          </>
+          </div>
         )}
       </Modal>
 
