@@ -1,41 +1,57 @@
 import { expect, test } from "@playwright/test";
+import * as fs from "node:fs";
+import * as path from "node:path";
+import { PrismaClient } from "@prisma/client";
 import { login } from "./helpers";
 
+/**
+ * Muat DATABASE_URL dari .env proyek agar PrismaClient bisa terhubung langsung
+ * ke DB saat pembersihan data uji.
+ */
+(function muatEnv() {
+  if (process.env.DATABASE_URL) return;
+  try {
+    const envPath = path.join(__dirname, "..", ".env");
+    if (fs.existsSync(envPath)) {
+      for (const line of fs.readFileSync(envPath, "utf8").split("\n")) {
+        const m = line.match(/^\s*([A-Za-z_][A-Za-z0-9_]*)\s*=\s*(.*)\s*$/);
+        if (m && !process.env[m[1]]) process.env[m[1]] = m[2].replace(/^"|"$/g, "");
+      }
+    }
+  } catch {
+    /* abaikan */
+  }
+})();
+
+const prisma = new PrismaClient();
+/** Lab bebas jadwal rutin, dipakai agar slot ajukan tidak bentrok. */
+const LAB_BEBAS = "D-II-02";
+/** Tanggal sekali pakai yang dipakai uji (Minggu). */
+const TANGGAL_UJI = new Date("2026-12-20T00:00:00.000Z");
+
+/** Bersihkan sisa data uji: ajukan E2E dan jadwal sekali pakai di lab bebas. */
+async function bersihkanDataUji() {
+  await prisma.jadwalTambahan.deleteMany({
+    where: { pertemuanKe: 99, keterangan: { contains: "E2E" } },
+  });
+  const lab = await prisma.lab.findFirst({ where: { kode: LAB_BEBAS }, select: { id: true } });
+  if (lab) {
+    // Lab ini tidak memiliki jadwal seed, jadi semua jadwal di dalamnya berasal dari uji.
+    await prisma.schedule.deleteMany({
+      where: { labId: lab.id, jenis: "KEGIATAN_KHUSUS" },
+    });
+  }
+}
+
 test.describe("Jadwal Tambahan", () => {
-  test("instruktur dapat mengajukan jadwal tambahan dan melihat daftarnya", async ({ page }) => {
-    await login(page, "instruktur");
-    await page.goto("/jadwal-tambahan");
-    await expect(page.locator("h1.page-title")).toContainText(/jadwal tambahan/i);
-
-    // Buat ajukan jadwal tambahan
-    await page.locator("#jt-matakuliah").fill("Praktikum Dasar Pemrograman");
-    await page.locator("#jt-kelas").fill("E");
-    await page.locator("#jt-lab").selectOption({ index: 1 });
-    await page.locator("#jt-hari").selectOption("4");
-    await page.locator("#jt-mulai").fill("08:00");
-    await page.locator("#jt-selesai").fill("10:00");
-    await page.locator("#jt-tanggal").fill("2026-12-17");
-    await page.locator("#jt-keterangan").fill("Sesi tambahan untuk materi lanjutan E2E");
-
-    await page.getByRole("button", { name: /kirim ajukan/i }).click();
-    await expect(page.locator(".alert-success")).toBeVisible({ timeout: 10000 });
-    await page.waitForFunction(
-      () => document.querySelectorAll("table tbody tr").length > 0 &&
-        Array.from(document.querySelectorAll("table tbody tr")).some(r => r.textContent.includes("Praktikum Dasar Pemrograman")),
-      { timeout: 30000 }
-    );
-
-    // Tab filter status
-    await expect(page.getByRole("button", { name: /semua/i })).toBeVisible();
-    await expect(page.getByRole("button", { name: /menunggu/i })).toBeVisible();
-    await expect(page.getByRole("button", { name: /disetujui/i })).toBeVisible();
-    await expect(page.getByRole("button", { name: /ditolak/i })).toBeVisible();
-
-    // Tabel ajukan - kolom utama
-    await expect(page.locator("table thead th")).toContainText(["Mata Kuliah", "Kelas", "Lab", "Status"]);
+  test.beforeEach(async () => {
+    await bersihkanDataUji();
   });
 
-  test("instruktur mengajukan jadwal tambahan dari halaman kelas absensi", async ({ page }) => {
+  test.afterEach(async () => {
+    await bersihkanDataUji();
+  });
+  test("form ajukan wajib tanggal & pertemuan, tanpa pilihan hari", async ({ page }) => {
     await login(page, "instruktur");
     await page.goto("/attendance");
     await expect(page.locator("h1.page-title")).toContainText(/absensi instruktur/i);
@@ -47,40 +63,108 @@ test.describe("Jadwal Tambahan", () => {
     await expect(page.locator(".class-session-cta")).toBeVisible();
 
     // Tombol ajukan jadwal tambahan berada di bawah tombol buat sesi absensi.
-    const sesiBtn = page.getByRole("link", { name: /buat sesi absensi/i });
-    const jtBtn = page.getByRole("button", { name: /ajukan jadwal tambahan/i });
-    await expect(sesiBtn).toBeVisible();
-    await expect(jtBtn).toBeVisible();
+    await expect(page.getByRole("link", { name: /buat sesi absensi/i })).toBeVisible();
+    await expect(page.getByRole("button", { name: /ajukan jadwal tambahan/i })).toBeVisible();
 
-    // Buka modal: mata kuliah dan kelas terisi otomatis dari kelas yang dibuka.
-    await jtBtn.click();
+    // Buka modal: mata kuliah & kelas terisi otomatis dan tidak bisa diubah.
+    await page.getByRole("button", { name: /ajukan jadwal tambahan/i }).click();
     const dialog = page.getByRole("dialog");
     await expect(dialog).toBeVisible({ timeout: 15000 });
     await expect(dialog).toContainText("Ajukan jadwal tambahan");
-    await expect(dialog).toContainText("Praktikum Dasar Pemrograman");
-    const kelasAwal = new URL(page.url()).pathname.split("/").pop();
-    await expect(dialog.locator("#jt-matakuliah, input[readonly]").first()).not.toHaveValue("");
 
-    // Isi sisa form lalu kirim.
+    const mk = dialog.locator("input[readonly]").nth(0);
+    const kelasField = dialog.locator("input[readonly]").nth(1);
+    await expect(mk).toHaveAttribute("readonly", "");
+    await expect(kelasField).toHaveAttribute("readonly", "");
+    await expect(kelasField).not.toHaveValue("");
+
+    // Tidak ada pilihan hari; hari diturunkan dari tanggal.
+    await expect(dialog.locator("select#jt-hari-modal")).toHaveCount(0);
+
+    // Tanggal & pertemuan wajib diisi.
+    await expect(dialog.locator("#jt-tanggal-modal")).toHaveAttribute("required", "");
+    await expect(dialog.locator("#jt-pertemuan-modal")).toHaveAttribute("required", "");
+
+    // Kirim tanpa tanggal/pertemuan -> form tertahan (validasi native), modal tetap
+    // terbuka dan tidak ada permintaan yang dikirim ke server.
     await dialog.locator("#jt-lab-modal").selectOption({ index: 1 });
-    await dialog.locator("#jt-hari-modal").selectOption("4");
-    await dialog.locator("#jt-keterangan-modal").fill("Ajukan jadwal tambahan dari halaman kelas E2E");
+    let terkirim = false;
+    page.on("request", (r) => {
+      if (r.url().includes("/jadwal-tambahan") && r.method() === "POST") terkirim = true;
+    });
     await dialog.getByRole("button", { name: /kirim ajukan/i }).click();
+    await page.waitForTimeout(700);
+    await expect(dialog).toBeVisible();
+    expect(terkirim).toBe(false);
 
-    // Modal tertutup dan pesan sukses tampil setelah ajukan dikirim.
-    await expect(dialog).not.toBeVisible({ timeout: 15000 });
+    // Isi lengkap lalu kirim. Lab D-II-02 dipilih karena tidak memiliki jadwal
+    // rutin sehingga slot tidak bentrok.
+    const opsiLab = await dialog.locator("#jt-lab-modal option").allTextContents();
+    const labBebas = opsiLab.findIndex((t) => t.startsWith("D-II-02"));
+    expect(labBebas).toBeGreaterThan(0);
+    await dialog.locator("#jt-lab-modal").selectOption({ index: labBebas });
+    await dialog.locator("#jt-tanggal-modal").fill("2026-12-20");
+    await dialog.locator("#jt-pertemuan-modal").fill("99");
+    await dialog.locator("#jt-keterangan-modal").fill("Ajukan jadwal tambahan E2E");
+
+    const post = page.waitForResponse(
+      (r) => r.url().includes("/jadwal-tambahan") && r.request().method() === "POST",
+    );
+    await dialog.getByRole("button", { name: /kirim ajukan/i }).click();
+    await post;
     await expect(page.locator(".alert-success")).toBeVisible({ timeout: 15000 });
-    expect(kelasAwal).toBeTruthy();
+    await expect(dialog).not.toBeVisible({ timeout: 15000 });
+  });
 
-    // Ajukan tercatat: ada baris dengan mata kuliah & kelas yang sama.
+  test("koordinator menyetujui ajukan dan jadwal sekali pakai dibuat", async ({ page }) => {
+    // 1. Instruktur mengajukan dari halaman kelas absensi.
+    await login(page, "instruktur");
+    await page.goto("/attendance");
+    await page.locator(".class-course-group").first().waitFor({ timeout: 15000 });
+    await page.locator(".class-course-group").first().locator(".class-card-badge").first().click();
+    await page.waitForURL(/\/attendance\/class\//);
+
+    await page.getByRole("button", { name: /ajukan jadwal tambahan/i }).click();
+    const dialog = page.getByRole("dialog");
+    await expect(dialog).toBeVisible({ timeout: 15000 });
+    const opsiLab = await dialog.locator("#jt-lab-modal option").allTextContents();
+    const labBebas = opsiLab.findIndex((t) => t.startsWith("D-II-02"));
+    expect(labBebas).toBeGreaterThan(0);
+    await dialog.locator("#jt-lab-modal").selectOption({ index: labBebas });
+    await dialog.locator("#jt-tanggal-modal").fill("2026-12-20");
+    await dialog.locator("#jt-pertemuan-modal").fill("99");
+    await dialog.locator("#jt-keterangan-modal").fill("Ajukan sekali pakai E2E");
+
+    const post = page.waitForResponse(
+      (r) => r.url().includes("/jadwal-tambahan") && r.request().method() === "POST",
+    );
+    await dialog.getByRole("button", { name: /kirim ajukan/i }).click();
+    await post;
+    await expect(page.locator(".alert-success")).toBeVisible({ timeout: 15000 });
+
+    // 2. Koordinator menyetujui ajukan tersebut.
+    await login(page, "koordinator");
     await page.goto("/jadwal-tambahan");
     await expect(page.locator("table tbody tr").first()).toBeVisible({ timeout: 20000 });
+
+    const row = page.locator("table tbody tr").filter({ hasText: "20 Des" }).first();
+    await expect(row).toBeVisible({ timeout: 15000 });
+
+    const approve = page.waitForResponse((r) =>
+      r.url().includes("/jadwal-tambahan/") &&
+      r.url().includes("/setujui") &&
+      r.request().method() === "PATCH",
+    );
+    await row.getByRole("button", { name: /setujui/i }).click();
+    const confirmDialog = page.getByRole("dialog");
+    await confirmDialog.waitFor({ timeout: 10000 });
+    await confirmDialog.getByRole("button", { name: /setujui/i }).click();
+    const approveRes = await approve;
+    expect(approveRes.status()).toBe(200);
+
+    await expect(page.locator(".alert-success")).toBeVisible({ timeout: 15000 });
     await expect(
-      page
-        .locator("table tbody tr")
-        .filter({ has: page.getByText("Praktikum Dasar Pemrograman", { exact: true }) })
-        .filter({ has: page.locator(`td:nth-child(2):text-is("${kelasAwal}")`) })
-        .first(),
-    ).toBeVisible();
+      page.locator("table tbody tr").filter({ hasText: "Disetujui" }).first(),
+    ).toBeVisible({ timeout: 20000 });
   });
 });

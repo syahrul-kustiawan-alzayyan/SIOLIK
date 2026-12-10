@@ -19,6 +19,14 @@ const STATUS_OPTIONS = [
 
 const HARI_NAMA = ["Minggu", "Senin", "Selasa", "Rabu", "Kamis", "Jumat", "Sabtu"];
 
+/** Ringkasan hari dari tanggal berformat YYYY-MM-DD (zona lokal). */
+function dayNameFromDate(dateStr: string) {
+  if (!dateStr) return "-";
+  const d = new Date(`${dateStr}T00:00:00`);
+  if (Number.isNaN(d.getTime())) return "-";
+  return HARI_NAMA[d.getDay()];
+}
+
 type CourseOption = {
   id: string;
   kode: string;
@@ -110,7 +118,6 @@ export default function InstrukturClassAttendance({
   const [jtSaving, setJtSaving] = useState(false);
   const [jtForm, setJtForm] = useState({
     labId: "",
-    hari: "",
     jamMulai: "08:00",
     jamSelesai: "10:00",
     tanggal: "",
@@ -352,7 +359,6 @@ export default function InstrukturClassAttendance({
     setMsg(null);
     setJtForm({
       labId: "",
-      hari: "",
       jamMulai: "08:00",
       jamSelesai: "10:00",
       tanggal: "",
@@ -368,7 +374,6 @@ export default function InstrukturClassAttendance({
       const lab = sched?.labKode ? labs.find((l) => l.kode === sched.labKode) : undefined;
       setJtForm({
         labId: lab?.id ?? "",
-        hari: "",
         jamMulai: sched?.jamMulai ?? "08:00",
         jamSelesai: sched?.jamSelesai ?? "10:00",
         tanggal: "",
@@ -383,21 +388,31 @@ export default function InstrukturClassAttendance({
   async function submitJadwalTambahan(e: React.FormEvent) {
     e.preventDefault();
     if (!course) return;
+    if (!jtForm.tanggal) {
+      setMsg({ type: "danger", text: "Tanggal pelaksanaan wajib diisi." });
+      return;
+    }
+    if (!jtForm.pertemuanKe) {
+      setMsg({ type: "danger", text: "Pertemuan ke wajib diisi." });
+      return;
+    }
     setJtSaving(true);
     setMsg(null);
     try {
-      const body: any = {
-        mataKuliah: course.nama,
-        kelas,
-        labId: jtForm.labId,
-        hari: Number(jtForm.hari),
-        jamMulai: jtForm.jamMulai,
-        jamSelesai: jtForm.jamSelesai,
-        keterangan: jtForm.keterangan.trim(),
-      };
-      if (jtForm.tanggal) body.tanggal = jtForm.tanggal;
-      if (jtForm.pertemuanKe) body.pertemuanKe = Number(jtForm.pertemuanKe);
-      await api("/jadwal-tambahan", { method: "POST", body });
+      await api("/jadwal-tambahan", {
+        method: "POST",
+        body: {
+          mataKuliah: course.nama,
+          mataKuliahId: course.id,
+          kelas,
+          labId: jtForm.labId,
+          jamMulai: jtForm.jamMulai,
+          jamSelesai: jtForm.jamSelesai,
+          tanggal: jtForm.tanggal,
+          pertemuanKe: Number(jtForm.pertemuanKe),
+          keterangan: jtForm.keterangan.trim(),
+        },
+      });
       setJtOpen(false);
       setMsg({
         type: "success",
@@ -908,23 +923,13 @@ export default function InstrukturClassAttendance({
               </select>
             </div>
             <div className="ui-modal-field">
-              <label className="ui-modal-label" htmlFor="jt-hari-modal">
-                Hari
-              </label>
-              <select
-                id="jt-hari-modal"
+              <span className="ui-modal-label">Hari</span>
+              <input
                 className="ui-modal-input"
-                value={jtForm.hari}
-                onChange={(e) => setJtForm({ ...jtForm, hari: e.target.value })}
-                required
-              >
-                <option value="">Pilih hari</option>
-                {HARI_NAMA.map((h, i) => (
-                  <option key={i} value={String(i)}>
-                    {h}
-                  </option>
-                ))}
-              </select>
+                value={dayNameFromDate(jtForm.tanggal)}
+                readOnly
+                title="Hari ditentukan otomatis dari tanggal"
+              />
             </div>
           </div>
 
@@ -960,7 +965,7 @@ export default function InstrukturClassAttendance({
           <div className="ui-modal-grid">
             <div className="ui-modal-field">
               <label className="ui-modal-label" htmlFor="jt-tanggal-modal">
-                Tanggal (opsional)
+                Tanggal
               </label>
               <input
                 id="jt-tanggal-modal"
@@ -968,11 +973,12 @@ export default function InstrukturClassAttendance({
                 type="date"
                 value={jtForm.tanggal}
                 onChange={(e) => setJtForm({ ...jtForm, tanggal: e.target.value })}
+                required
               />
             </div>
             <div className="ui-modal-field">
               <label className="ui-modal-label" htmlFor="jt-pertemuan-modal">
-                Pertemuan ke (opsional)
+                Pertemuan ke
               </label>
               <input
                 id="jt-pertemuan-modal"
@@ -981,6 +987,7 @@ export default function InstrukturClassAttendance({
                 min={1}
                 value={jtForm.pertemuanKe}
                 onChange={(e) => setJtForm({ ...jtForm, pertemuanKe: e.target.value })}
+                required
               />
             </div>
           </div>
@@ -999,6 +1006,11 @@ export default function InstrukturClassAttendance({
               required
             />
           </div>
+
+          <p className="ui-modal-hint">
+            Jadwal tambahan bersifat <strong>sekali pakai</strong> (tidak berulang). Setelah
+            disetujui koordinator, Anda dapat membuat absensi pada tanggal yang diajukan.
+          </p>
         </form>
       </Modal>
 

@@ -286,6 +286,8 @@ model JadwalTambahan {
   instrukturId  String
   instruktur    User                   @relation("InstrukturAjuan", fields: [instrukturId], references: [id])
   mataKuliah    String
+  mataKuliahId  String?
+  course        MataKuliah?            @relation(fields: [mataKuliahId], references: [id])
   kelas         String
   labId         String
   lab           Lab                    @relation(fields: [labId], references: [id])
@@ -325,6 +327,7 @@ model MataKuliah {
   dosen      User?      @relation("MataKuliahDosen", fields: [dosenId], references: [id])
   instruktur User?      @relation("MataKuliahInstruktur", fields: [instrukturId], references: [id])
   schedules  Schedule[]
+  jadwalTambahan JadwalTambahan[]
   incentiveRates IncentiveRate[]
   prodi      Prodi?     @relation(fields: [prodiId], references: [id])
   prodiId    String?

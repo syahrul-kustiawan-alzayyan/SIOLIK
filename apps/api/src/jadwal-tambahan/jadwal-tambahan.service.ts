@@ -6,11 +6,9 @@ import {
 } from "@nestjs/common";
 import { PrismaService } from "../prisma/prisma.service";
 import { NotificationsService } from "../notifications/notifications.service";
-import {
-  CreateJadwalTambahanDto,
-} from "./dto/jadwal-tambahan.dto";
+import { CreateJadwalTambahanDto } from "./dto/jadwal-tambahan.dto";
 import { findScheduleConflict } from "../common/schedule-conflict";
-import { startOfJakartaDay } from "../common/time";
+import { dayOfWeekJakarta, startOfJakartaDay } from "../common/time";
 
 type Actor = {
   sub: string;
@@ -25,10 +23,7 @@ export class JadwalTambahanService {
     private notif: NotificationsService,
   ) {}
 
-  async findAll(
-    q: any,
-    actor: Actor,
-  ) {
+  async findAll(q: any, actor: Actor) {
     const where: any = {};
     if (actor.role !== "ADMIN_SYSTEM" && actor.role !== "COORDINATOR") {
       // Instruktur/asisten hanya melihat ajuan milik sendiri.
@@ -36,7 +31,7 @@ export class JadwalTambahanService {
     }
     if (q.status) where.status = q.status;
 
-    const items = await this.prisma.jadwalTambahan.findMany({
+    return this.prisma.jadwalTambahan.findMany({
       where,
       include: {
         instruktur: { select: { id: true, nama: true, email: true, role: true } },
@@ -47,8 +42,6 @@ export class JadwalTambahanService {
       take: Number(q.limit ?? 50),
       skip: Number(q.offset ?? 0),
     });
-
-    return items;
   }
 
   async create(dto: CreateJadwalTambahanDto, actor: Actor) {
@@ -60,54 +53,71 @@ export class JadwalTambahanService {
       throw new ForbiddenException("Hanya instruktur atau asisten dosen yang dapat mengajukan jadwal tambahan.");
     }
 
-    // Validasi tidak boleh di masa lalu untuk tanggal kalender.
+    // Tanggal wajib dan tidak boleh di masa lalu.
+    if (!dto.tanggal) throw new BadRequestException("Tanggal pelaksanaan wajib diisi.");
+    if (dto.pertemuanKe === undefined || dto.pertemuanKe === null) {
+      throw new BadRequestException("Pertemuan ke wajib diisi.");
+    }
+    const day = startOfJakartaDay(dto.tanggal);
+    if (Number.isNaN(day.getTime())) throw new BadRequestException("Tanggal tidak valid.");
     const today = startOfJakartaDay(new Date());
-    if (dto.tanggal) {
-      const day = startOfJakartaDay(new Date(dto.tanggal));
-      if (Number.isNaN(day.getTime())) {
-        throw new BadRequestException("Tanggal tidak valid.");
-      }
-      if (day.getTime() < today.getTime()) {
-        throw new BadRequestException("Tanggal jadwal tidak boleh di masa lalu.");
-      }
+    if (day.getTime() < today.getTime()) {
+      throw new BadRequestException("Tanggal jadwal tidak boleh di masa lalu.");
     }
 
-    // Cek bentrok dengan jadwal praktikum dan peminjaman yang disetujui.
-    const tanggalMulai = dto.tanggal ? new Date(dto.tanggal) : today;
-    const tanggalSelesai = dto.tanggal ? new Date(dto.tanggal) : today;
+    // Hari selalu diturunkan dari tanggal agar konsisten (ajukan sekali pakai).
+    const hari = dayOfWeekJakarta(day);
+
+    // Validasi mata kuliah (bila dikirim) benar-benar diampu pengaju.
+    let mataKuliahNama = dto.mataKuliah;
+    if (dto.mataKuliahId) {
+      const course = await this.prisma.mataKuliah.findFirst({
+        where: { id: dto.mataKuliahId, deletedAt: null, status: "AKTIF" },
+        select: { id: true, nama: true, instrukturId: true, asistenIds: true },
+      });
+      if (!course) throw new NotFoundException("Mata kuliah tidak ditemukan.");
+      const milik =
+        actor.role === "ADMIN_SYSTEM" ||
+        course.instrukturId === actor.sub ||
+        course.asistenIds.includes(actor.sub);
+      if (!milik) {
+        throw new ForbiddenException("Mata kuliah ini bukan milik Anda.");
+      }
+      // Nama resmi dari database agar konsisten dengan halaman kelas.
+      mataKuliahNama = course.nama;
+    }
 
     const conflict = await findScheduleConflict(this.prisma, {
       labId: dto.labId,
-      hari: dto.hari,
+      hari,
       jamMulai: dto.jamMulai,
       jamSelesai: dto.jamSelesai,
-      tanggalMulai,
-      tanggalSelesai,
+      tanggalMulai: day,
+      tanggalSelesai: day,
     });
     if (conflict.conflict) {
       const item = conflict.item as any;
-      let detail = "";
-      if (conflict.type === "jadwal") {
-        detail = `bentrok dengan jadwal ${item.mataKuliah} Kelas ${item.kelas}`;
-      } else {
-        detail = `bentrok dengan peminjaman lab ${item.kodePengajuan ?? item.id}`;
-      }
+      const detail =
+        conflict.type === "jadwal"
+          ? `bentrok dengan jadwal ${item.mataKuliah} Kelas ${item.kelas}`
+          : `bentrok dengan peminjaman lab ${item.kodePengajuan ?? item.id}`;
       throw new BadRequestException(
-        `Jadwal tidak tersedia: ${detail} pada hari ${dto.hari} ${dto.jamMulai}–${dto.jamSelesai}.`,
+        `Jadwal tidak tersedia: ${detail} pada ${dto.jamMulai}–${dto.jamSelesai}.`,
       );
     }
 
     const created = await this.prisma.jadwalTambahan.create({
       data: {
         instrukturId: actor.sub,
-        mataKuliah: dto.mataKuliah,
+        mataKuliah: mataKuliahNama,
+        mataKuliahId: dto.mataKuliahId ?? null,
         kelas: dto.kelas,
         labId: dto.labId,
-        hari: dto.hari,
+        hari,
         jamMulai: dto.jamMulai,
         jamSelesai: dto.jamSelesai,
-        tanggal: dto.tanggal ? new Date(dto.tanggal) : null,
-        pertemuanKe: dto.pertemuanKe ?? null,
+        tanggal: day,
+        pertemuanKe: dto.pertemuanKe,
         keterangan: dto.keterangan,
         status: "DIAJUKAN",
       },
@@ -119,10 +129,7 @@ export class JadwalTambahanService {
 
     // Notifikasi ke koordinator dan admin.
     const pengawas = await this.prisma.user.findMany({
-      where: {
-        role: { in: ["ADMIN_SYSTEM", "COORDINATOR"] },
-        deletedAt: null,
-      },
+      where: { role: { in: ["ADMIN_SYSTEM", "COORDINATOR"] }, deletedAt: null },
       select: { id: true, nama: true },
     });
     for (const p of pengawas) {
@@ -136,6 +143,11 @@ export class JadwalTambahanService {
     return created;
   }
 
+  /**
+   * Setujui ajukan: buat jadwal praktikum sekali pakai (bukan berulang) pada
+   * tanggal yang diajukan agar instruktur dapat membuat absensi di waktu
+   * tersebut. Rentang tanggal sengenden dibuat sama (mulai = selesai).
+   */
   async setujui(id: string, catatan: string | undefined, reviewerId: string) {
     const existing = await this.prisma.jadwalTambahan.findUnique({
       where: { id },
@@ -150,6 +162,64 @@ export class JadwalTambahanService {
     if (existing.status !== "DIAJUKAN") {
       throw new BadRequestException("Ajukan sudah diproses sebelumnya.");
     }
+    if (!existing.tanggal) {
+      throw new BadRequestException("Ajukan tanpa tanggal tidak dapat disetujui.");
+    }
+
+    const day = startOfJakartaDay(existing.tanggal);
+    const hari = dayOfWeekJakarta(day);
+
+    // Cegah bentrok ganda pada lab & jam yang sama saat jadwal dibuat.
+    const conflict = await findScheduleConflict(this.prisma, {
+      labId: existing.labId,
+      hari,
+      jamMulai: existing.jamMulai,
+      jamSelesai: existing.jamSelesai,
+      tanggalMulai: day,
+      tanggalSelesai: day,
+    });
+    if (conflict.conflict) {
+      throw new BadRequestException(
+        "Tidak dapat menyetujui: lab sudah terpakai pada tanggal dan jam tersebut.",
+      );
+    }
+
+    const periode = await this.prisma.periode.findFirst({
+      where: { isCurrent: true },
+      select: { id: true, nama: true },
+    });
+
+    // Ambil mata kuliah & asisten bila ajukan dibuat dari halaman kelas absensi.
+    const course = existing.mataKuliahId
+      ? await this.prisma.mataKuliah.findFirst({
+          where: { id: existing.mataKuliahId, deletedAt: null },
+          select: { id: true, asistenIds: true },
+        })
+      : await this.prisma.mataKuliah.findFirst({
+          where: { deletedAt: null, nama: existing.mataKuliah },
+          select: { id: true, asistenIds: true },
+        });
+
+    const jadwal = await this.prisma.schedule.create({
+      data: {
+        labId: existing.labId,
+        mataKuliahId: course?.id ?? existing.mataKuliahId ?? null,
+        mataKuliah: existing.mataKuliah,
+        kelas: existing.kelas,
+        pengampuId: existing.instrukturId,
+        asistenIds: course?.asistenIds ?? [],
+        hari,
+        jamMulai: existing.jamMulai,
+        jamSelesai: existing.jamSelesai,
+        // Sekali pakai: rentang tanggal hanya satu hari.
+        tanggalMulai: day,
+        tanggalSelesai: day,
+        semester: periode?.nama ?? "Jadwal Tambahan",
+        jenis: "KEGIATAN_KHUSUS",
+        status: "AKTIF",
+        periodeId: periode?.id ?? null,
+      },
+    });
 
     const updated = await this.prisma.jadwalTambahan.update({
       where: { id },
@@ -163,10 +233,10 @@ export class JadwalTambahanService {
     await this.notif.create(
       existing.instrukturId,
       "JADWAL_TAMBAHAN_DISETUJUI",
-      `Ajukan jadwal tambahan ${existing.mataKuliah} Kelas ${existing.kelas} telah disetujui koordinator.`,
+      `Ajukan jadwal tambahan ${existing.mataKuliah} Kelas ${existing.kelas} telah disetujui. Jadwal sekali pakai dibuat pada tanggal yang diajukan; Anda dapat membuat absensi di waktu tersebut.`,
     );
 
-    return updated;
+    return { ...updated, jadwalId: jadwal.id };
   }
 
   async tolak(id: string, alasan: string, reviewerId: string) {

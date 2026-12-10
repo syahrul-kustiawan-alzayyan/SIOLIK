@@ -1,6 +1,10 @@
-import { IsDateString, IsInt, IsOptional, IsString, Max, MaxLength, Min, MinLength } from "class-validator";
+import { IsDateString, IsInt, IsOptional, IsString, MaxLength, Min, MinLength } from "class-validator";
 import { Type } from "class-transformer";
 
+/**
+ * Ajukan jadwal tambahan sekali pakai. Hari tidak dikirim dari klien karena
+ * selalu diturunkan dari tanggal agar tidak bisa berbeda.
+ */
 export class CreateJadwalTambahanDto {
   @IsString()
   @MinLength(3)
@@ -15,11 +19,6 @@ export class CreateJadwalTambahanDto {
   @IsString()
   labId: string;
 
-  @IsInt()
-  @Min(0)
-  @Max(6)
-  hari: number;
-
   @IsString()
   @MinLength(4)
   jamMulai: string;
@@ -28,20 +27,24 @@ export class CreateJadwalTambahanDto {
   @MinLength(4)
   jamSelesai: string;
 
-  @IsOptional()
+  /** Tanggal pelaksanaan (wajib). Sesi bersifat sekali pakai pada tanggal ini. */
   @IsDateString()
-  tanggal?: string;
+  tanggal: string;
 
-  @IsOptional()
   @Type(() => Number)
   @IsInt()
   @Min(1)
-  pertemuanKe?: number;
+  pertemuanKe: number;
 
   @IsString()
   @MinLength(5)
   @MaxLength(1000)
   keterangan: string;
+
+  /** Referensi mata kuliah saat ajukan dibuat dari halaman kelas absensi. */
+  @IsOptional()
+  @IsString()
+  mataKuliahId?: string;
 }
 
 export class SetujuiJadwalTambahanDto {

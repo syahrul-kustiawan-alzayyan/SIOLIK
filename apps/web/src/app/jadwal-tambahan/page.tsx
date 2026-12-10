@@ -24,7 +24,6 @@ const EMPTY = {
   mataKuliah: "",
   kelas: "",
   labId: "",
-  hari: "",
   jamMulai: "08:00",
   jamSelesai: "10:00",
   tanggal: "",
@@ -90,13 +89,28 @@ export default function JadwalTambahanPage() {
   async function create(e: React.FormEvent) {
     e.preventDefault();
     setMsg(null);
+    if (!form.tanggal) {
+      setMsg({ type: "danger", text: "Tanggal pelaksanaan wajib diisi." });
+      return;
+    }
+    if (!form.pertemuanKe) {
+      setMsg({ type: "danger", text: "Pertemuan ke wajib diisi." });
+      return;
+    }
     try {
-      const body: any = { ...form };
-      body.hari = Number(body.hari);
-      if (body.pertemuanKe) body.pertemuanKe = Number(body.pertemuanKe);
-      else delete body.pertemuanKe;
-      if (!body.tanggal) delete body.tanggal;
-      await api("/jadwal-tambahan", { method: "POST", body });
+      await api("/jadwal-tambahan", {
+        method: "POST",
+        body: {
+          mataKuliah: form.mataKuliah.trim(),
+          kelas: form.kelas.trim(),
+          labId: form.labId,
+          jamMulai: form.jamMulai,
+          jamSelesai: form.jamSelesai,
+          tanggal: form.tanggal,
+          pertemuanKe: Number(form.pertemuanKe),
+          keterangan: form.keterangan.trim(),
+        },
+      });
       setMsg({ type: "success", text: "Ajukan jadwal tambahan terkirim. Tunggu persetujuan koordinator." });
       setForm({ ...EMPTY, jamMulai: "08:00", jamSelesai: "10:00" });
       load();
@@ -229,22 +243,6 @@ export default function JadwalTambahanPage() {
               </div>
               <div className="form-row">
                 <div className="field">
-                  <label htmlFor="jt-hari">Hari</label>
-                  <select
-                    id="jt-hari"
-                    value={form.hari}
-                    onChange={(e) => setForm({ ...form, hari: e.target.value })}
-                    required
-                  >
-                    <option value="">Pilih hari</option>
-                    {HARI.map((h, i) => (
-                      <option key={i} value={String(i)}>
-                        {h}
-                      </option>
-                    ))}
-                  </select>
-                </div>
-                <div className="field">
                   <label htmlFor="jt-mulai">Jam Mulai</label>
                   <input
                     id="jt-mulai"
@@ -269,17 +267,18 @@ export default function JadwalTambahanPage() {
               </div>
               <div className="form-row">
                 <div className="field">
-                  <label htmlFor="jt-tanggal">Tanggal (opsional)</label>
+                  <label htmlFor="jt-tanggal">Tanggal</label>
                   <input
                     id="jt-tanggal"
                     className="input"
                     type="date"
                     value={form.tanggal}
                     onChange={(e) => setForm({ ...form, tanggal: e.target.value })}
+                    required
                   />
                 </div>
                 <div className="field">
-                  <label htmlFor="jt-pertemuan">Pertemuan Ke (opsional)</label>
+                  <label htmlFor="jt-pertemuan">Pertemuan Ke</label>
                   <input
                     id="jt-pertemuan"
                     className="input"
@@ -287,6 +286,7 @@ export default function JadwalTambahanPage() {
                     min={1}
                     value={form.pertemuanKe}
                     onChange={(e) => setForm({ ...form, pertemuanKe: e.target.value })}
+                    required
                   />
                 </div>
               </div>
