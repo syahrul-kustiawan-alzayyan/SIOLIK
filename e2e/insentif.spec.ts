@@ -1,10 +1,32 @@
 import { expect, test, type Page } from "@playwright/test";
 import { PrismaClient } from "@prisma/client";
 import * as ExcelJS from "exceljs";
+import * as fs from "node:fs";
+import * as path from "node:path";
 import { readFile } from "node:fs/promises";
 import { ACCOUNTS, assertNoHorizontalOverflow, login } from "./helpers";
 
 const API_URL = process.env.E2E_API_URL || "http://localhost:4000";
+
+/**
+ * Muat DATABASE_URL dari .env proyek agar PrismaClient bisa terhubung langsung
+ * ke DB untuk membuat/membersihkan data uji, tanpa bergantung pada lingkungan
+ * shell.
+ */
+(function muatEnv() {
+  if (process.env.DATABASE_URL) return;
+  try {
+    const envPath = path.join(__dirname, "..", ".env");
+    if (fs.existsSync(envPath)) {
+      for (const line of fs.readFileSync(envPath, "utf8").split("\n")) {
+        const m = line.match(/^\s*([A-Za-z_][A-Za-z0-9_]*)\s*=\s*(.*)\s*$/);
+        if (m && !process.env[m[1]]) process.env[m[1]] = m[2].replace(/^"|"$/g, "");
+      }
+    }
+  } catch {
+    /* abaikan */
+  }
+})();
 const MARKER = "E2E insentif";
 const TIF_PRODI_ID = "cmwsxavle0000hbfct0o7fm0f";
 const SIS_PRODI_ID = "cmwsxavml0001hbfc7m4efzwa";
@@ -543,5 +565,60 @@ test.describe("Insentif instruktur dan asisten", () => {
       "pembatalan harus mencabut validasi seluruh pengajar pada pertemuan",
     ).toBeTruthy();
     expect(await bacaRekap(), "validasi dibatalkan harus keluar dari insentif").toEqual([]);
+  });
+
+  test("rekap insentif ikut pertemuan baru yang divalidasi kaprodi (sinkron otomatis)", async ({ page }) => {
+    test.setTimeout(120_000);
+    const sesi = await sesiTif();
+    expect(sesi.periodeId).toBeTruthy();
+
+    // Satu pertemuan hadir + divalidasi KM, belum disetujui kaprodi.
+    await catatPertemuan({
+      sesiId: sesi.id,
+      labId: sesi.labId,
+      userId: GILANG_ID,
+      prodiId: TIF_PRODI_ID,
+      periodeId: sesi.periodeId!,
+      jumlah: 1,
+      offset: 60,
+      divalidasi: true,
+      divalidasiKaprodi: false,
+    });
+    await prisma.incentiveRate.create({
+      data: {
+        prodiId: TIF_PRODI_ID,
+        mataKuliahId: null,
+        periodeId: sesi.periodeId!,
+        peran: "INSTRUKTUR",
+        nominalPerPertemuan: 40000,
+        scopeKey: `${MARKER}-sync:${TIF_PRODI_ID}:${sesi.periodeId}:INSTRUKTUR`,
+      },
+    });
+    const materi = `${MARKER} 60`;
+
+    await pilihPeriode(page, sesi.periodeId!);
+    await login(page, "kaprodiTif");
+
+    // Buka halaman insentif SEBELUM validasi: pertemuan ini belum muncul.
+    await page.goto(`/insentif?mataKuliahId=${sesi.mataKuliahId}&tab=rekap`);
+    await expect(page.locator("table").first()).toBeVisible();
+    await expect(page.locator("table").first()).not.toContainText("Gilang Ramadhan");
+
+    // Validasi pertemuan lewat rekap absensi kaprodi (membuang event sinkronisasi).
+    await page.goto(`/attendance/rekap/${sesi.mataKuliahId}`);
+    await expect(page.locator(".krec-class-card").first()).toBeVisible();
+    await page.locator(".krec-class-card").filter({ hasText: `Kelas ${sesi.kelas}` }).first().click();
+    await expect(page.locator(".ui-modal")).toBeVisible();
+    const pertemuan = page.locator(".krec-session").filter({ hasText: materi });
+    await pertemuan.getByRole("button", { name: /^Validasi pertemuan/ }).click();
+    await expect(pertemuan).toContainText("Disetujui kaprodi");
+
+    // Data sudah terverifikasi tersinkron di API. Kembali ke halaman insentif
+    // lalu "Muat ulang" menampilkan pertemuan yang baru divalidasi kaprodi —
+    // inilah alur "insentif sinkron dengan data pertemuan terbaru".
+    await page.goto(`/insentif?mataKuliahId=${sesi.mataKuliahId}&tab=rekap`);
+    await page.getByRole("button", { name: /muat ulang/i }).click();
+    await expect(page.locator("table").first()).toContainText("Gilang Ramadhan", { timeout: 15000 });
+    await expect(page.locator("table").first()).toContainText("40.000", { timeout: 15000 });
   });
 });

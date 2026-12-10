@@ -115,13 +115,21 @@ export async function setKaprodiSessionValidation(args: {
   pertemuanKe: number | null;
   validated: boolean;
 }) {
-  return api<{ ok: boolean; sesiId: string; updated: number; eligible: number }>(
+  const hasil = await api<{ ok: boolean; sesiId: string; updated: number; eligible: number }>(
     "/attendance/kaprodi/validate-session",
     {
       method: "POST",
       body: args,
     },
   );
+  // Beri tahu halaman insentif (jika terbuka di tab lain / SPA) agar rekap
+  // ikut data pertemuan yang baru divalidasi tanpa perlu klik "Muat ulang".
+  try {
+    window.dispatchEvent(new CustomEvent("labops:insentif-updated"));
+  } catch {
+    /* abaikan */
+  }
+  return hasil;
 }
 
 /** Tanggal lengkap Indonesia dengan nama hari, zona Jakarta. */

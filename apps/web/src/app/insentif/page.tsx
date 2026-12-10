@@ -160,6 +160,12 @@ export default function InsentifPage() {
   const [instrukturPageSize, setInstrukturPageSize] = useState(10);
   const [asistenPage, setAsistenPage] = useState(1);
   const [asistenPageSize, setAsistenPageSize] = useState(10);
+  /**
+   * Fallback ke periode aktif saat tidak ada periode yang tersimpan di perangkat.
+   * Ini memastikan insentif selalu menampilkan data pertemuan terbaru yang
+   * divalidasi (periode berjalan), bukan periode lama yang masih tersimpan.
+   */
+  const [autoPeriode, setAutoPeriode] = useState(false);
   const { confirm, dialog: confirmDialog } = useConfirm();
 
   const isPengajar =
@@ -178,7 +184,11 @@ export default function InsentifPage() {
 
   const queryOf = useCallback(
     (withFilters = true) => {
-      const params = new URLSearchParams(withPeriode({}));
+      const base = withPeriode({});
+      // Bila perangkat tidak menyimpan periode, pakai periode aktif yang
+      // dilaporkan server agar rekap ikut pertemuan terbaru yang divalidasi.
+      if (!base.periodeId && autoPeriode) base.periodeId = rekapData?.periodeId;
+      const params = new URLSearchParams(base);
       if (prodiId) params.set("prodiId", prodiId);
       if (withFilters) {
         if (courseFilter) params.set("mataKuliahId", courseFilter);
@@ -189,7 +199,7 @@ export default function InsentifPage() {
       const query = params.toString();
       return query ? `?${query}` : "";
     },
-    [prodiId, courseFilter, pertemuanDari, pertemuanSampai, search],
+    [prodiId, courseFilter, pertemuanDari, pertemuanSampai, search, autoPeriode, rekapData?.periodeId],
   );
 
   const load = useCallback(async () => {
@@ -210,6 +220,12 @@ export default function InsentifPage() {
     }
   }, [me, isPengajar, queryOf]);
 
+  // Tanpa periode yang tersimpan di perangkat, kuncikan ke periode aktif
+  // (yang dilaporkan server) agar rekap menampilkan pertemuan terbaru.
+  useEffect(() => {
+    if (rekapData && !getSelectedPeriodeId()) setAutoPeriode(true);
+  }, [rekapData]);
+
   useEffect(() => {
     void load();
   }, [load]);
@@ -218,6 +234,15 @@ export default function InsentifPage() {
     const handler = () => void load();
     window.addEventListener("labops:periode-changed", handler);
     return () => window.removeEventListener("labops:periode-changed", handler);
+  }, [load]);
+
+  // Muat ulang rekap insentif begitu validasi kaprodi dilakukan di halaman
+  // rekap (rekap kaprodi / panel admin), agar data pertemuan terbaru yang
+  // divalidasi langsung terlihat tanpa menunggu klik "Muat ulang".
+  useEffect(() => {
+    const handler = () => void load();
+    window.addEventListener("labops:insentif-updated", handler);
+    return () => window.removeEventListener("labops:insentif-updated", handler);
   }, [load]);
 
   const changeTab = (next: Tab) => {
@@ -603,7 +628,9 @@ export default function InsentifPage() {
     setExporting(true);
     setMsg(null);
     try {
-      const params = new URLSearchParams(withPeriode({}));
+      const base = withPeriode({});
+      if (!base.periodeId && autoPeriode) base.periodeId = rekapData?.periodeId;
+      const params = new URLSearchParams(base);
       if (prodiId) params.set("prodiId", prodiId);
       if (courseFilter) params.set("mataKuliahId", courseFilter);
       if (pertemuanDari) params.set("pertemuanDari", pertemuanDari);

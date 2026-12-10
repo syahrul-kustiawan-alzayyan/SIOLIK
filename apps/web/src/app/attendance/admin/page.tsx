@@ -92,6 +92,15 @@ function SessionEditor({
       });
       setReason("");
       onSaved();
+      // Validasi/batal validasi kaprodi mengubah hitungan insentif; beri tahu
+      // halaman insentif agar memuat ulang datanya.
+      if ("validateKaprodi" in extra) {
+        try {
+          window.dispatchEvent(new CustomEvent("labops:insentif-updated"));
+        } catch {
+          /* abaikan */
+        }
+      }
     } catch (e: any) {
       setError(e.message);
     } finally {
