@@ -12251,7 +12251,8 @@ a.instr-row-title:hover {
   box-shadow: 0 12px 22px -14px rgba(11, 87, 190, 0.95);
 }
 .kmv-btn-primary:disabled {
-  background: #B9CEE9;
+  background: #DFE9F7;
+  color: #6C86A6;
   box-shadow: none;
   cursor: not-allowed;
 }
