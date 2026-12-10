@@ -29,6 +29,7 @@ const NAV: NavItem[] = [
   { href: "/kaprodi", label: "Dasbor Kaprodi", icon: "database", roles: ["ADMIN_SYSTEM", "LEADER", "KAPRODI"], group: "Operasi Laboratorium" },
   { href: "/instruktur", label: "Dasbor Instruktur", icon: "code", roles: ["INSTRUKTUR", "ASISTEN_DOSEN"], group: "Operasi Laboratorium" },
   { href: "/schedules", label: "Jadwal", icon: "calendar", roles: ["ADMIN_SYSTEM", "COORDINATOR", "USER", "LEADER", "INSTRUKTUR", "ASISTEN_DOSEN", "KAPRODI"], group: "Operasi Laboratorium", coordGroup: "Operasi Laboratorium" },
+  { href: "/jadwal-tambahan", label: "Jadwal Tambahan", icon: "calendar", roles: ["ADMIN_SYSTEM", "COORDINATOR", "INSTRUKTUR", "ASISTEN_DOSEN"], group: "Operasi Laboratorium", coordGroup: "Operasi Laboratorium" },
   { href: "/courses", label: "Mata Kuliah", icon: "code", roles: ["ADMIN_SYSTEM", "COORDINATOR", "KAPRODI"], group: "Manajemen Data", coordGroup: "Manajemen Pengajar" },
   { href: "/dosen", label: "Dosen", icon: "users", roles: ["ADMIN_SYSTEM", "COORDINATOR", "KAPRODI"], group: "Manajemen Data", coordGroup: "Manajemen Pengajar", hiddenFor: ["INSTRUKTUR", "ASISTEN_DOSEN"] },
   { href: "/staff", label: "Asisten & Dosen", icon: "staff", roles: ["ADMIN_SYSTEM", "COORDINATOR", "KAPRODI"], group: "Manajemen Data", coordGroup: "Manajemen Pengajar", hiddenFor: ["INSTRUKTUR", "ASISTEN_DOSEN"] },
@@ -379,7 +380,7 @@ export default function Chrome({ children }: { children: React.ReactNode }) {
       // Bagi menu instruktur menjadi beberapa section agar navigasi lebih terstruktur,
       // bukan satu section panjang dengan semua menu kerja.
       if (n.href === "/instruktur") return "Dasbor";
-      if (n.href === "/schedules") return "Jadwal & Kelas";
+      if (n.href === "/schedules" || n.href === "/jadwal-tambahan") return "Jadwal & Kelas";
       if (n.href === "/attendance") return "Absensi";
       if (n.href === "/instruktur/matakuliah") return "Mata Kuliah";
       return "Menu Instruktur";

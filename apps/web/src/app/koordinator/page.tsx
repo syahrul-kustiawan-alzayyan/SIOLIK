@@ -260,6 +260,13 @@ export default function KoordinatorPage() {
       icon: "lab",
       meta: `${labs.length} ruangan · ${totalAssets} aset tercatat`,
     },
+    {
+      href: "/jadwal-tambahan",
+      label: "Jadwal Tambahan",
+      desc: "Tinjau ajukan jadwal praktikum tambahan dari instruktur dan berikan keputusan.",
+      icon: "calendar",
+      meta: "Ajukan jadwal praktikum tambahan",
+    },
   ];
 
   return (

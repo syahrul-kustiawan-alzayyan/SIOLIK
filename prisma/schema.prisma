@@ -49,6 +49,12 @@ enum ScheduleType {
   KEGIATAN_KHUSUS
 }
 
+enum JadwalTambahanStatus {
+  DIAJUKAN
+  DISETUJUI
+  DITOLAK
+}
+
 enum MataKuliahStatus {
   AKTIF
   NONAKTIF
@@ -149,6 +155,8 @@ model User {
   applications        Application[]
   notifications       Notification[]
   auditLogs           AuditLog[]
+  jadwalTambahan      JadwalTambahan[] @relation("InstrukturAjuan")
+  penginjauanJadwal   JadwalTambahan[] @relation("KoordinatorReview")
   reportedBugs        SystemBug[] @relation("BugReporter")
   resolvedBugs        SystemBug[] @relation("BugResolver")
   enrollments         ClassEnrollment[]
@@ -229,6 +237,7 @@ model Lab {
   issues     Issue[]
   attendances Attendance[]
   inventory  InventoryItem[]
+  jadwalTambahan JadwalTambahan[]
   periode    Periode?           @relation(fields: [periodeId], references: [id])
   periodeId  String?
 }
@@ -269,6 +278,33 @@ model Schedule {
   @@index([mataKuliahId])
   @@index([prodiId])
   @@index([periodeId])
+}
+
+/// Ajuan jadwal tambahan dari instruktur yang akan disetujui/ditolak koordinator.
+model JadwalTambahan {
+  id            String                 @id @default(cuid())
+  instrukturId  String
+  instruktur    User                   @relation("InstrukturAjuan", fields: [instrukturId], references: [id])
+  mataKuliah    String
+  kelas         String
+  labId         String
+  lab           Lab                    @relation(fields: [labId], references: [id])
+  hari          Int
+  jamMulai      String
+  jamSelesai    String
+  tanggal       DateTime? /// untuk sesi sekali pakai di luar jadwal rutin
+  pertemuanKe   Int?
+  keterangan    String /// alasan / justifikasi ajuan
+  status        JadwalTambahanStatus   @default(DIAJUKAN)
+  penginjauId   String?
+  penginjau     User?                  @relation("KoordinatorReview", fields: [penginjauId], references: [id])
+  alasanKeputusan String?
+  deletedAt       DateTime?
+  createdAt     DateTime               @default(now())
+  updatedAt     DateTime               @updatedAt
+
+  @@index([instrukturId, status])
+  @@index([status])
 }
 
 model MataKuliah {
@@ -634,3 +670,5 @@ enum BugStatus {
   RESOLVED
   CLOSED
 }
+
+

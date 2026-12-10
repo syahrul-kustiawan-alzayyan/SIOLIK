@@ -10,6 +10,7 @@ import { SchedulesModule } from "./schedules/schedules.module";
 import { CoursesModule } from "./courses/courses.module";
 import { BookingsModule } from "./bookings/bookings.module";
 import { NotificationsModule } from "./notifications/notifications.module";
+import { JadwalTambahanModule } from "./jadwal-tambahan/jadwal-tambahan.module";
 import { IssuesModule } from "./issues/issues.module";
 import { InventoryModule } from "./inventory/inventory.module";
 import { AttendanceModule } from "./attendance/attendance.module";
@@ -23,6 +24,30 @@ import { InsentifModule } from "./insentif/insentif.module";
 import { ContentModule } from "./content/content.module";
 
 @Module({
-  imports: [ConfigModule.forRoot({ isGlobal: true }), PrismaModule, AuthModule, UsersModule, HealthModule, AuditModule, LabsModule, SchedulesModule, CoursesModule, BookingsModule, NotificationsModule, IssuesModule, InventoryModule, AttendanceModule, ReportsModule, RecruitmentModule, FilesModule, ProdiModule, PeriodeModule, SystemBugModule, InsentifModule, ContentModule],
+  imports: [
+    ConfigModule.forRoot({ isGlobal: true }),
+    PrismaModule,
+    AuthModule,
+    UsersModule,
+    HealthModule,
+    AuditModule,
+    LabsModule,
+    SchedulesModule,
+    CoursesModule,
+    BookingsModule,
+    NotificationsModule,
+    JadwalTambahanModule,
+    IssuesModule,
+    InventoryModule,
+    AttendanceModule,
+    ReportsModule,
+    RecruitmentModule,
+    FilesModule,
+    ProdiModule,
+    PeriodeModule,
+    SystemBugModule,
+    InsentifModule,
+    ContentModule,
+  ],
 })
 export class AppModule {}
