@@ -564,13 +564,17 @@ export class AttendanceService {
     );
 
     // Tandai sudah dipindai (audit only, tidak mengubah status kehadiran)
-    await this.audit.log({
-      actorId,
-      action: "QR_VALIDATE_SCAN",
-      objectType: "SessionQrToken",
-      objectId: token.id,
-      newValue: { sesiId: s.id, scannedBy: actorId, scannedAt: now },
-    });
+    try {
+      await this.audit.log({
+        actorId,
+        action: "QR_VALIDATE_SCAN",
+        objectType: "SessionQrToken",
+        objectId: token.id,
+        newValue: { sesiId: s.id, scannedBy: actorId, scannedAt: now },
+      });
+    } catch {
+      // audit log tidak boleh mencegah validasi
+    }
 
     return {
       valid: true,
@@ -628,13 +632,17 @@ export class AttendanceService {
         where: { id: a.id },
         data: { validatedBy: actorId, validatedAt: now, validationSource: "QR_KM" },
       });
-      await this.audit.log({
-        actorId,
-        action: "QR_VALIDATE_CONFIRM",
-        objectType: "Attendance",
-        objectId: a.id,
-        newValue: { validatedBy: actorId, validatedAt: now, validationSource: "QR_KM" },
-      });
+      try {
+        await this.audit.log({
+          actorId,
+          action: "QR_VALIDATE_CONFIRM",
+          objectType: "Attendance",
+          objectId: a.id,
+          newValue: { validatedBy: actorId, validatedAt: now, validationSource: "QR_KM" },
+        });
+      } catch {
+        // audit log tidak boleh mencegah validasi
+      }
     }
 
     return { ok: true, sesiId: s.id, validated: atts.length, date: day.toISOString().slice(0, 10) };
