@@ -32,8 +32,8 @@ test.describe("Absensi QR sesi", () => {
       });
       expect(instructorStyle.background).not.toBe(assistantStyle.background);
       expect(instructorStyle.radius).toBe(assistantStyle.radius);
-      expect(instructorStyle.border).toBe("dashed");
-      expect(assistantStyle.border).toBe("dashed");
+      expect(instructorStyle.border).toBe("solid");
+      expect(assistantStyle.border).toBe("solid");
     }
 
     // Badge yang menempel pada nama di riwayat kelas juga harus dibedakan.
@@ -54,7 +54,7 @@ test.describe("Absensi QR sesi", () => {
       ]);
       expect(historyInstructorStyle.background).not.toBe(historyAssistantStyle.background);
       expect(historyInstructorStyle.radius).toBe(historyAssistantStyle.radius);
-      expect(historyAssistantStyle.border).toBe("dashed");
+      expect(historyAssistantStyle.border).toBe("solid");
     }
 
     const overflow = await page.evaluate(

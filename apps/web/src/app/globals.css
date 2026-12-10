@@ -6983,37 +6983,36 @@ select.mk-input {
 
 /* Badge peran pengajar (role badge). Instruktur dan asisten dosen memakai
    bentuk pil yang sama; instruktur biru dan asisten dosen oranye agar peran
-   langsung terbaca. */
+   langsung terbaca. Huruf tidak dipaksa kapital agar tidak menyamai badge
+   status dan tetap mudah dibaca di layar ponsel. */
 .role-badge {
   display: inline-flex;
   align-items: center;
   align-self: flex-start;
-  gap: 4px;
-  padding: 2px 8px 2px 6px;
+  gap: 5px;
+  padding: 2px 9px 2px 7px;
   border: 1px solid transparent;
-  border-radius: 5px;
-  font-size: 10.5px;
-  font-weight: 650;
-  letter-spacing: 0.05em;
-  line-height: 1.6;
-  text-transform: uppercase;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.01em;
+  line-height: 1.7;
   white-space: nowrap;
   vertical-align: middle;
 }
 .role-badge svg {
   flex-shrink: 0;
+  opacity: 0.9;
 }
 .role-badge.role-badge-instruktur {
   background: var(--info-050);
-  border: 1px dashed #9CC4F0;
-  border-radius: 999px;
+  border-color: #C7DDF7;
   color: var(--info);
 }
 .role-badge.role-badge-asisten {
   background: var(--signal-050);
-  border: 1px dashed #F2C48B;
-  border-radius: 999px;
-  color: var(--signal);
+  border-color: #F4D6AE;
+  color: #A85A08;
 }
 .role-badge.role-badge-lainnya {
   background: var(--surface-2);
@@ -7025,9 +7024,9 @@ select.mk-input {
 .team-member-info .role-badge,
 .krec-member-main .role-badge {
   align-self: flex-start;
-  font-size: 10.5px;
-  letter-spacing: 0.05em;
-  line-height: 1.6;
+  font-size: 11px;
+  letter-spacing: 0.01em;
+  line-height: 1.7;
 }
 .team-member-main .role-badge-instruktur,
 .team-member-info .role-badge-instruktur {
