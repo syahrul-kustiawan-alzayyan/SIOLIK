@@ -990,6 +990,64 @@ export class AttendanceService {
     };
   }
 
+  /**
+   * Status ringan untuk memantau validasi KM pada sesi yang baru dibuat.
+   * Dipakai halaman buat sesi untuk menutup modal QR otomatis setelah KM
+   * mengonfirmasi validasi.
+   */
+  async instrukturSessionStatus(
+    sesiId: string,
+    query: { tanggal?: string; pertemuanKe?: string | number | null },
+    actor: SessionActor,
+  ) {
+    if (!query?.tanggal) throw new BadRequestException("Tanggal absensi wajib diisi");
+    const day = startOfJakartaDay(query.tanggal);
+    if (Number.isNaN(day.getTime())) throw new BadRequestException("Tanggal absensi tidak valid");
+    const rawPertemuan = query.pertemuanKe;
+    const pertemuanKe =
+      rawPertemuan === undefined || rawPertemuan === null || rawPertemuan === ""
+        ? null
+        : Number(rawPertemuan);
+
+    const sesi = await this.prisma.schedule.findUnique({
+      where: { id: sesiId },
+      include: {
+        course: { select: { instrukturId: true, asistenIds: true } },
+      },
+    });
+    if (!sesi || sesi.deletedAt) throw new NotFoundException("Sesi absensi tidak ditemukan");
+    if (!sesi.course) throw new BadRequestException("Sesi belum tertaut dengan mata kuliah");
+
+    const isOwner = sesi.course.instrukturId === actor.sub;
+    const isAssistant = sesi.course.asistenIds.includes(actor.sub);
+    if (actor.role !== "ADMIN_SYSTEM" && !isOwner && !isAssistant) {
+      throw new ForbiddenException("Anda tidak terdaftar pada sesi absensi ini");
+    }
+
+    const records = await this.prisma.attendance.findMany({
+      where: {
+        sesiId,
+        tanggal: day,
+        pertemuanKe,
+        deletedAt: null,
+      },
+      select: { status: true, validatedAt: true, validatedBy: true },
+    });
+    const total = records.length;
+    const validated = records.filter((r) => r.validatedAt || r.validatedBy).length;
+    const hadir = records.filter((r) => r.status === "HADIR").length;
+
+    return {
+      sesiId,
+      tanggal: day.toISOString().slice(0, 10),
+      pertemuanKe,
+      total,
+      validated,
+      hadir,
+      fullyValidated: total > 0 && validated >= total,
+    };
+  }
+
   /** Admin: KPI absensi keseluruhan. */
   async adminStats() {
     const [totalSessions, totalAttendance, hadirCount] = await Promise.all([

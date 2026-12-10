@@ -88,6 +88,18 @@ export class AttendanceController {
     return this.svc.instrukturSessionQr(sesiId, body, (req as any).user);
   }
 
+  @Get("instruktur/sessions/:sesiId/status")
+  @UseGuards(JwtAuthGuard, RolesGuard)
+  @Roles("ADMIN_SYSTEM", "INSTRUKTUR", "ASISTEN_DOSEN")
+  /** Status validasi KM untuk memantau sesi yang baru dibuat (polling ringan). */
+  instrukturSessionStatus(
+    @Param("sesiId") sesiId: string,
+    @Query() q: any,
+    @Req() req: Request,
+  ) {
+    return this.svc.instrukturSessionStatus(sesiId, q, (req as any).user);
+  }
+
   @Post("validate")
   /** Validasi token QR oleh KM kelas tanpa perlu login. */
   validateScan(@Body() body: { qrToken: string }, @Req() req: Request) {
