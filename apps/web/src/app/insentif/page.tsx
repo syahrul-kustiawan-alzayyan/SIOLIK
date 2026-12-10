@@ -252,6 +252,9 @@ export default function InsentifPage() {
     window.history.replaceState({}, "", url);
   };
 
+  /** Pembanding tab yang aman dipakai di cabang JSX yang sudah menyempitkan tipe. */
+  const tabIs = (t: Tab) => (tab as string) === t;
+
   const changeProdi = (id: string) => {
     setProdiId(id);
     setCourseFilter("");
@@ -686,44 +689,6 @@ export default function InsentifPage() {
 
       {msg && <div className={`alert alert-${msg.type}`}>{msg.text}</div>}
 
-      <div className="card reveal insentif-scope-card">
-        <div className="card-head">
-          <div>
-            <div className="card-title">Cakupan insentif</div>
-            <div className="card-note">
-              Periode {rekapData?.periode?.nama || ratesData?.periode?.nama || "-"} ·{" "}
-              {showProdiFilter ? "seluruh prodi yang dapat Anda lihat" : rekapData?.prodis?.[0]?.nama || "-"}
-            </div>
-          </div>
-        </div>
-        <div className="krec-tools">
-          {!isPengajar && (
-            <div className="chip-row insentif-section-tabs" role="tablist" aria-label="Bagian insentif">
-              <button
-                type="button"
-                id="insentif-tab-tarif"
-                role="tab"
-                aria-selected={tab === "tarif"}
-                className={`chip insentif-section-tab ${tab === "tarif" ? "is-active" : ""}`}
-                onClick={() => changeTab("tarif")}
-              >
-                Tarif
-              </button>
-              <button
-                type="button"
-                id="insentif-tab-rekap"
-                role="tab"
-                aria-selected={tab === "rekap"}
-                className={`chip insentif-section-tab ${tab === "rekap" ? "is-active" : ""}`}
-                onClick={() => changeTab("rekap")}
-              >
-                Rekap
-              </button>
-            </div>
-          )}
-        </div>
-      </div>
-
       {loading && !rekapData && (
         <div className="card reveal reveal-2">
           <div className="skeleton" style={{ height: 180 }} />
@@ -761,6 +726,29 @@ export default function InsentifPage() {
               <div className="ops-stat-value">{overrideRates.length}</div>
               <div className="ops-stat-note">Override mengalahkan default</div>
             </div>
+          </div>
+
+          <div className="chip-row insentif-section-tabs reveal reveal-3" role="tablist" aria-label="Bagian insentif">
+            <button
+              type="button"
+              id="insentif-tab-tarif"
+              role="tab"
+              aria-selected={tabIs("tarif")}
+              className={`chip insentif-section-tab ${tabIs("tarif") ? "is-active" : ""}`}
+              onClick={() => changeTab("tarif")}
+            >
+              Tarif
+            </button>
+            <button
+              type="button"
+              id="insentif-tab-rekap"
+              role="tab"
+              aria-selected={tabIs("rekap")}
+              className={`chip insentif-section-tab ${tabIs("rekap") ? "is-active" : ""}`}
+              onClick={() => changeTab("rekap")}
+            >
+              Rekap
+            </button>
           </div>
 
           <div className="card reveal reveal-2">
@@ -993,6 +981,31 @@ export default function InsentifPage() {
               <div className="ops-stat-note">Baris belum dihitung</div>
             </div>
           </div>
+
+          {!isPengajar && (
+            <div className="chip-row insentif-section-tabs reveal reveal-3" role="tablist" aria-label="Bagian insentif">
+              <button
+                type="button"
+                id="insentif-tab-tarif"
+                role="tab"
+                aria-selected={tabIs("tarif")}
+                className={`chip insentif-section-tab ${tabIs("tarif") ? "is-active" : ""}`}
+                onClick={() => changeTab("tarif")}
+              >
+                Tarif
+              </button>
+              <button
+                type="button"
+                id="insentif-tab-rekap"
+                role="tab"
+                aria-selected={tabIs("rekap")}
+                className={`chip insentif-section-tab ${tabIs("rekap") ? "is-active" : ""}`}
+                onClick={() => changeTab("rekap")}
+              >
+                Rekap
+              </button>
+            </div>
+          )}
 
           <div className="card reveal reveal-2 insentif-rekap-card">
             <div className="card-head">
