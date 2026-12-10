@@ -678,11 +678,19 @@ export default function InstrukturClassAttendance({
                   >
                     <Icon name="external" size={13} /> Unduh QR
                   </button>
-                  <Link href="/attendance/validate" passHref legacyBehavior>
-                    <a className="btn btn-primary btn-sm">
-                      <Icon name="scan-line" size={13} /> Buka Validasi KM
-                    </a>
-                  </Link>
+                  <button
+                    className="btn btn-primary btn-sm"
+                    onClick={() => {
+                      if (!qrResult?.tokenId) return;
+                      router.push(
+                        `/attendance/validate?token=${encodeURIComponent(
+                          qrResult.tokenId,
+                        )}`,
+                      );
+                    }}
+                  >
+                    <Icon name="scan-line" size={13} /> Buka Validasi KM
+                  </button>
                   <button
                     className="btn btn-ghost btn-sm"
                     onClick={() => {
