@@ -48,6 +48,17 @@ test.describe("Dasbor instruktur", () => {
     await expect(page.locator(".imk-name").first()).toContainText(/\S/);
     await expect(page.locator(".imk-label").first()).toContainText(/kelas/i);
 
+    // Menekan kartu membuka detail mata kuliah: jadwal, tim pengajar, riwayat sesi.
+    await page.locator(".imk-card").first().click();
+    const detail = page.getByRole("dialog");
+    await expect(detail).toBeVisible();
+    await expect(detail.locator(".imd-stat")).toHaveCount(4);
+    await expect(detail.locator(".imd-title", { hasText: /jadwal kelas/i })).toBeVisible();
+    await expect(detail.locator(".imd-title", { hasText: /tim pengajar/i })).toBeVisible();
+    await expect(detail.locator(".imd-title", { hasText: /riwayat sesi/i })).toBeVisible();
+    await page.keyboard.press("Escape");
+    await expect(detail).toHaveCount(0);
+
     await page.locator("#mk-search").fill("tidak-ada-mata-kuliah-ini");
     await expect(page.locator(".empty-title")).toHaveText("Tidak ada hasil");
     await page.getByRole("button", { name: "Hapus pencarian" }).click();
