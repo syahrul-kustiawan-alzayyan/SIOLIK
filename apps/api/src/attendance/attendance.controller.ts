@@ -100,6 +100,18 @@ export class AttendanceController {
     return this.svc.instrukturSessionStatus(sesiId, q, (req as any).user);
   }
 
+  @Delete("instruktur/sessions/:sesiId")
+  @UseGuards(JwtAuthGuard, RolesGuard)
+  @Roles("ADMIN_SYSTEM", "INSTRUKTUR")
+  /** Hapus sesi absensi instruktur yang belum divalidasi KM (soft delete catatan). */
+  instrukturSessionDelete(
+    @Param("sesiId") sesiId: string,
+    @Query() q: any,
+    @Req() req: Request,
+  ) {
+    return this.svc.instrukturSessionDelete(sesiId, q, (req as any).user);
+  }
+
   @Post("validate")
   /** Validasi token QR oleh KM kelas tanpa perlu login. */
   validateScan(@Body() body: { qrToken: string }, @Req() req: Request) {

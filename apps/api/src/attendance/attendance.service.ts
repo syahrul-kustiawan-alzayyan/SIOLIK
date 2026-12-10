@@ -1048,6 +1048,85 @@ export class AttendanceService {
     };
   }
 
+  /**
+   * Hapus semua catatan absensi pada satu sesi instruktur (sesiId + tanggal +
+   * pertemuanKe) yang belum divalidasi KM. Soft delete (deletedAt) agar audit
+   * trail tetap tercatat. Hanya instruktur pengampu / admin yang boleh.
+   */
+  async instrukturSessionDelete(
+    sesiId: string,
+    query: { tanggal?: string; pertemuanKe?: string | number | null },
+    actor: SessionActor,
+  ) {
+    if (!query?.tanggal) throw new BadRequestException("Tanggal absensi wajib diisi");
+    const day = startOfJakartaDay(query.tanggal);
+    if (Number.isNaN(day.getTime())) throw new BadRequestException("Tanggal absensi tidak valid");
+    const rawPertemuan = query.pertemuanKe;
+    const pertemuanKe =
+      rawPertemuan === undefined || rawPertemuan === null || rawPertemuan === ""
+        ? null
+        : Number(rawPertemuan);
+
+    const sesi = await this.prisma.schedule.findUnique({
+      where: { id: sesiId },
+      include: {
+        course: { select: { instrukturId: true, asistenIds: true } },
+      },
+    });
+    if (!sesi || sesi.deletedAt) throw new NotFoundException("Sesi absensi tidak ditemukan");
+    if (!sesi.course) throw new BadRequestException("Sesi belum tertaut dengan mata kuliah");
+
+    const isOwner = sesi.course.instrukturId === actor.sub;
+    const isAssistant = sesi.course.asistenIds.includes(actor.sub);
+    if (actor.role !== "ADMIN_SYSTEM" && !isOwner && !isAssistant) {
+      throw new ForbiddenException("Anda tidak terdaftar pada sesi absensi ini");
+    }
+
+    const records = await this.prisma.attendance.findMany({
+      where: {
+        sesiId,
+        tanggal: day,
+        pertemuanKe,
+        deletedAt: null,
+      },
+      select: { id: true, validatedAt: true, status: true, userId: true },
+    });
+    if (records.length === 0) throw new NotFoundException("Tidak ada catatan absensi pada sesi ini");
+
+    // Sesi yang sudah divalidasi KM (minimal satu catatan) tidak boleh dihapus.
+    if (records.some((r) => r.validatedAt)) {
+      throw new BadRequestException(
+        "Tidak dapat menghapus sesi yang sudah divalidasi KM. Catatan sudah terkunci.",
+      );
+    }
+
+    const now = new Date();
+    await this.prisma.attendance.updateMany({
+      where: { id: { in: records.map((r) => r.id) } },
+      data: { deletedAt: now },
+    });
+
+    await this.audit.log({
+      actorId: actor.sub,
+      action: "INSTRUKTUR_SESSION_DELETE",
+      objectType: "Attendance",
+      objectId: sesiId,
+      oldValue: {
+        count: records.length,
+        tanggal: day.toISOString().slice(0, 10),
+        pertemuanKe,
+      },
+      newValue: { deletedAt: now.toISOString() },
+    });
+
+    return {
+      deleted: records.length,
+      sesiId,
+      tanggal: day.toISOString().slice(0, 10),
+      pertemuanKe,
+    };
+  }
+
   /** Admin: KPI absensi keseluruhan. */
   async adminStats() {
     const [totalSessions, totalAttendance, hadirCount] = await Promise.all([
