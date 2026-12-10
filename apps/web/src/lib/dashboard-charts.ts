@@ -169,3 +169,59 @@ export function instructorValidationProgress(sessions: Array<{ total: number; va
       : "Belum ada sesi dengan catatan absensi",
   };
 }
+
+export function instructorSessionBars(
+  stats: Map<string, { sesi: number }>,
+  courses: Array<{ id: string; kode: string; nama: string }>,
+  limit = 6,
+): BarItem[] {
+  return courses
+    .map((course) => {
+      const count = stats.get(course.id)?.sesi || 0;
+      return {
+        key: course.id,
+        label: course.kode || course.nama,
+        value: count,
+        valueLabel: `${count}`,
+        color: CHART.blue,
+      };
+    })
+    .filter((item) => item.value > 0)
+    .sort((a, b) => b.value - a.value)
+    .slice(0, limit);
+}
+
+export type InstructorTrendPoint = { key: string; label: string; value: number; title: string };
+
+/** Tren persentase kehadiran pada sesi terakhir, terurut dari yang paling lama. */
+export function instructorAttendanceTrend(
+  sessions: Array<{
+    key: string;
+    mataKuliah: string;
+    kelas: string;
+    tanggal: string | null;
+    pertemuanKe: number | null;
+    total: number;
+    hadir: number;
+  }>,
+  limit = 8,
+): InstructorTrendPoint[] {
+  return [...sessions]
+    .filter((session) => session.total > 0 && session.tanggal)
+    .sort(
+      (a, b) =>
+        (a.tanggal || "").localeCompare(b.tanggal || "") ||
+        (a.pertemuanKe || 0) - (b.pertemuanKe || 0),
+    )
+    .slice(-limit)
+    .map((session) => {
+      const pct = Math.round((session.hadir / session.total) * 100);
+      return {
+        key: session.key,
+        label: `P${session.pertemuanKe ?? "-"}`,
+        value: pct,
+        title: `${session.mataKuliah} · ${session.kelas} · ${session.hadir}/${session.total} hadir (${pct}%)`,
+      };
+    });
+}
+

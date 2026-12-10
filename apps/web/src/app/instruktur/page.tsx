@@ -9,10 +9,12 @@ import { ScheduleGrid } from "@/components/ScheduleGrid";
 import { BarChart } from "@/components/charts/BarChart";
 import { ChartCard } from "@/components/charts/ChartCard";
 import { DonutGauge } from "@/components/charts/DonutGauge";
-import { ProgressTrack } from "@/components/charts/ProgressTrack";
+import { TrendChart } from "@/components/charts/TrendChart";
 import {
   attendanceSegments,
+  instructorAttendanceTrend,
   instructorCourseBars,
+  instructorSessionBars,
   instructorValidationProgress,
 } from "@/lib/dashboard-charts";
 import { attendanceBadge } from "@/lib/format";
@@ -180,16 +182,13 @@ export default function InstrukturDashboardPage() {
   const totals = useMemo(() => {
     let total = 0;
     let hadir = 0;
-    const students = new Set<string>();
     for (const s of sessions) {
       total += s.total;
       hadir += s.hadir;
-      for (const member of s.members) students.add(member.id);
     }
     return {
       total,
       hadir,
-      students: students.size,
       pct: total ? Math.round((hadir / total) * 100) : 0,
     };
   }, [sessions]);
@@ -206,7 +205,13 @@ export default function InstrukturDashboardPage() {
     () => instructorCourseBars(courseStats, courses),
     [courseStats, courses],
   );
+  const sessionBars = useMemo(
+    () => instructorSessionBars(courseStats, courses),
+    [courseStats, courses],
+  );
   const validationProgress = useMemo(() => instructorValidationProgress(sessions), [sessions]);
+  const trendPoints = useMemo(() => instructorAttendanceTrend(sessions), [sessions]);
+
 
   const asInstruktur = useMemo(
     () => courses.filter((c) => me?.id && c.instrukturId === me.id).length,
@@ -317,12 +322,96 @@ export default function InstrukturDashboardPage() {
             </div>
             <div className="ops-stat">
               <span className="ops-stat-label">
-                <Icon name="users" size={14} /> Mahasiswa tercatat
+                <Icon name="qr" size={14} /> Sesi tervalidasi KM
               </span>
-              <span className="ops-stat-value">{totals.students}</span>
-              <span className="ops-stat-note">peserta unik pada riwayat sesi Anda</span>
+              <span className="ops-stat-value">
+                {validationProgress.value}
+                <span className="ops-stat-fraction">/{validationProgress.total}</span>
+              </span>
+              <span className="ops-stat-note">
+                {pendingSessions
+                  ? `${pendingSessions} sesi menunggu validasi`
+                  : "Semua sesi sudah tervalidasi"}
+              </span>
             </div>
           </div>
+
+          <section className="instr-focus reveal" aria-labelledby="focus-title">
+            <div className="instr-focus-main">
+              <span className="instr-focus-kicker">
+                {HARI[todayDow]} · {fmtDate(todayIso)}
+              </span>
+              <h2 id="focus-title" className="card-title instr-focus-title">
+                Fokus mengajar hari ini
+              </h2>
+              {focusSession ? (
+                <>
+                  <p className="instr-focus-time">
+                    {focusSession.jamMulai}
+                    <span className="instr-focus-time-sep">–</span>
+                    {focusSession.jamSelesai}
+                  </p>
+                  <p className="instr-focus-course">{focusSession.mataKuliah}</p>
+                  <p className="instr-focus-meta">
+                    Kelas {focusSession.kelas || "-"} ·{" "}
+                    {focusSession.lab?.kode || "Lab belum ditentukan"} ·{" "}
+                    {focusSession.pengampu?.nama || "Belum ada pengampu"}
+                  </p>
+                </>
+              ) : (
+                <p className="instr-focus-meta">
+                  {todaySchedules.length
+                    ? "Semua kelas hari ini sudah selesai. Siapkan sesi absensi berikutnya."
+                    : "Tidak ada jadwal mengajar hari ini."}
+                </p>
+              )}
+              <div className="instr-focus-actions">
+                <Link href="/attendance" className="btn btn-sm">
+                  <Icon name="qr" size={14} /> Buat sesi absensi
+                </Link>
+                <Link href="/schedules" className="btn btn-secondary btn-sm">
+                  <Icon name="calendar" size={14} /> Semua jadwal
+                </Link>
+              </div>
+            </div>
+            <div className="instr-focus-rail">
+              <div className="instr-focus-row">
+                <span>Jadwal hari ini</span>
+                <strong>{todaySchedules.length}</strong>
+              </div>
+              <div className="instr-focus-row">
+                <span>Ruang lab</span>
+                <strong>{activeLabs}</strong>
+              </div>
+              <div className="instr-focus-row">
+                <span>Belum divalidasi</span>
+                <strong className={pendingSessions ? "is-signal" : undefined}>
+                  {pendingSessions}
+                </strong>
+              </div>
+              <div className="instr-focus-progress">
+                <div className="instr-focus-row">
+                  <span>Validasi KM</span>
+                  <strong>
+                    {validationProgress.value}/{validationProgress.total}
+                  </strong>
+                </div>
+                <div className="instr-progress-track">
+                  <span
+                    style={{
+                      width: `${
+                        validationProgress.total
+                          ? Math.round(
+                              (validationProgress.value / validationProgress.total) * 100,
+                            )
+                          : 0
+                      }%`,
+                    }}
+                  />
+                </div>
+              </div>
+            </div>
+          </section>
 
           <div className="chart-grid" aria-label="Ringkasan visual instruktur">
             <ChartCard
@@ -337,57 +426,18 @@ export default function InstrukturDashboardPage() {
                 centerLabel="hadir"
               />
             </ChartCard>
-            <ChartCard title="Kehadiran per mata kuliah" note="Mata kuliah dengan catatan absensi.">
+            <ChartCard title="Kehadiran per mata kuliah" note="Persentase hadir dari catatan absensi.">
               <BarChart items={courseBars} label="Kehadiran per mata kuliah" max={100} />
             </ChartCard>
-            <ChartCard title="Validasi sesi" note="Sesi dengan catatan lengkap dan tervalidasi KM.">
-              <ProgressTrack
-                label="Sesi tervalidasi"
-                value={validationProgress.value}
-                total={validationProgress.total}
-                note={validationProgress.note}
-                color="var(--brand-cyan)"
-              />
+            <ChartCard title="Volume sesi" note="Banyaknya sesi tercatat per mata kuliah.">
+              <BarChart items={sessionBars} label="Jumlah sesi per mata kuliah" unit=" sesi" />
+            </ChartCard>
+            <ChartCard title="Tren kehadiran" note="Sesi terakhir, dari yang paling lama.">
+              <TrendChart points={trendPoints} label="Tren kehadiran sesi terakhir" />
             </ChartCard>
           </div>
 
-          <div className="card reveal reveal-2" style={{ marginTop: 16 }}>
-            <div className="card-head">
-              <div>
-                <h2 className="card-title">Fokus mengajar hari ini</h2>
-                <p className="card-note">
-                  Jadwal dan status sesi yang akan datang pada {HARI[todayDow]}, {fmtDate(todayIso)}.
-                </p>
-              </div>
-              <Link href="/attendance" className="btn btn-sm">
-                <Icon name="qr" size={14} /> Buat sesi absensi
-              </Link>
-            </div>
-            <div className="table-wrap">
-              <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
-                <div style={{ display: "flex", justifyContent: "space-between", gap: 8 }}>
-                  <span>Sesi hari ini</span>
-                  <strong>{todaySchedules.length}</strong>
-                </div>
-                <div style={{ display: "flex", justifyContent: "space-between", gap: 8 }}>
-                  <span>Ruang dipakai</span>
-                  <strong>{activeLabs}</strong>
-                </div>
-                <div style={{ display: "flex", justifyContent: "space-between", gap: 8 }}>
-                  <span>Belum divalidasi</span>
-                  <strong style={{ color: pendingSessions ? "var(--signal)" : "inherit" }}>{pendingSessions}</strong>
-                </div>
-                {focusSession && (
-                  <div style={{ display: "flex", justifyContent: "space-between", gap: 8 }}>
-                    <span>Kelas berikutnya</span>
-                    <strong>{focusSession.jamMulai}–{focusSession.jamSelesai}</strong>
-                  </div>
-                )}
-              </div>
-            </div>
-          </div>
-
-          <div className="card reveal reveal-2" style={{ marginTop: 16 }}>
+          <div className="card card-flush instr-card reveal reveal-2" style={{ marginTop: 16 }}>
             <div className="card-head">
               <div>
                 <h2 className="card-title">Jadwal mengajar hari ini</h2>
@@ -399,90 +449,82 @@ export default function InstrukturDashboardPage() {
                 Semua jadwal <Icon name="chevron" size={13} />
               </Link>
             </div>
-            <div className="table-wrap">
+            <div className="instr-card-body">
               {todaySchedules.length === 0 ? (
-                <div className="empty" style={{ padding: 20 }}>
+                <div className="empty instr-empty">
                   <Icon name="calendar" size={22} />
                   <p className="empty-title">Tidak ada jadwal hari ini</p>
                   <p className="empty-text">Tidak ada kelas yang perlu Anda ajar hari ini.</p>
                 </div>
               ) : (
-                <table className="table" style={{ minWidth: 520 }}>
-                  <thead>
-                    <tr>
-                      <th>Waktu</th>
-                      <th>Mata kuliah</th>
-                      <th>Kelas · Lab</th>
-                      <th>Pengampu</th>
-                      <th>Hadir</th>
-                      <th>Aksi</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {todaySchedules.map((s) => {
-                      const course = courses.find(
-                        (c) =>
-                          (s.course?.id && c.id === s.course.id) ||
-                          c.kode === (s.course?.kode || s.mataKuliah),
-                      );
-                      const sesi = course
-                        ? sessions.find((x) => x.mataKuliahId === course.id && x.tanggal === todayIso)
-                        : undefined;
-                      const pct = sesi?.total ? Math.round((sesi.hadir / sesi.total) * 100) : 0;
-                      return (
-                        <tr key={s.id}>
-                          <td>
-                            <span>{s.jamMulai}</span>
-                            <small style={{ color: "var(--ink-soft)" }}>{s.jamSelesai}</small>
-                          </td>
-                          <td>{s.mataKuliah}</td>
-                          <td className="num">
-                            {s.kelas || "-"} · {s.lab?.kode || "Lab belum ditentukan"}
-                          </td>
-                          <td>{s.pengampu?.nama || "Belum ada pengampu"}</td>
-                          <td>
-                            {sesi && (
-                              <span className={`badge ${attendanceBadge(sesi.total, pct)}`}>
-                                {sesi.hadir}/{sesi.total} hadir
-                              </span>
-                            )}
-                          </td>
-                          <td>
-                            <Link href="/attendance" className="btn btn-secondary btn-sm">
-                              <Icon name="qr" size={13} /> Absensi
-                            </Link>
-                          </td>
-                        </tr>
-                      );
-                    })}
-                  </tbody>
-                </table>
+                <div className="instr-timeline">
+                  {todaySchedules.map((s) => {
+                    const course = courses.find(
+                      (c) =>
+                        (s.course?.id && c.id === s.course.id) ||
+                        c.kode === (s.course?.kode || s.mataKuliah),
+                    );
+                    const sesi = course
+                      ? sessions.find(
+                          (x) => x.mataKuliahId === course.id && x.tanggal === todayIso,
+                        )
+                      : undefined;
+                    const pct = sesi?.total ? Math.round((sesi.hadir / sesi.total) * 100) : 0;
+                    return (
+                      <div className="instr-timeline-row" key={s.id}>
+                        <div className="instr-timeline-time">
+                          {s.jamMulai}
+                          <small>{s.jamSelesai}</small>
+                        </div>
+                        <span className="instr-timeline-track" aria-hidden="true">
+                          <span className="instr-timeline-dot" />
+                        </span>
+                        <div className="instr-timeline-body">
+                          <div className="instr-timeline-title">{s.mataKuliah}</div>
+                          <div className="instr-timeline-meta">
+                            {s.kelas || "-"} · {s.lab?.kode || "Lab belum ditentukan"} ·{" "}
+                            {s.pengampu?.nama || "Belum ada pengampu"}
+                          </div>
+                        </div>
+                        <div className="instr-timeline-act">
+                          {sesi ? (
+                            <span className={`badge ${attendanceBadge(sesi.total, pct)}`}>
+                              {sesi.hadir}/{sesi.total} hadir
+                            </span>
+                          ) : (
+                            <span className="badge badge-plain">Belum ada sesi</span>
+                          )}
+                          <Link href="/attendance" className="btn btn-secondary btn-sm">
+                            <Icon name="qr" size={13} /> Absensi
+                          </Link>
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
               )}
             </div>
           </div>
 
-          <div className="card reveal reveal-2" style={{ marginTop: 16 }}>
+          <div className="card card-flush instr-card reveal reveal-2" style={{ marginTop: 16 }}>
             <div className="card-head">
               <div>
                 <h2 className="card-title">Aksi cepat</h2>
                 <p className="card-note">Pintasan kerja yang paling sering Anda pakai.</p>
               </div>
             </div>
-            <div className="table-wrap">
-              <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
+            <div className="instr-card-body">
+              <div className="instr-actions">
                 {QUICK_ACTIONS.map((item) => (
-                  <Link
-                    key={item.href}
-                    href={item.href}
-                    className="btn btn-secondary btn-sm"
-                    style={{ display: "flex", alignItems: "center", justifyContent: "space-between", width: "100%" }}
-                  >
-                    <span style={{ display: "flex", alignItems: "center", gap: 8 }}>
-                      <Icon name={item.icon} size={15} />
-                      <span>{item.label}</span>
+                  <Link key={item.href} href={item.href} className="instr-action">
+                    <span className="instr-action-icon">
+                      <Icon name={item.icon} size={16} />
                     </span>
-                    <span className="krec-sub" style={{ fontSize: 12 }}>{item.desc}</span>
-                    <Icon name="chevron" size={13} />
+                    <span className="instr-action-body">
+                      <span className="instr-action-title">{item.label}</span>
+                      <span className="instr-action-desc">{item.desc}</span>
+                    </span>
+                    <Icon name="chevron" size={14} />
                   </Link>
                 ))}
               </div>
@@ -551,7 +593,7 @@ export default function InstrukturDashboardPage() {
             </div>
           </div>
 
-          <div className="card reveal reveal-2" style={{ marginTop: 16 }}>
+          <div className="card card-flush instr-card reveal reveal-2" style={{ marginTop: 16 }}>
             <div className="card-head">
               <div>
                 <h2 className="card-title">Riwayat sesi absensi</h2>
