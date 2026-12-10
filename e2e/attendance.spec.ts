@@ -82,6 +82,40 @@ test.describe("Absensi QR sesi", () => {
     await expect(page.getByRole("dialog")).toContainText(/QR code sesi/i);
   });
 
+  test("instruktur dapat menghapus sesi yang belum divalidasi KM", async ({ page }) => {
+    await login(page, "instruktur");
+    await page.goto("/attendance");
+    await expect(page.locator("h1.page-title")).toContainText(/absensi instruktur/i);
+
+    const picked = await pickCourseWithSchedule(page);
+    test.skip(!picked, "Tidak ada mata kuliah instruktur yang berjadwal hari ini.");
+
+    const materi = `E2E hapus sesi ${Date.now()}`;
+    await page.locator("#instruktur-materi").fill(materi);
+
+    await page.waitForResponse(
+      (r) => r.url().includes("/attendance/instruktur/session") && r.request().method() === "POST",
+    );
+    await page.getByRole("button", { name: /generate qr code/i }).click();
+
+    // Tutup QR dialog tanpa divalidasi KM, kembali ke halaman kelas.
+    await page.getByRole("dialog").waitFor({ timeout: 20_000 });
+    await page.getByRole("dialog").locator("button").filter({ hasText: /tutup/i }).first().click();
+    await page.waitForURL((url) => url.href.includes("created=1"), { timeout: 15_000 });
+
+    // Sesi baru muncul di riwayat sebagai "Menunggu KM" dan bisa dihapus.
+    const row = page.locator(".class-session").filter({ hasText: materi }).first();
+    await expect(row).toBeVisible();
+    const hapus = row.locator("button").filter({ hasText: /hapus/i }).first();
+    await expect(hapus).toBeVisible();
+
+    await hapus.click();
+    await page.getByRole("dialog").waitFor({ timeout: 10_000 });
+    await page.getByRole("dialog").locator("button").filter({ hasText: /hapus/i }).last().click();
+    await expect(page.locator(".alert-success")).toBeVisible();
+    await expect(page.locator(".class-session").filter({ hasText: materi })).toHaveCount(0);
+  });
+
   test("token tidak dikenal ditolak dengan pesan", async ({ page }) => {
     await login(page, "admin");
     await page.goto("/attendance");

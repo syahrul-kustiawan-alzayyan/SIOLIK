@@ -14,7 +14,12 @@ test.describe("Dasbor instruktur", () => {
     await expect(page.getByRole("heading", { name: "Peta lab hari ini" })).toBeVisible();
     await expect(page.locator(".ops-strip .ops-stat")).toHaveCount(4);
     await expect(page.getByRole("heading", { name: "Fokus mengajar hari ini" })).toBeVisible();
-    await expect(page.locator(".rail-section")).toContainText("Menu Instruktur");
+    // Sidebar instruktur dibagi per section navigasi.
+    await expect(page.locator(".rail-section")).toHaveCount(4);
+    await expect(page.locator(".rail-section").first()).toContainText("Dasbor");
+    await expect(page.locator(".rail-section").nth(1)).toContainText("Jadwal & Kelas");
+    await expect(page.locator(".rail-section").nth(2)).toContainText("Absensi");
+    await expect(page.locator(".rail-section").last()).toContainText("Mata Kuliah");
     // Pemilih periode disembunyikan untuk instruktur; periode mengikuti server.
     await expect(page.locator(".rail-period")).toHaveCount(0);
 
