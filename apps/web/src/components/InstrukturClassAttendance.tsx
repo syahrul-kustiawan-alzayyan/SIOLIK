@@ -7,6 +7,7 @@ import { Icon } from "@/components/Icon";
 import { Pagination } from "@/components/Pagination";
 import { RoleBadge } from "@/components/RoleBadge";
 import { SessionQrModal, type SessionQrData } from "@/components/SessionQrModal";
+import { useConfirm } from "@/components/Modal";
 import { sortPengajar } from "@/lib/sort-pengajar";
 import { cleanText, formatTanggal, initials } from "@/lib/format";
 import QRCode from "qrcode";
@@ -100,6 +101,8 @@ export default function InstrukturClassAttendance({
   const [qrData, setQrData] = useState<SessionQrData | null>(null);
   const [qrDataUrl, setQrDataUrl] = useState<string | null>(null);
   const [qrOpen, setQrOpen] = useState(false);
+  const [deletingKey, setDeletingKey] = useState<string | null>(null);
+  const { confirm, dialog: confirmDialog } = useConfirm();
   const deepLinkDone = useRef(false);
 
   const baseHref = `/attendance/class/${courseId}/${encodeURIComponent(kelas)}`;
@@ -326,6 +329,40 @@ export default function InstrukturClassAttendance({
       setMsg({ type: "danger", text: e.message });
     } finally {
       setEditSaving(false);
+    }
+  }
+
+  async function deleteSession(session: SessionItem) {
+    const ok = await confirm({
+      title: "Hapus sesi absensi?",
+      message: `Hapus semua catatan absensi pertemuan ${session.pertemuanKe ?? "-"} (${formatTanggal(
+        session.tanggal || "",
+      )}) untuk kelas ${session.kelas}?`,
+      detail:
+        "Tindakan tidak dapat dibatalkan. Hanya sesi yang belum divalidasi KM yang dapat dihapus.",
+      confirmLabel: "Hapus",
+      cancelLabel: "Batal",
+      tone: "danger",
+    });
+    if (!ok) return;
+    setDeletingKey(session.key);
+    setMsg(null);
+    try {
+      const params = new URLSearchParams();
+      if (session.tanggal) params.set("tanggal", session.tanggal);
+      if (session.pertemuanKe != null) params.set("pertemuanKe", String(session.pertemuanKe));
+      await api(`/attendance/instruktur/sessions/${session.sesiId}?${params.toString()}`, {
+        method: "DELETE",
+      });
+      setMsg({
+        type: "success",
+        text: "Sesi absensi dihapus. Catatan absensi untuk pertemuan ini telah dibersihkan.",
+      });
+      await loadHistory();
+    } catch (e: any) {
+      setMsg({ type: "danger", text: e.message || "Gagal menghapus sesi absensi." });
+    } finally {
+      setDeletingKey(null);
     }
   }
 
@@ -667,6 +704,15 @@ export default function InstrukturClassAttendance({
                                   <Icon name="qr" size={13} />{" "}
                                   {qrLoadingKey === s.key ? "Memuat..." : "Tampilkan QR"}
                                 </button>
+                                <button
+                                  type="button"
+                                  className="btn btn-danger btn-sm"
+                                  disabled={deletingKey === s.key}
+                                  onClick={() => deleteSession(s)}
+                                >
+                                  <Icon name="trash" size={13} />{" "}
+                                  {deletingKey === s.key ? "Menghapus..." : "Hapus"}
+                                </button>
                               </div>
                             ) : (
                               <span className="class-session-locked">
@@ -704,6 +750,7 @@ export default function InstrukturClassAttendance({
         onClose={() => setQrOpen(false)}
         note="QR berlaku 15 menit. Tampilkan ulang dari riwayat selama sesi belum divalidasi KM."
       />
+      {confirmDialog}
     </div>
   );
 }
