@@ -7,7 +7,7 @@ import { Icon } from "@/components/Icon";
 import { Pagination } from "@/components/Pagination";
 import { RoleBadge } from "@/components/RoleBadge";
 import { SessionQrModal, type SessionQrData } from "@/components/SessionQrModal";
-import { useConfirm } from "@/components/Modal";
+import { Modal, useConfirm } from "@/components/Modal";
 import { sortPengajar } from "@/lib/sort-pengajar";
 import { cleanText, formatTanggal, initials } from "@/lib/format";
 import QRCode from "qrcode";
@@ -16,6 +16,8 @@ const STATUS_OPTIONS = [
   { value: "HADIR", label: "Hadir" },
   { value: "TIDAK_HADIR", label: "Tidak hadir" },
 ];
+
+const HARI_NAMA = ["Minggu", "Senin", "Selasa", "Rabu", "Kamis", "Jumat", "Sabtu"];
 
 type CourseOption = {
   id: string;
@@ -102,6 +104,19 @@ export default function InstrukturClassAttendance({
   const [qrDataUrl, setQrDataUrl] = useState<string | null>(null);
   const [qrOpen, setQrOpen] = useState(false);
   const [deletingKey, setDeletingKey] = useState<string | null>(null);
+  // Modal ajukan jadwal tambahan (kelas & mata kuliah terisi otomatis).
+  const [jtOpen, setJtOpen] = useState(false);
+  const [jtLabs, setJtLabs] = useState<any[]>([]);
+  const [jtSaving, setJtSaving] = useState(false);
+  const [jtForm, setJtForm] = useState({
+    labId: "",
+    hari: "",
+    jamMulai: "08:00",
+    jamSelesai: "10:00",
+    tanggal: "",
+    pertemuanKe: "",
+    keterangan: "",
+  });
   const { confirm, dialog: confirmDialog } = useConfirm();
   const deepLinkDone = useRef(false);
 
@@ -332,6 +347,69 @@ export default function InstrukturClassAttendance({
     }
   }
 
+  /** Buka modal ajukan jadwal tambahan dengan kelas/mata kuliah terisi otomatis. */
+  async function openJadwalTambahan() {
+    setMsg(null);
+    setJtForm({
+      labId: "",
+      hari: "",
+      jamMulai: "08:00",
+      jamSelesai: "10:00",
+      tanggal: "",
+      pertemuanKe: "",
+      keterangan: "",
+    });
+    setJtOpen(true);
+    try {
+      const labs = await api<any[]>("/labs");
+      setJtLabs(labs);
+      // Isi awal lab dan jam dari jadwal kelas hari ini bila ada.
+      const sched = course?.jadwalHariIni.find((j) => j.kelas === kelas);
+      const lab = sched?.labKode ? labs.find((l) => l.kode === sched.labKode) : undefined;
+      setJtForm({
+        labId: lab?.id ?? "",
+        hari: "",
+        jamMulai: sched?.jamMulai ?? "08:00",
+        jamSelesai: sched?.jamSelesai ?? "10:00",
+        tanggal: "",
+        pertemuanKe: String(nextPertemuan),
+        keterangan: "",
+      });
+    } catch (e: any) {
+      setMsg({ type: "danger", text: e.message });
+    }
+  }
+
+  async function submitJadwalTambahan(e: React.FormEvent) {
+    e.preventDefault();
+    if (!course) return;
+    setJtSaving(true);
+    setMsg(null);
+    try {
+      const body: any = {
+        mataKuliah: course.nama,
+        kelas,
+        labId: jtForm.labId,
+        hari: Number(jtForm.hari),
+        jamMulai: jtForm.jamMulai,
+        jamSelesai: jtForm.jamSelesai,
+        keterangan: jtForm.keterangan.trim(),
+      };
+      if (jtForm.tanggal) body.tanggal = jtForm.tanggal;
+      if (jtForm.pertemuanKe) body.pertemuanKe = Number(jtForm.pertemuanKe);
+      await api("/jadwal-tambahan", { method: "POST", body });
+      setJtOpen(false);
+      setMsg({
+        type: "success",
+        text: "Ajukan jadwal tambahan terkirim. Koordinator akan meninjaunya.",
+      });
+    } catch (err: any) {
+      setMsg({ type: "danger", text: err.message });
+    } finally {
+      setJtSaving(false);
+    }
+  }
+
   async function deleteSession(session: SessionItem) {
     const ok = await confirm({
       title: "Hapus sesi absensi?",
@@ -507,9 +585,18 @@ export default function InstrukturClassAttendance({
           </div>
 
           {canCreate ? (
-            <Link href={`${baseHref}/sesi`} className="btn btn-full class-generate">
-              <Icon name="qr" size={15} /> Buat sesi absensi
-            </Link>
+            <>
+              <Link href={`${baseHref}/sesi`} className="btn btn-full class-generate">
+                <Icon name="qr" size={15} /> Buat sesi absensi
+              </Link>
+              <button
+                type="button"
+                className="btn btn-full btn-secondary class-jadwal-tambahan-btn"
+                onClick={openJadwalTambahan}
+              >
+                <Icon name="calendar" size={15} /> Ajukan jadwal tambahan
+              </button>
+            </>
           ) : (
             <div className="alert alert-warning class-form-warning">
               Hanya instruktur pengampu yang dapat membuat sesi absensi untuk kelas ini.
@@ -750,6 +837,171 @@ export default function InstrukturClassAttendance({
         onClose={() => setQrOpen(false)}
         note="QR berlaku 15 menit. Tampilkan ulang dari riwayat selama sesi belum divalidasi KM."
       />
+
+      {/* Modal ajukan jadwal tambahan: kelas & mata kuliah terisi otomatis dari halaman ini. */}
+      <Modal
+        open={jtOpen}
+        onClose={() => setJtOpen(false)}
+        eyebrow={
+          course
+            ? `${cleanText(course.kode)} · Kelas ${kelas}`
+            : "Ajukan jadwal tambahan"
+        }
+        title="Ajukan jadwal tambahan"
+        subtitle={
+          course
+            ? `${cleanText(course.nama)} · Kelas ${kelas}`
+            : "Ajukan jadwal praktikum tambahan di luar jadwal rutin."
+        }
+        size="lg"
+        footer={
+          <>
+            <button
+              type="button"
+              className="btn btn-secondary"
+              onClick={() => setJtOpen(false)}
+              disabled={jtSaving}
+            >
+              Batal
+            </button>
+            <button
+              type="submit"
+              form="jt-form"
+              className="btn btn-primary"
+              disabled={jtSaving}
+            >
+              {jtSaving ? "Mengirim..." : "Kirim ajukan"}
+            </button>
+          </>
+        }
+      >
+        <form id="jt-form" onSubmit={submitJadwalTambahan} className="ui-modal-form">
+          <div className="ui-modal-grid">
+            <div className="ui-modal-field">
+              <label className="ui-modal-label">Mata kuliah</label>
+              <input className="ui-modal-input" value={course ? cleanText(course.nama) : ""} readOnly />
+            </div>
+            <div className="ui-modal-field">
+              <label className="ui-modal-label">Kelas</label>
+              <input className="ui-modal-input" value={kelas} readOnly />
+            </div>
+          </div>
+
+          <div className="ui-modal-grid">
+            <div className="ui-modal-field">
+              <label className="ui-modal-label" htmlFor="jt-lab-modal">
+                Lab
+              </label>
+              <select
+                id="jt-lab-modal"
+                className="ui-modal-input"
+                value={jtForm.labId}
+                onChange={(e) => setJtForm({ ...jtForm, labId: e.target.value })}
+                required
+              >
+                <option value="">Pilih lab</option>
+                {jtLabs.map((l) => (
+                  <option key={l.id} value={l.id}>
+                    {l.kode} - {l.nama}
+                  </option>
+                ))}
+              </select>
+            </div>
+            <div className="ui-modal-field">
+              <label className="ui-modal-label" htmlFor="jt-hari-modal">
+                Hari
+              </label>
+              <select
+                id="jt-hari-modal"
+                className="ui-modal-input"
+                value={jtForm.hari}
+                onChange={(e) => setJtForm({ ...jtForm, hari: e.target.value })}
+                required
+              >
+                <option value="">Pilih hari</option>
+                {HARI_NAMA.map((h, i) => (
+                  <option key={i} value={String(i)}>
+                    {h}
+                  </option>
+                ))}
+              </select>
+            </div>
+          </div>
+
+          <div className="ui-modal-grid">
+            <div className="ui-modal-field">
+              <label className="ui-modal-label" htmlFor="jt-mulai-modal">
+                Jam mulai
+              </label>
+              <input
+                id="jt-mulai-modal"
+                className="ui-modal-input"
+                type="time"
+                value={jtForm.jamMulai}
+                onChange={(e) => setJtForm({ ...jtForm, jamMulai: e.target.value })}
+                required
+              />
+            </div>
+            <div className="ui-modal-field">
+              <label className="ui-modal-label" htmlFor="jt-selesai-modal">
+                Jam selesai
+              </label>
+              <input
+                id="jt-selesai-modal"
+                className="ui-modal-input"
+                type="time"
+                value={jtForm.jamSelesai}
+                onChange={(e) => setJtForm({ ...jtForm, jamSelesai: e.target.value })}
+                required
+              />
+            </div>
+          </div>
+
+          <div className="ui-modal-grid">
+            <div className="ui-modal-field">
+              <label className="ui-modal-label" htmlFor="jt-tanggal-modal">
+                Tanggal (opsional)
+              </label>
+              <input
+                id="jt-tanggal-modal"
+                className="ui-modal-input"
+                type="date"
+                value={jtForm.tanggal}
+                onChange={(e) => setJtForm({ ...jtForm, tanggal: e.target.value })}
+              />
+            </div>
+            <div className="ui-modal-field">
+              <label className="ui-modal-label" htmlFor="jt-pertemuan-modal">
+                Pertemuan ke (opsional)
+              </label>
+              <input
+                id="jt-pertemuan-modal"
+                className="ui-modal-input"
+                type="number"
+                min={1}
+                value={jtForm.pertemuanKe}
+                onChange={(e) => setJtForm({ ...jtForm, pertemuanKe: e.target.value })}
+              />
+            </div>
+          </div>
+
+          <div className="ui-modal-field">
+            <label className="ui-modal-label" htmlFor="jt-keterangan-modal">
+              Keterangan / alasan
+            </label>
+            <textarea
+              id="jt-keterangan-modal"
+              className="ui-modal-input"
+              rows={3}
+              value={jtForm.keterangan}
+              onChange={(e) => setJtForm({ ...jtForm, keterangan: e.target.value })}
+              placeholder="Jelaskan mengapa membutuhkan jadwal tambahan ini"
+              required
+            />
+          </div>
+        </form>
+      </Modal>
+
       {confirmDialog}
     </div>
   );

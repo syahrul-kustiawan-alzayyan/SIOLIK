@@ -6674,6 +6674,24 @@ select.mk-input {
 .ui-modal-field:last-child {
   margin-bottom: 0;
 }
+.ui-modal-form {
+  display: flex;
+  flex-direction: column;
+  gap: 0;
+}
+.ui-modal-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0 12px;
+}
+.ui-modal-grid .ui-modal-field:last-child {
+  margin-bottom: 12px;
+}
+@media (max-width: 720px) {
+  .ui-modal-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
 .ui-modal-label {
   font-size: 12px;
   font-weight: 600;
@@ -12428,6 +12446,9 @@ a.instr-row-title:hover {
 }
 .class-session-cta .class-generate {
   margin-top: 16px;
+}
+.class-session-cta .class-jadwal-tambahan-btn {
+  margin-top: 10px;
 }
 
 /* Dialog QR: status polling validasi KM. */
