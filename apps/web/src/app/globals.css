@@ -12218,6 +12218,61 @@ a.instr-row-title:hover {
   line-height: 1.5;
   color: var(--kmv-soft);
 }
+.kmv-loading {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+  padding: 30px 16px;
+  text-align: center;
+}
+.kmv-loading p {
+  margin: 0;
+  font-size: 14px;
+  font-weight: 500;
+  color: var(--kmv-soft);
+}
+.kmv-spinner.kmv-spinner-dark {
+  width: 26px;
+  height: 26px;
+  border-width: 3px;
+  border-color: #D8E5F5;
+  border-top-color: var(--kmv-accent);
+}
+.kmv-scan {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+}
+.kmv-scan-visual {
+  width: 64px;
+  height: 64px;
+  display: grid;
+  place-items: center;
+  margin: 2px 0 12px;
+  border-radius: 18px;
+  background: var(--petrol-050);
+  color: var(--kmv-accent);
+}
+.kmv-scan-title {
+  margin: 0 0 6px;
+  font-family: var(--font-display);
+  font-size: 17px;
+  font-weight: 700;
+  color: var(--kmv-ink);
+}
+.kmv-scan-text {
+  margin: 0;
+  font-size: 13.5px;
+  line-height: 1.55;
+  color: var(--kmv-soft);
+}
+.kmv-manual {
+  width: 100%;
+  margin-top: 16px;
+  text-align: left;
+}
 .kmv-btn {
   display: inline-flex;
   align-items: center;

@@ -69,6 +69,7 @@ export default function ValidateAttendancePage() {
   const [result, setResult] = useState<ValidationResult | null>(null);
   const [confirming, setConfirming] = useState(false);
   const [loading, setLoading] = useState(false);
+  const [manualOpen, setManualOpen] = useState(false);
   const [msg, setMsg] = useState<string | null>(null);
 
   // Jika datang dari scan QR (parameter ?token=), langsung verifikasi otomatis.
@@ -101,6 +102,9 @@ export default function ValidateAttendancePage() {
       setResult(data);
     } catch (e: any) {
       setMsg(e.message);
+      // Token dari QR gagal (mis. kedaluwarsa): tampilkan isian token agar
+      // petugas bisa memeriksa atau mencoba token lain tanpa memuat ulang.
+      setManualOpen(true);
     } finally {
       setLoading(false);
     }
@@ -174,58 +178,78 @@ export default function ValidateAttendancePage() {
           <>
             <section className="kmv-hero">
               <span className="kmv-eyebrow">Validasi kehadiran</span>
-              <h1 className="kmv-title">Pindai QR dari instruktur</h1>
+              <h1 className="kmv-title">{loading ? "Memeriksa QR…" : "Pindai QR dari instruktur"}</h1>
               <p className="kmv-desc">
-                KM kelas memvalidasi kehadiran tim pengajar dengan memindai QR code yang ditampilkan instruktur di
-                layar lab.
+                {loading
+                  ? "Sebentar, data sesi dan kehadiran tim sedang dimuat."
+                  : "KM kelas memvalidasi kehadiran tim pengajar lewat QR code sesi yang ditampilkan instruktur."}
               </p>
             </section>
 
-            <section className="kmv-card">
-              <form
-                onSubmit={(e) => {
-                  e.preventDefault();
-                  verify(qrToken);
-                }}
-              >
-                <label className="kmv-label" htmlFor="kmv-token">
-                  Token QR
-                </label>
-                <div className="kmv-input">
-                  <Icon name="qr" size={18} />
-                  <input
-                    id="kmv-token"
-                    value={qrToken}
-                    onChange={(e) => setQrToken(e.target.value)}
-                    placeholder="Tempel token dari QR"
-                    autoCapitalize="none"
-                    autoCorrect="off"
-                    spellCheck={false}
-                    autoComplete="off"
-                    inputMode="text"
-                    required
-                  />
-                </div>
-                <p className="kmv-hint">
-                  Token terisi otomatis kalau kamu membuka tautan hasil pindai QR dengan kamera ponsel.
+            {loading ? (
+              <section className="kmv-card kmv-loading" role="status" aria-live="polite">
+                <span className="kmv-spinner kmv-spinner-dark" aria-hidden="true" />
+                <p>Memeriksa token QR…</p>
+              </section>
+            ) : (
+              <section className="kmv-card kmv-scan">
+                <span className="kmv-scan-visual" aria-hidden="true">
+                  <Icon name="qr" size={30} />
+                </span>
+                <h2 className="kmv-scan-title">Buka lewat kamera ponsel</h2>
+                <p className="kmv-scan-text">
+                  Arahkan kamera ponsel ke QR code sesi di layar lab. Tautan hasil pindai langsung membuka halaman
+                  ini lengkap dengan data kehadiran tim.
                 </p>
-                <button
-                  className="kmv-btn kmv-btn-primary kmv-btn-block"
-                  type="submit"
-                  disabled={loading || !qrToken.trim()}
-                >
-                  {loading ? (
-                    <>
-                      <span className="kmv-spinner" aria-hidden="true" /> Memeriksa QR…
-                    </>
-                  ) : (
-                    <>
-                      <Icon name="qr" size={17} /> Verifikasi QR
-                    </>
-                  )}
-                </button>
-              </form>
-            </section>
+
+                {manualOpen ? (
+                  <form
+                    className="kmv-manual"
+                    onSubmit={(e) => {
+                      e.preventDefault();
+                      verify(qrToken);
+                    }}
+                  >
+                    <label className="kmv-label" htmlFor="kmv-token">
+                      Token QR
+                    </label>
+                    <div className="kmv-input">
+                      <Icon name="qr" size={18} />
+                      <input
+                        id="kmv-token"
+                        value={qrToken}
+                        onChange={(e) => setQrToken(e.target.value)}
+                        placeholder="Tempel token dari QR"
+                        autoCapitalize="none"
+                        autoCorrect="off"
+                        spellCheck={false}
+                        autoComplete="off"
+                        inputMode="text"
+                        required
+                      />
+                    </div>
+                    <p className="kmv-hint">
+                      Isian ini hanya cadangan bila tautan QR tidak membawa token. Biasanya token terisi otomatis.
+                    </p>
+                    <button
+                      className="kmv-btn kmv-btn-primary kmv-btn-block"
+                      type="submit"
+                      disabled={!qrToken.trim()}
+                    >
+                      <Icon name="qr" size={17} /> Verifikasi token
+                    </button>
+                  </form>
+                ) : (
+                  <button
+                    type="button"
+                    className="kmv-btn kmv-btn-secondary kmv-btn-block"
+                    onClick={() => setManualOpen(true)}
+                  >
+                    <Icon name="qr" size={16} /> Masukkan token manual
+                  </button>
+                )}
+              </section>
+            )}
 
             <section className="kmv-card kmv-guide">
               <h2 className="kmv-card-title">Cara validasi</h2>
@@ -236,7 +260,7 @@ export default function ValidateAttendancePage() {
                 </li>
                 <li>
                   <span className="kmv-step-num">2</span>
-                  <span>Pindai QR dengan kamera ponsel; halaman ini terbuka dengan token terisi.</span>
+                  <span>Pindai QR dengan kamera ponsel; halaman ini terbuka otomatis dan langsung memeriksa token.</span>
                 </li>
                 <li>
                   <span className="kmv-step-num">3</span>
