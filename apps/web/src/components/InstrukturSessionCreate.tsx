@@ -56,9 +56,9 @@ type SessionItem = {
 };
 
 /**
- * Halaman daftar kelas instruktur. Riwayat dan pembuatan sesi berada di
- * halaman kelas masing-masing, sehingga halaman ini hanya menampilkan kartu
- * kelas yang dapat dibuka.
+ * Halaman daftar kelas instruktur. Kelas dikelompokkan per mata kuliah agar
+ * instruktur dengan banyak kelas bisa langsung melihat kelompokannya.
+ * Riwayat dan pembuatan sesi berada di halaman kelas masing-masing.
  */
 export default function InstrukturAttendance() {
   const router = useRouter();
@@ -143,20 +143,14 @@ export default function InstrukturAttendance() {
     }
   }, [me, router]);
 
-  const classCards = useMemo(() => {
-    return courses
-      .flatMap((course) =>
-        course.kelas.map((kelas) => ({ key: `${course.id}|${kelas}`, course, kelas })),
-      )
-      .sort((a, b) => {
-        const aToday = a.course.jadwalHariIni.some((j) => j.kelas === a.kelas);
-        const bToday = b.course.jadwalHariIni.some((j) => j.kelas === b.kelas);
-        if (aToday !== bToday) return aToday ? -1 : 1;
-        return (
-          a.course.nama.localeCompare(b.course.nama) ||
-          a.kelas.localeCompare(b.kelas)
-        );
-      });
+  // Urutkan mata kuliah yang memiliki jadwal hari ini di depan, lalu nama.
+  const orderedCourses = useMemo(() => {
+    return [...courses].sort((a, b) => {
+      const aToday = a.jadwalHariIni.length > 0;
+      const bToday = b.jadwalHariIni.length > 0;
+      if (aToday !== bToday) return aToday ? -1 : 1;
+      return a.nama.localeCompare(b.nama) || a.kode.localeCompare(b.kode);
+    });
   }, [courses]);
 
   const sessionsForClass = (course: CourseOption, kelas: string) => {
@@ -168,11 +162,16 @@ export default function InstrukturAttendance() {
     );
   };
 
+  const totalClasses = orderedCourses.reduce(
+    (sum, c) => sum + c.kelas.length,
+    0,
+  );
   const totalHadir = history.reduce((sum, h) => sum + h.hadir, 0);
   const totalCatatan = history.reduce((sum, h) => sum + h.total, 0);
-  const todayClasses = classCards.filter((c) =>
-    c.course.jadwalHariIni.some((j) => j.kelas === c.kelas),
-  ).length;
+  const todayClasses = orderedCourses.reduce(
+    (sum, c) => sum + c.jadwalHariIni.length,
+    0,
+  );
 
   return (
     <div className="instruktur-attendance">
@@ -201,7 +200,7 @@ export default function InstrukturAttendance() {
             </span>
             Kelas Diampu
           </span>
-          <span className="ops-stat-value">{classCards.length}</span>
+          <span className="ops-stat-value">{totalClasses}</span>
           <span className="ops-stat-note">
             {courses.length} mata kuliah · {todayClasses} kelas hari ini
           </span>
@@ -251,7 +250,7 @@ export default function InstrukturAttendance() {
               Setiap kartu membuka halaman kerja kelas: buat sesi baru dan lihat riwayatnya.
             </p>
           </div>
-          <span className="class-picker-count">{classCards.length} kelas</span>
+          <span className="class-picker-count">{totalClasses} kelas</span>
         </div>
 
         {loading ? (
@@ -260,7 +259,7 @@ export default function InstrukturAttendance() {
               <div key={i} className="class-card skeleton" style={{ height: 128 }} />
             ))}
           </div>
-        ) : classCards.length === 0 ? (
+        ) : orderedCourses.length === 0 ? (
           <div className="empty" style={{ padding: 36, textAlign: "center" }}>
             <Icon name="book" size={22} />
             <p className="empty-title">Belum ada kelas</p>
@@ -269,56 +268,108 @@ export default function InstrukturAttendance() {
             </p>
           </div>
         ) : (
-          <div className="class-card-grid">
-            {classCards.map(({ key, course, kelas }) => {
-              const sessions = sessionsForClass(course, kelas);
-              const last = sessions[0];
-              const todaySchedule = course.jadwalHariIni.find((j) => j.kelas === kelas);
-              const href = `/attendance/class/${course.id}/${encodeURIComponent(kelas)}`;
+          <>
+            {orderedCourses.map((course) => {
+              const kelasList = [...course.kelas].sort((a, b) =>
+                a.localeCompare(b),
+              );
+              const todaySet = new Set(
+                course.jadwalHariIni.map((j) => j.kelas),
+              );
               return (
-                <Link
-                  key={key}
-                  href={href}
-                  className="class-card"
-                  aria-label={`Buka kelas ${kelas} ${cleanText(course.nama)}`}
-                >
-                  <span className="class-card-body">
-                    <span className="class-card-top">
-                      <span className="class-card-badge">{kelas}</span>
-                      <span className="class-card-code">{cleanText(course.kode)}</span>
-                    </span>
-                    <strong className="class-card-title">{cleanText(course.nama)}</strong>
-                    <span className="class-card-meta">
-                      <span>
-                        <Icon name="attendance" size={13} /> {sessions.length} sesi
+                <div key={course.id} className="class-course-group">
+                  <div className="class-course-head">
+                    <div className="class-course-identity">
+                      <span className="class-course-code">
+                        {cleanText(course.kode)}
                       </span>
-                      <span>
-                        <Icon name="users" size={13} /> {course.team.length} pengajar
+                      <strong className="class-course-name">
+                        {cleanText(course.nama)}
+                      </strong>
+                    </div>
+                    <div className="class-course-meta">
+                      <span className="class-course-label">
+                        <Icon name="users" size={12} />
+                        {course.team.length} pengajar
                       </span>
-                    </span>
-                    <span className="class-card-foot">
-                      {todaySchedule ? (
-                        <span className="class-card-schedule class-card-today">
-                          <Icon name="clock" size={13} />
-                          {todaySchedule.jamMulai}-{todaySchedule.jamSelesai}
-                          {todaySchedule.labKode ? ` · ${todaySchedule.labKode}` : ""}
-                        </span>
-                      ) : (
-                        <span className="class-card-schedule is-muted">
-                          {last
-                            ? `Sesi terakhir ${formatTanggal(last.tanggal)}`
-                            : "Belum ada sesi"}
-                        </span>
-                      )}
-                    </span>
-                    <span className="class-card-go">
-                      <Icon name="chevron" size={15} />
-                    </span>
-                  </span>
-                </Link>
+                      <span className="class-course-label">
+                        <Icon name="book" size={12} />
+                        {course.kelas.length} kelas
+                      </span>
+                    </div>
+                  </div>
+                  <div className="class-course-body">
+                    {kelasList.map((kelas) => {
+                      const sessions = sessionsForClass(course, kelas);
+                      const todaySchedule = course.jadwalHariIni.find(
+                        (j) => j.kelas === kelas,
+                      );
+                      const last = sessions[0];
+                      const href = `/attendance/class/${course.id}/${encodeURIComponent(kelas)}`;
+                      const isToday = todaySet.has(kelas);
+                      return (
+                        <Link
+                          key={kelas}
+                          href={href}
+                          className={`class-card class-card--nested${isToday ? " class-card-today-link" : ""}`}
+                          aria-label={`Buka kelas ${kelas} ${cleanText(course.nama)}`}
+                        >
+                          <span className="class-card-body">
+                            <span className="class-card-top">
+                              <span className="class-card-badge">{kelas}</span>
+                              <span className="class-card-code">
+                                {cleanText(course.kode)}
+                              </span>
+                            </span>
+                            <strong className="class-card-title">
+                              {cleanText(course.nama)}
+                            </strong>
+                            <span className="class-card-meta">
+                              <span>
+                                <Icon name="attendance" size={13} />
+                                {sessions.length} sesi
+                              </span>
+                              <span>
+                                <Icon name="users" size={13} />
+                                {course.team.length} pengajar
+                              </span>
+                            </span>
+                            <span className="class-card-foot">
+                              {todaySchedule ? (
+                                <span
+                                  className={`class-card-schedule class-card-today`}
+                                >
+                                  <Icon name="clock" size={13} />
+                                  {todaySchedule.jamMulai}-
+                                  {todaySchedule.jamSelesai}
+                                  {todaySchedule.labKode
+                                    ? ` · ${todaySchedule.labKode}`
+                                    : ""}
+                                </span>
+                              ) : (
+                                <span
+                                  className="class-card-schedule is-muted"
+                                >
+                                  {last
+                                    ? `Sesi terakhir ${formatTanggal(
+                                        last.tanggal,
+                                      )}`
+                                    : "Belum ada sesi"}
+                                </span>
+                              )}
+                              <span className="class-card-go">
+                                <Icon name="chevron" size={15} />
+                              </span>
+                            </span>
+                          </span>
+                        </Link>
+                      );
+                    })}
+                  </div>
+                </div>
               );
             })}
-          </div>
+          </>
         )}
       </section>
     </div>
