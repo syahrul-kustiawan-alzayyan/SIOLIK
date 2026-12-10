@@ -9970,6 +9970,10 @@ a.instr-row-title:hover {
   color: var(--petrol-600);
   box-shadow: 0 1px 2px rgba(16, 42, 84, 0.08);
 }
+/* Spasi ke elemen di bawahnya agar tombol tab tidak berdempetan dengan kartu. */
+.insentif-section-tabs {
+  margin: 0 0 22px;
+}
 
 /* ---------- Insentif: kartu tarif default ---------- */
 .insentif-rate-grid {
