@@ -31,6 +31,12 @@ export function MultiLineChart({
 
   const peak = Math.max(1, max);
   const maxLen = Math.max(...active.map((s) => s.points.length));
+  // Label X-axis diambil dari series dengan jumlah titik terbanyak agar posisi
+  // label presisi di bawah titik; bila semua series sepanjang, pakai series pertama.
+  const labelSeries = active.reduce(
+    (acc, s) => (s.points.length > (acc.points.length || 0) ? s : acc),
+    active[0],
+  );
   const step = maxLen > 1 ? (WIDTH - PAD * 2) / (maxLen - 1) : 0;
 
   function coordsFor(points: Array<{ label: string; value: number; title?: string }>) {
@@ -90,10 +96,22 @@ export function MultiLineChart({
         })}
       </svg>
 
-      {/* X-axis labels dari series pertama */}
-      <div className="chart-trend-labels" aria-hidden="true">
-        {active[0].points.map((p) => (
-          <span key={p.label}>{p.label}</span>
+      {/* X-axis labels: pakai grid sama dengan SVG (PAD kiri/kanan, maxLen kolom)
+          agar label presisi di bawah titik. */}
+      <div
+        className="chart-multi-line-labels"
+        aria-hidden="true"
+        style={{
+          display: "grid",
+          gridTemplateColumns: `repeat(${labelSeries.points.length}, minmax(0, 1fr))`,
+          paddingLeft: PAD,
+          paddingRight: PAD,
+        }}
+      >
+        {labelSeries.points.map((p) => (
+          <span key={p.label} style={{ textAlign: "center" }}>
+            {p.label}
+          </span>
         ))}
       </div>
 

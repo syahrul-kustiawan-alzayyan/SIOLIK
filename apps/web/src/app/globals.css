@@ -9104,6 +9104,17 @@ a.instr-row-title:hover {
   color: var(--ink-soft);
   margin-top: 4px;
 }
+.chart-multi-line-svg {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+.chart-multi-line-labels {
+  font-family: var(--font-mono);
+  font-size: 10.5px;
+  color: var(--ink-soft);
+  margin-top: 4px;
+}
 
 .chart-progress {
   min-height: 150px;
