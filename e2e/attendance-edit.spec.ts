@@ -24,9 +24,9 @@ test.describe("Koreksi riwayat absensi", () => {
     expect(created.qrToken).toBeTruthy();
     await expect(page.locator('img[alt="QR code absensi"]')).toBeVisible({ timeout: 20_000 });
 
-    // Tutup dialog QR: halaman kembali ke halaman kelas dan riwayat sesi
-    // menampilkan pertemuan yang baru dibuat.
-    await page.getByRole("button", { name: "Tutup", exact: true }).click();
+    // Tutup dialog QR lewat tombol footer "Tutup" (bukan ikon X di header,
+    // karena keduanya bernama "Tutup").
+    await page.getByRole("dialog").locator(".ui-modal-footer button.btn-ghost").click();
     await expect(page).toHaveURL(/\/attendance\/class\//);
     await expect(page.locator(".alert-success").first()).toContainText(/tersimpan/i);
 
@@ -41,7 +41,7 @@ test.describe("Koreksi riwayat absensi", () => {
     await expect(page.locator(".qr-info")).toContainText(materi);
 
     // Tutup dialog QR, lalu buka editor dari tautan Edit di dasbor instruktur.
-    await page.getByRole("dialog").getByRole("button", { name: "Tutup", exact: true }).click();
+    await page.getByRole("dialog").locator(".ui-modal-footer button.btn-ghost").click();
     await page.goto("/instruktur");
     const historyCard = page.locator(".instr-card").filter({
       has: page.getByRole("heading", { name: "Riwayat sesi absensi" }),

@@ -93,10 +93,11 @@ test.describe("Absensi QR sesi", () => {
     const materi = `E2E hapus sesi ${Date.now()}`;
     await page.locator("#instruktur-materi").fill(materi);
 
-    await page.waitForResponse(
+    const createPromise = page.waitForResponse(
       (r) => r.url().includes("/attendance/instruktur/session") && r.request().method() === "POST",
     );
     await page.getByRole("button", { name: /generate qr code/i }).click();
+    await createPromise;
 
     // Tutup QR dialog tanpa divalidasi KM, kembali ke halaman kelas.
     await page.getByRole("dialog").waitFor({ timeout: 20_000 });
