@@ -256,7 +256,7 @@ export default function InstrukturAttendance() {
         {loading ? (
           <div className="class-card-grid">
             {[0, 1, 2, 3].map((i) => (
-              <div key={i} className="class-card skeleton" style={{ height: 128 }} />
+              <div key={i} className="class-card-skeleton skeleton" style={{ height: 128 }} />
             ))}
           </div>
         ) : orderedCourses.length === 0 ? (

@@ -143,7 +143,7 @@ export class BookingsService {
 
   /** ID periode akademik aktif, dipakai sebagai default peminjaman baru. */
   private async currentPeriodeId(): Promise<string | null> {
-    const current = await this.prisma.periode.findFirst({ where: { isCurrent: true }, select: { id: true } });
+    const current = await this.prisma.periode.findFirst({ where: { isCurrent: true, deletedAt: null }, select: { id: true } });
     return current?.id ?? null;
   }
 

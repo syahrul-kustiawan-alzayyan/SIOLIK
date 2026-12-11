@@ -50,6 +50,12 @@ function sortPengajar<T extends { peran?: string | null; nama?: string | null }>
 export class AttendanceService {
   constructor(private prisma: PrismaService, private audit: AuditService, private notif: NotificationsService) {}
 
+  /** ID periode akademik aktif, dipakai sebagai default filter data absensi. */
+  private async currentPeriodeId(): Promise<string | null> {
+    const current = await this.prisma.periode.findFirst({ where: { isCurrent: true, deletedAt: null }, select: { id: true } });
+    return current?.id ?? null;
+  }
+
   /** Sesi yang sedang berjalan di lab pada waktu sekarang (zona Jakarta). */
   private async findActiveSession(labId: string, now = new Date()) {
     const today = startOfJakartaDay(now);
@@ -664,11 +670,13 @@ export class AttendanceService {
   }
 
   /** Daftar mata kuliah yang diampu instruktur atau diikuti asisten dosen (untuk dropdown pembuatan sesi). */
-  async instrukturCourses(actorId: string) {
+  async instrukturCourses(actorId: string, periodeId?: string) {
+    const targetPeriode = periodeId ?? (await this.currentPeriodeId());
     const courses = await this.prisma.mataKuliah.findMany({
       where: {
         deletedAt: null,
         status: "AKTIF",
+        ...(targetPeriode ? { periodeId: targetPeriode } : {}),
         OR: [{ instrukturId: actorId }, { asistenIds: { has: actorId } }],
       },
       select: {
@@ -690,6 +698,7 @@ export class AttendanceService {
         deletedAt: null,
         status: "AKTIF",
         tanggalSelesai: { gte: today },
+        ...(targetPeriode ? { periodeId: targetPeriode } : {}),
       },
       select: {
         id: true,
@@ -1143,15 +1152,16 @@ export class AttendanceService {
   }
 
   /** Admin: KPI absensi keseluruhan. */
-  async adminStats() {
+  async adminStats(periodeId?: string) {
+    const perFilter = periodeId ? { periodeId } : {};
     const [totalSessions, totalAttendance, hadirCount] = await Promise.all([
       this.prisma.attendance.groupBy({
         by: ["sesiId"],
-        where: { deletedAt: null },
+        where: { deletedAt: null, ...perFilter },
         _count: { sesiId: true },
       }),
-      this.prisma.attendance.count({ where: { deletedAt: null } }),
-      this.prisma.attendance.count({ where: { deletedAt: null, status: "HADIR" } }),
+      this.prisma.attendance.count({ where: { deletedAt: null, ...perFilter } }),
+      this.prisma.attendance.count({ where: { deletedAt: null, status: "HADIR", ...perFilter } }),
     ]);
 
     // Count distinct sesi with attendance
@@ -1159,7 +1169,7 @@ export class AttendanceService {
 
     // Get all attendance records to compute per-course stats
     const allAtts = await this.prisma.attendance.findMany({
-      where: { deletedAt: null },
+      where: { deletedAt: null, ...perFilter },
       include: {
         sesi: { select: { mataKuliah: true, kelas: true, mataKuliahId: true } },
         user: { select: { nama: true, email: true, role: true, subRoles: true } },
@@ -1204,9 +1214,10 @@ export class AttendanceService {
   }
 
   /** Admin: daftar mata kuliah dengan ringkasan absensi. */
-  async adminCourses() {
+  async adminCourses(periodeId?: string) {
+    const perFilter = periodeId ? { periodeId } : {};
     const atts = await this.prisma.attendance.findMany({
-      where: { deletedAt: null },
+      where: { deletedAt: null, ...perFilter },
       include: {
         sesi: { select: { mataKuliahId: true, mataKuliah: true, kelas: true } },
         user: { select: { nama: true, role: true, subRoles: true } },
@@ -1254,9 +1265,10 @@ export class AttendanceService {
   }
 
   /** Admin: detail absensi per mata kuliah per pertemuan (instruktur + asdos). */
-  async adminCourseDetail(courseId: string) {
+  async adminCourseDetail(courseId: string, periodeId?: string) {
+    const perFilter = periodeId ? { periodeId } : {};
     const atts = await this.prisma.attendance.findMany({
-      where: { deletedAt: null, sesi: { mataKuliahId: courseId } },
+      where: { deletedAt: null, sesi: { mataKuliahId: courseId }, ...perFilter },
       include: {
         sesi: {
           select: {

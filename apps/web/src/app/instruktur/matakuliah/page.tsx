@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { api } from "@/lib/api";
+import { api, withPeriode } from "@/lib/api";
 import { Icon } from "@/components/Icon";
 import { Modal } from "@/components/Modal";
 import { RoleBadge } from "@/components/RoleBadge";
@@ -110,10 +110,14 @@ export default function MatakuliahSayaPage() {
     setLoading(true);
     setMsg(null);
     try {
+      const per = withPeriode({});
+      const query = Object.keys(per).length
+        ? "?" + new URLSearchParams(per as Record<string, string>).toString()
+        : "";
       const [meRes, courseRes, sessionRes] = await Promise.all([
         api<{ user: any }>("/auth/me"),
-        api<Course[]>("/attendance/instruktur/courses"),
-        api<SessionGroup[]>("/attendance/instruktur/sessions"),
+        api<Course[]>("/attendance/instruktur/courses" + query),
+        api<SessionGroup[]>("/attendance/instruktur/sessions" + query),
       ]);
       setMe(meRes.user);
       setCourses(courseRes);
@@ -127,6 +131,9 @@ export default function MatakuliahSayaPage() {
 
   useEffect(() => {
     load();
+    const handler = () => load();
+    window.addEventListener("labops:periode-changed", handler);
+    return () => window.removeEventListener("labops:periode-changed", handler);
   }, [load]);
 
   const isInstruktur = me && me.role === "INSTRUKTUR";

@@ -24,7 +24,8 @@ export class ReportsService {
         orderBy: { jamMulai: "asc" },
       }),
       this.prisma.attendance.count({ where: { scannedAt: { gte: today, lt: tomorrow }, deletedAt: null, ...perFilter } }),
-      this.prisma.lab.count({ where: { status: "AKTIF", deletedAt: null, ...perFilter } }),
+      // Lab adalah infrastruktur global; jumlahnya tidak berubah antar periode.
+      this.prisma.lab.count({ where: { status: "AKTIF", deletedAt: null } }),
     ]);
 
     const enrolled = sessions.length
@@ -48,14 +49,16 @@ export class ReportsService {
   async dashboard(periodeId?: string) {
     const perFilter = periodeId ? { periodeId } : {};
 
+    // Akun, lab, dan inventaris bersifat global (tidak di-scope periode).
+    // Hanya data akademik/operasional yang difilter periode.
     const [users, labs, schedules, bookings, issues, attendance, inventory] = await Promise.all([
-      this.prisma.user.count({ where: { deletedAt: null, status: "ACTIVE", ...perFilter } }),
-      this.prisma.lab.count({ where: { deletedAt: null, status: "AKTIF", ...perFilter } }),
+      this.prisma.user.count({ where: { deletedAt: null, status: "ACTIVE" } }),
+      this.prisma.lab.count({ where: { deletedAt: null, status: "AKTIF" } }),
       this.prisma.schedule.count({ where: { deletedAt: null, status: "AKTIF", ...perFilter } }),
       this.prisma.booking.groupBy({ by: ["status"], where: { deletedAt: null, ...perFilter }, _count: { _all: true } }),
       this.prisma.issue.groupBy({ by: ["status"], where: { deletedAt: null, ...perFilter }, _count: { _all: true } }),
       this.prisma.attendance.groupBy({ by: ["status"], where: { deletedAt: null, ...perFilter }, _count: { _all: true } }),
-      this.prisma.inventoryItem.groupBy({ by: ["kondisi"], where: { deletedAt: null, ...perFilter }, _count: { _all: true } }),
+      this.prisma.inventoryItem.groupBy({ by: ["kondisi"], where: { deletedAt: null }, _count: { _all: true } }),
     ]);
     const bookingMap: Record<string, number> = {};
     for (const b of bookings) bookingMap[b.status] = b._count._all;
@@ -67,7 +70,7 @@ export class ReportsService {
     for (const v of inventory) invMap[v.kondisi] = v._count._all;
 
     // avg handling hours for completed issues
-    const completed = await this.prisma.issue.findMany({ where: { status: "SELESAI", deletedAt: null }, select: { createdAt: true, updatedAt: true } });
+    const completed = await this.prisma.issue.findMany({ where: { status: "SELESAI", deletedAt: null, ...perFilter }, select: { createdAt: true, updatedAt: true } });
     const avgHours = completed.length ? completed.reduce((sum, i) => sum + (i.updatedAt.getTime() - i.createdAt.getTime()) / 3600000, 0) / completed.length : 0;
 
     return {
@@ -103,11 +106,11 @@ export class ReportsService {
 
     // bookings cancelled in this week
     const cancelledBookings = await this.prisma.booking.count({
-      where: { status: "DIBATALKAN", deletedAt: null, updatedAt: { gte: start, lte: end }, ...(labId ? { labId } : {}) },
+      where: { status: "DIBATALKAN", deletedAt: null, updatedAt: { gte: start, lte: end }, ...perFilter, ...(labId ? { labId } : {}) },
     });
     // issues created this week
     const issuesCreated = await this.prisma.issue.count({
-      where: { deletedAt: null, createdAt: { gte: start, lte: end }, ...(labId ? { labId } : {}) },
+      where: { deletedAt: null, createdAt: { gte: start, lte: end }, ...perFilter, ...(labId ? { labId } : {}) },
     });
 
     return {

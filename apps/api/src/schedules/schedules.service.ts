@@ -53,11 +53,14 @@ export class SchedulesService {
   }
 
   /** Jadwal yang relevan untuk satu pengguna: sebagai pengampu, asisten, instruktur mata kuliah, atau peserta terdaftar. */
-  async findMine(userId: string) {
+  async findMine(userId: string, periodeId?: string) {
+    // Default ke periode aktif agar jadwal periode lama tidak tercampur.
+    const targetPeriode = periodeId ?? (await this.currentPeriodeId());
     const schedules = await this.prisma.schedule.findMany({
       where: {
         deletedAt: null,
         status: "AKTIF",
+        ...(targetPeriode ? { periodeId: targetPeriode } : {}),
         OR: [
           { pengampuId: userId },
           { asistenIds: { has: userId } },
@@ -125,7 +128,7 @@ export class SchedulesService {
 
   /** ID periode akademik aktif, dipakai sebagai default jadwal baru. */
   private async currentPeriodeId(): Promise<string | null> {
-    const current = await this.prisma.periode.findFirst({ where: { isCurrent: true }, select: { id: true } });
+    const current = await this.prisma.periode.findFirst({ where: { isCurrent: true, deletedAt: null }, select: { id: true } });
     return current?.id ?? null;
   }
 

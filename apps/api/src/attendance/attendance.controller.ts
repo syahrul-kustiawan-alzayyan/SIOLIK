@@ -128,23 +128,23 @@ export class AttendanceController {
   @UseGuards(JwtAuthGuard, RolesGuard)
   @Roles("ADMIN_SYSTEM", "COORDINATOR", "LEADER")
   /** Statistik rekap absensi untuk halaman admin. Tidak perlu data aktor JWT. */
-  adminStats() {
-    return this.svc.adminStats();
+  adminStats(@Query() q: any) {
+    return this.svc.adminStats(q?.periodeId);
   }
 
   @Get("admin/courses")
   @UseGuards(JwtAuthGuard, RolesGuard)
   @Roles("ADMIN_SYSTEM", "COORDINATOR", "LEADER")
   /** Daftar mata kuliah yang dikelola admin untuk tampilan daftar absensi. */
-  adminCourses() {
-    return this.svc.adminCourses();
+  adminCourses(@Query() q: any) {
+    return this.svc.adminCourses(q?.periodeId);
   }
 
   @Get("admin/courses/:courseId")
   @UseGuards(JwtAuthGuard, RolesGuard)
   @Roles("ADMIN_SYSTEM", "COORDINATOR", "LEADER")
-  adminCourseDetail(@Param("courseId") courseId: string) {
-    return this.svc.adminCourseDetail(courseId);
+  adminCourseDetail(@Param("courseId") courseId: string, @Query() q: any) {
+    return this.svc.adminCourseDetail(courseId, q?.periodeId);
   }
 
   @Post("admin/adjust")
@@ -195,8 +195,8 @@ export class AttendanceController {
   @Get("instruktur/courses")
   @UseGuards(JwtAuthGuard, RolesGuard)
   @Roles("ADMIN_SYSTEM", "COORDINATOR", "USER", "LEADER", "INSTRUKTUR", "ASISTEN_DOSEN")
-  instrukturCourses(@Req() req: Request) {
-    return this.svc.instrukturCourses((req as any).user.sub);
+  instrukturCourses(@Query() q: any, @Req() req: Request) {
+    return this.svc.instrukturCourses((req as any).user.sub, q?.periodeId);
   }
 
   @Get("instruktur/sessions")

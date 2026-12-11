@@ -7,11 +7,13 @@ export class InventoryService {
   constructor(private prisma: PrismaService, private audit: AuditService) {}
 
   findAll(q: { labId?: string; kondisi?: string; kategori?: string; periodeId?: string }) {
+    // Inventaris adalah aset fisik yang menempel pada lab (global), bukan data
+    // yang dibuat ulang tiap periode. Filter periode diabaikan agar aset tidak
+    // tampak hilang saat berpindah periode.
     const where: any = { deletedAt: null };
     if (q.labId) where.labId = q.labId;
     if (q.kondisi) where.kondisi = q.kondisi;
     if (q.kategori) where.kategori = q.kategori;
-    if (q.periodeId) where.periodeId = q.periodeId;
     return this.prisma.inventoryItem.findMany({ where, include: { lab: { select: { kode: true, nama: true } } }, orderBy: { kodeAset: "asc" } });
   }
 
@@ -22,7 +24,6 @@ export class InventoryService {
   async create(data: any, actorId?: string) {
     const exists = await this.prisma.inventoryItem.findUnique({ where: { kodeAset: data.kodeAset } });
     if (exists) throw new BadRequestException("Kode aset sudah ada");
-    const current = await this.prisma.periode.findFirst({ where: { isCurrent: true }, select: { id: true } });
     const item = await this.prisma.inventoryItem.create({
       data: {
         kodeAset: data.kodeAset,
@@ -32,7 +33,7 @@ export class InventoryService {
         kondisi: data.kondisi || "BAIK",
         tanggalPerolehan: data.tanggalPerolehan ? new Date(data.tanggalPerolehan) : null,
         catatan: data.catatan,
-        periodeId: data.periodeId ?? current?.id ?? null,
+        periodeId: data.periodeId ?? null,
       },
     });
     if (actorId) await this.audit.log({ actorId, action: "CREATE_INVENTORY", objectType: "InventoryItem", objectId: item.id, newValue: item });
@@ -80,8 +81,8 @@ export class InventoryService {
     return results;
   }
 
-  summary(periodeId?: string) {
-    const perFilter = periodeId ? { periodeId } : {};
-    return this.prisma.inventoryItem.groupBy({ by: ["labId", "kondisi"], where: { deletedAt: null, ...perFilter }, _count: { _all: true } });
+  summary(_periodeId?: string) {
+    // Inventaris bersifat global (tidak di-scope periode).
+    return this.prisma.inventoryItem.groupBy({ by: ["labId", "kondisi"], where: { deletedAt: null }, _count: { _all: true } });
   }
 }

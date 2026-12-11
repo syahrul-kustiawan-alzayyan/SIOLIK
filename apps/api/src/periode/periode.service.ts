@@ -40,21 +40,23 @@ export class PeriodeService {
     if (isNaN(mulai.getTime()) || isNaN(selesai.getTime())) throw new BadRequestException("Tanggal periode tidak valid");
     if (selesai <= mulai) throw new BadRequestException("Tanggal selesai harus setelah tanggal mulai");
 
-    // Jika ditandai sebagai current, nonaktifkan current yang lama
-    if (data.isCurrent) {
-      await this.prisma.periode.updateMany({ where: { isCurrent: true, deletedAt: null }, data: { isCurrent: false } });
-    }
-
-    const periode = await this.prisma.periode.create({
-      data: {
-        nama: data.nama,
-        kode: data.kode,
-        tanggalMulai: mulai,
-        tanggalSelesai: selesai,
-        status: data.status || "AKTIF",
-        isCurrent: data.isCurrent || false,
-      },
-      select: { id: true, nama: true, kode: true, tanggalMulai: true, tanggalSelesai: true, status: true, isCurrent: true },
+    // Nonaktifkan current lama dan buat periode baru dalam satu transaksi agar
+    // tidak pernah ada dua periode aktif akibat dua permintaan bersamaan.
+    const periode = await this.prisma.$transaction(async (tx) => {
+      if (data.isCurrent) {
+        await tx.periode.updateMany({ where: { isCurrent: true, deletedAt: null }, data: { isCurrent: false } });
+      }
+      return tx.periode.create({
+        data: {
+          nama: data.nama,
+          kode: data.kode,
+          tanggalMulai: mulai,
+          tanggalSelesai: selesai,
+          status: data.status || "AKTIF",
+          isCurrent: data.isCurrent || false,
+        },
+        select: { id: true, nama: true, kode: true, tanggalMulai: true, tanggalSelesai: true, status: true, isCurrent: true },
+      });
     });
     if (actor?.id) await this.audit.log({ actorId: actor.id, action: "CREATE_PERIODE", objectType: "Periode", objectId: periode.id, newValue: periode });
     return periode;
@@ -76,13 +78,20 @@ export class PeriodeService {
       if (isNaN(t.getTime())) throw new BadRequestException("Tanggal selesai tidak valid");
       updateData.tanggalSelesai = t;
     }
+    // Validasi dilakukan pada nilai gabungan (baru + lama) agar perubahan salah
+    // satu sisi tidak menghasilkan rentang tanggal terbalik.
+    const mulai = updateData.tanggalMulai ?? before.tanggalMulai;
+    const selesai = updateData.tanggalSelesai ?? before.tanggalSelesai;
+    if (selesai <= mulai) throw new BadRequestException("Tanggal selesai harus setelah tanggal mulai");
     if (data.status !== undefined) updateData.status = data.status;
-    if (data.isCurrent !== undefined && data.isCurrent) {
-      await this.prisma.periode.updateMany({ where: { isCurrent: true, deletedAt: null, id: { not: id } }, data: { isCurrent: false } });
-      updateData.isCurrent = true;
-    }
+    if (data.isCurrent !== undefined && data.isCurrent) updateData.isCurrent = true;
 
-    const periode = await this.prisma.periode.update({ where: { id }, data: updateData });
+    const periode = await this.prisma.$transaction(async (tx) => {
+      if (updateData.isCurrent) {
+        await tx.periode.updateMany({ where: { isCurrent: true, deletedAt: null, id: { not: id } }, data: { isCurrent: false } });
+      }
+      return tx.periode.update({ where: { id }, data: updateData });
+    });
     if (actor?.id) await this.audit.log({ actorId: actor.id, action: "UPDATE_PERIODE", objectType: "Periode", objectId: id, oldValue: before, newValue: periode });
     return periode;
   }
@@ -90,16 +99,37 @@ export class PeriodeService {
   async remove(id: string, actor?: Actor) {
     const before = await this.prisma.periode.findUnique({ where: { id } });
     if (!before) throw new NotFoundException("Periode tidak ditemukan");
-    // Cek apakah masih terpakai
-    const [schedules, courses, attendance] = await Promise.all([
+    if (before.deletedAt) throw new BadRequestException("Periode sudah dihapus");
+    // Periode aktif tidak boleh dihapus agar data baru tidak menempel ke
+    // periode yang sudah tidak terlihat oleh pengguna.
+    if (before.isCurrent) {
+      throw new BadRequestException("Periode aktif tidak dapat dihapus. Aktifkan periode lain terlebih dahulu.");
+    }
+
+    // Semua relasi yang menyimpan data akademik/operasional harus kosong.
+    // Lab, inventaris, dan akun pengguna bersifat global (tidak di-scope
+    // periode), sehingga tidak dihitung sebagai penghalang.
+    const [schedules, courses, attendance, bookings, issues, recruitmentPeriods, incentiveRates] = await Promise.all([
       this.prisma.schedule.count({ where: { periodeId: id, deletedAt: null } }),
       this.prisma.mataKuliah.count({ where: { periodeId: id, deletedAt: null } }),
       this.prisma.attendance.count({ where: { periodeId: id, deletedAt: null } }),
+      this.prisma.booking.count({ where: { periodeId: id, deletedAt: null } }),
+      this.prisma.issue.count({ where: { periodeId: id, deletedAt: null } }),
+      this.prisma.recruitmentPeriod.count({ where: { periodeId: id } }),
+      this.prisma.incentiveRate.count({ where: { periodeId: id, deletedAt: null } }),
     ]);
-    if (schedules > 0 || courses > 0 || attendance > 0) {
+    if (
+      schedules > 0 ||
+      courses > 0 ||
+      attendance > 0 ||
+      bookings > 0 ||
+      issues > 0 ||
+      recruitmentPeriods > 0 ||
+      incentiveRates > 0
+    ) {
       throw new BadRequestException("Periode masih memiliki data terkait, tidak dapat dihapus");
     }
-    await this.prisma.periode.update({ where: { id }, data: { deletedAt: new Date(), status: "NONAKTIF" } });
+    await this.prisma.periode.update({ where: { id }, data: { deletedAt: new Date(), status: "NONAKTIF", isCurrent: false } });
     if (actor?.id) await this.audit.log({ actorId: actor.id, action: "DELETE_PERIODE", objectType: "Periode", objectId: id, oldValue: before });
     return { ok: true };
   }
@@ -107,8 +137,10 @@ export class PeriodeService {
   async setCurrent(id: string, actor?: Actor) {
     const periode = await this.prisma.periode.findUnique({ where: { id, deletedAt: null } });
     if (!periode) throw new NotFoundException("Periode tidak ditemukan");
-    await this.prisma.periode.updateMany({ where: { isCurrent: true, deletedAt: null }, data: { isCurrent: false } });
-    const updated = await this.prisma.periode.update({ where: { id }, data: { isCurrent: true, status: "AKTIF" } });
+    const updated = await this.prisma.$transaction(async (tx) => {
+      await tx.periode.updateMany({ where: { isCurrent: true, deletedAt: null }, data: { isCurrent: false } });
+      return tx.periode.update({ where: { id }, data: { isCurrent: true, status: "AKTIF" } });
+    });
     if (actor?.id) await this.audit.log({ actorId: actor.id, action: "SET_CURRENT_PERIODE", objectType: "Periode", objectId: id, newValue: { isCurrent: true } });
     return updated;
   }

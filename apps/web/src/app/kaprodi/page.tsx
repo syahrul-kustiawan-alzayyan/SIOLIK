@@ -53,13 +53,14 @@ export default function KaprodiPage() {
       }
 
       const per = withPeriode({});
-      const coursesUrl = `/courses?prodiId=${prodiId}` + (Object.keys(per).length ? "&" + new URLSearchParams(per as Record<string, string>).toString() : "");
+      const perQuery = Object.keys(per).length ? new URLSearchParams(per as Record<string, string>).toString() : "";
+      const coursesUrl = `/courses?prodiId=${prodiId}` + (perQuery ? "&" + perQuery : "");
       const [p, cs, rec, lb, tod] = await Promise.all([
         api<any>(`/prodi/${prodiId}`),
         api<any[]>(coursesUrl).catch(() => []),
         loadKaprodiRecap().catch(() => null),
         api<any[]>("/labs").catch(() => []),
-        api<any>("/reports/today").catch(() => null),
+        api<any>("/reports/today" + (perQuery ? "?" + perQuery : "")).catch(() => null),
       ]);
       setProdi(p);
       setCourses(cs);
@@ -86,7 +87,8 @@ export default function KaprodiPage() {
 
   useEffect(() => {
     let alive = true;
-    api<any>(`/reports/weekly?weekStart=${weekStart}`)
+    const per = withPeriode({ weekStart });
+    api<any>(`/reports/weekly?${new URLSearchParams(per as Record<string, string>).toString()}`)
       .then((d) => {
         if (alive) setWeekly(d);
       })

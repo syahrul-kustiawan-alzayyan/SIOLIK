@@ -62,7 +62,7 @@ export default function SchedulesPage() {
       const params = new URLSearchParams(withPeriode({}));
       if (filterLab) params.set("labId", filterLab);
       const [sched, labList] = await Promise.all([
-        myOnly ? api<any[]>("/schedules/mine") : api<any[]>(`/schedules?${params.toString()}`),
+        myOnly ? api<any[]>(`/schedules/mine?${params.toString()}`) : api<any[]>(`/schedules?${params.toString()}`),
         api<any[]>("/labs"),
       ]);
       setSchedules(sched.filter((s) => (myOnly && filterLab ? s.labId === filterLab : true)));

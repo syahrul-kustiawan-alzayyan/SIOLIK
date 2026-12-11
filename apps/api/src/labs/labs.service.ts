@@ -29,10 +29,11 @@ function sanitizeFotoUrls(value: unknown): string[] {
 export class LabsService {
   constructor(private prisma: PrismaService, private audit: AuditService) {}
 
-  findAll(q: { periodeId?: string }) {
-    const where: any = { deletedAt: null };
-    if (q?.periodeId) where.periodeId = q.periodeId;
-    return this.prisma.lab.findMany({ where, orderBy: { kode: "asc" } });
+  findAll(_q?: { periodeId?: string }) {
+    // Lab adalah ruang fisik yang dipakai lintas periode. `periodeId` pada lab
+    // hanya menyimpan metadata historis dan tidak boleh menyembunyikan lab saat
+    // pengguna berpindah periode.
+    return this.prisma.lab.findMany({ where: { deletedAt: null }, orderBy: { kode: "asc" } });
   }
 
   findOne(id: string) { return this.prisma.lab.findUnique({ where: { id } }); }
@@ -51,7 +52,6 @@ export class LabsService {
   ) {
     const exists = await this.prisma.lab.findUnique({ where: { kode: data.kode } });
     if (exists) throw new BadRequestException("Kode lab sudah ada");
-    const current = await this.prisma.periode.findFirst({ where: { isCurrent: true }, select: { id: true } });
     const fotoUrls =
       data.fotoUrls !== undefined
         ? sanitizeFotoUrls(data.fotoUrls)
@@ -67,7 +67,9 @@ export class LabsService {
         status: data.status,
         foto: fotoUrls[0] ?? null,
         fotoUrls,
-        periodeId: (data as any).periodeId ?? current?.id ?? null,
+        // Lab tidak lagi terikat periode aktif; nilai eksplisit tetap diterima
+        // untuk kompatibilitas data lama.
+        periodeId: (data as any).periodeId ?? null,
         qrToken: `qr-${data.kode.toLowerCase()}-${Date.now()}`,
       },
     });

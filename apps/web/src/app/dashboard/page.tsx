@@ -69,13 +69,16 @@ export default function DashboardPage() {
       setMe(meRes.user);
       const manager = ["ADMIN_SYSTEM", "COORDINATOR", "LEADER"].includes(meRes.user.role);
       const per = withPeriode({});
+      const perQuery = Object.keys(per).length
+        ? "?" + new URLSearchParams(per as Record<string, string>).toString()
+        : "";
 
       // Admin-only data
       const [uRes, pRes, attRes, cRes, sRes] = manager
         ? await Promise.all([
             api<any[]>(`/users?${new URLSearchParams(withPeriode({ pageSize: "100" }) as Record<string, string>).toString()}`).catch(() => []),
             api<any[]>("/periode").catch(() => []),
-            api<any>("/attendance/admin/stats").catch(() => null),
+            api<any>("/attendance/admin/stats" + perQuery).catch(() => null),
             api<any>("/content").catch(() => null),
             api<any>("/content/settings").catch(() => null),
           ])
@@ -84,7 +87,7 @@ export default function DashboardPage() {
       // Operational data for all non-public users
       const [lRes, mySch, myBookings] = await Promise.all([
         api<any[]>("/labs").catch(() => []),
-        api<any[]>("/schedules/mine").catch(() => []),
+        api<any[]>("/schedules/mine" + perQuery).catch(() => []),
         api<any[]>(`/bookings?limit=50&${new URLSearchParams(per).toString()}`).catch(() => []),
       ]);
       if (!alive) return;
@@ -105,6 +108,9 @@ export default function DashboardPage() {
 
   useEffect(() => {
     load();
+    const handler = () => load();
+    window.addEventListener("labops:periode-changed", handler);
+    return () => window.removeEventListener("labops:periode-changed", handler);
   }, [load]);
 
   const roleCounts = useMemo<RoleCount>(() => {

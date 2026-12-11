@@ -225,9 +225,10 @@ export default function Chrome({ children }: { children: React.ReactNode }) {
         } catch {
           /* abaikan */
         }
-        // Pilihan lama berbeda dari periode yang dipakai: beri tahu halaman
-        // yang sudah terlanjur memuat data dengan id lama agar memuat ulang.
-        if (storedId && storedId !== cur.id) {
+        // Pilihan lama berbeda dari periode yang dipakai (atau kunjungan pertama
+        // tanpa pilihan tersimpan): beri tahu halaman agar memuat ulang data
+        // sesuai periode yang benar.
+        if (storedId !== cur.id) {
           try {
             window.dispatchEvent(
               new CustomEvent("labops:periode-changed", { detail: { periodeId: cur.id } }),

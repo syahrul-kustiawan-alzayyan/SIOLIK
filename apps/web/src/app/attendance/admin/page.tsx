@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { api } from "@/lib/api";
+import { api, withPeriode } from "@/lib/api";
 import { Icon } from "@/components/Icon";
 import { initials } from "@/lib/format";
 import Link from "next/link";
@@ -249,9 +249,13 @@ export default function AdminAttendancePage() {
     setLoading(true);
     setMsg(null);
     try {
+      const per = withPeriode({});
+      const query = Object.keys(per).length
+        ? "?" + new URLSearchParams(per as Record<string, string>).toString()
+        : "";
       const [st, cs] = await Promise.all([
-        api<any>("/attendance/admin/stats"),
-        api<any[]>("/attendance/admin/courses"),
+        api<any>("/attendance/admin/stats" + query),
+        api<any[]>("/attendance/admin/courses" + query),
       ]);
       setStats(st);
       setCourses(cs);
@@ -264,13 +268,20 @@ export default function AdminAttendancePage() {
 
   useEffect(() => {
     load();
+    const handler = () => load();
+    window.addEventListener("labops:periode-changed", handler);
+    return () => window.removeEventListener("labops:periode-changed", handler);
   }, [load]);
 
   async function openCourse(course: any) {
     setSelectedCourse(course);
     setMsg(null);
     try {
-      const detail = await api<any>(`/attendance/admin/courses/${course.id}`);
+      const per = withPeriode({});
+      const query = Object.keys(per).length
+        ? "?" + new URLSearchParams(per as Record<string, string>).toString()
+        : "";
+      const detail = await api<any>(`/attendance/admin/courses/${course.id}${query}`);
       setCourseDetail(detail);
     } catch (e: any) {
       setMsg({ type: "danger", text: e.message });

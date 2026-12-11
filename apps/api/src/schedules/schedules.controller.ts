@@ -16,7 +16,7 @@ export class SchedulesController {
   @Get("mine")
   @UseGuards(JwtAuthGuard, RolesGuard)
   @Roles("ADMIN_SYSTEM", "COORDINATOR", "USER", "LEADER", "INSTRUKTUR", "ASISTEN_DOSEN")
-  findMine(@Req() req: Request) { return this.svc.findMine((req as any).user.sub); }
+  findMine(@Query() q: any, @Req() req: Request) { return this.svc.findMine((req as any).user.sub, q?.periodeId); }
 
   @Get(":id")
   @Roles("ADMIN_SYSTEM", "COORDINATOR", "USER", "LEADER", "INSTRUKTUR", "ASISTEN_DOSEN")

@@ -10,14 +10,15 @@ import { Roles } from "../auth/roles.decorator";
 export class PeriodeController {
   constructor(private svc: PeriodeService) {}
 
+  // Daftar periode bersifat baca-saja untuk semua pengguna yang sudah masuk.
+  // Sidebar membutuhkannya untuk menentukan periode aktif, termasuk untuk
+  // instruktur/asisten yang tidak memiliki pemilih periode.
   @Get()
-  @Roles("ADMIN_SYSTEM", "COORDINATOR", "LEADER", "KAPRODI")
   findAll() {
     return this.svc.findAll();
   }
 
   @Get(":id")
-  @Roles("ADMIN_SYSTEM", "COORDINATOR", "LEADER", "KAPRODI")
   findOne(@Param("id") id: string) {
     return this.svc.findOne(id);
   }

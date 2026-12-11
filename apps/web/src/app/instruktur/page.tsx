@@ -107,7 +107,7 @@ export default function InstrukturDashboardPage() {
       const query = Object.keys(per).length ? "?" + new URLSearchParams(per as Record<string, string>).toString() : "";
       const [meRes, courseRes, sessionRes, scheduleRes] = await Promise.all([
         api<{ user: any }>("/auth/me"),
-        api<Course[]>("/attendance/instruktur/courses"),
+        api<Course[]>("/attendance/instruktur/courses" + query),
         api<SessionGroup[]>("/attendance/instruktur/sessions" + query),
         api<ScheduleItem[]>("/schedules/mine" + query).catch(() => []),
       ]);

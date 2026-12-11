@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useState } from "react";
 import Link from "next/link";
-import { api } from "@/lib/api";
+import { api, withPeriode } from "@/lib/api";
 import { Icon } from "@/components/Icon";
 import { labDisplayName } from "@/lib/lab-label";
 
@@ -35,12 +35,16 @@ export default function ProdiPage() {
   const load = useCallback(async () => {
     setLoading(true);
     try {
+      const per = withPeriode({});
+      const query = Object.keys(per).length
+        ? "?" + new URLSearchParams(per as Record<string, string>).toString()
+        : "";
       const [d, t, l, i, a] = await Promise.all([
-        api<any>("/reports/dashboard"),
-        api<any>("/reports/today"),
+        api<any>("/reports/dashboard" + query),
+        api<any>("/reports/today" + query),
         api<any[]>("/labs"),
-        api<any[]>("/issues"),
-        api<any[]>("/attendance").catch(() => []),
+        api<any[]>("/issues" + query),
+        api<any[]>("/attendance" + query).catch(() => []),
       ]);
       setDash(d);
       setToday(t);
@@ -56,11 +60,15 @@ export default function ProdiPage() {
 
   useEffect(() => {
     load();
+    const handler = () => load();
+    window.addEventListener("labops:periode-changed", handler);
+    return () => window.removeEventListener("labops:periode-changed", handler);
   }, [load]);
 
   useEffect(() => {
     let alive = true;
-    api<any>(`/reports/weekly?weekStart=${weekStart}`)
+    const per = withPeriode({ weekStart });
+    api<any>(`/reports/weekly?${new URLSearchParams(per as Record<string, string>).toString()}`)
       .then((d) => {
         if (alive) setWeekly(d);
       })

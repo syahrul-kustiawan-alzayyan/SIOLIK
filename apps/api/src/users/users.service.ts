@@ -32,7 +32,9 @@ export class UsersService {
     if (q?.role) where.role = q.role;
     if (q?.status) where.status = q.status;
     if (q?.prodiId) where.prodiId = q.prodiId;
-    if (q?.periodeId) where.periodeId = q.periodeId;
+    // Akun pengguna bersifat global: satu akun dapat mengajar/beraktivitas di
+    // banyak periode. Filter periode sengaja diabaikan agar dosen/asisten yang
+    // dibuat sebelum periode berjalan tidak "hilang" dari daftar.
     return this.prisma.user.findMany({
       where,
       select: { id: true, nama: true, email: true, nim: true, role: true, subRoles: true, prodiId: true, periodeId: true, status: true, createdAt: true },
