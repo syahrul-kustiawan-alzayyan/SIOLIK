@@ -4,7 +4,6 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { api, withPeriode } from "@/lib/api";
 import { Icon } from "@/components/Icon";
-import { StaffRoleTables } from "@/components/StaffRoleTables";
 import { labDisplayName } from "@/lib/lab-label";
 import { loadKaprodiRecap, type RecapData } from "@/lib/kaprodi-recap";
 import { BarChart } from "@/components/charts/BarChart";
@@ -107,31 +106,6 @@ export default function KaprodiPage() {
   );
   const asistens = useMemo(
     () => new Set(courses.flatMap((c: any) => (c.asisten || []).map((a: any) => a.id))).size,
-    [courses],
-  );
-
-  /** Data tim pengajar per mata kuliah untuk daftar minimalis. */
-  const courseStaffItems = useMemo(
-    () =>
-      courses.map((c: any) => ({
-        id: c.id,
-        kode: c.kode,
-        nama: c.nama,
-        status: c.status,
-        instruktur: c.instruktur
-          ? { id: c.instruktur.id, nama: c.instruktur.nama, nim: c.instruktur.nim ?? null }
-          : null,
-        dosen: c.dosen ? { nama: c.dosen.nama } : null,
-        kelas: (c.kelas || []).map((k: any) => ({
-          id: k.id,
-          nama: k.kelas || k.nama || "-",
-          hari: k.hari ?? null,
-          jamMulai: k.jamMulai ?? null,
-          jamSelesai: k.jamSelesai ?? null,
-          lab: k.lab?.kode || "",
-        })),
-        asisten: (c.asisten || []).map((a: any) => ({ id: a.id, nama: a.nama, nim: a.nim ?? null })),
-      })),
     [courses],
   );
 
@@ -398,21 +372,7 @@ export default function KaprodiPage() {
               </div>
             </div>
 
-            <div className="reveal reveal-2" style={{ marginTop: 16 }}>
-              <div className="card-head" style={{ marginBottom: 12 }}>
-                <div>
-                  <h2 className="card-title">Tim Pengajar & Jadwal Kelas</h2>
-                  <p className="card-note">
-                    Instruktur dan asisten dosen di prodi {prodi?.nama}, diurutkan berdasarkan nama.
-                  </p>
-                </div>
-              </div>
-              <StaffRoleTables
-                items={courseStaffItems}
-                emptyTitle="Belum ada mata kuliah"
-                emptyText="Tambahkan mata kuliah untuk prodi ini."
-              />
-            </div>
+
           </div>
 
           <div className="card reveal" style={{ marginTop: 16 }}>
