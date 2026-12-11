@@ -53,8 +53,8 @@ test.describe("Autentikasi", () => {
 
   test("akun instruktur dapat dipilih cepat dari halaman login", async ({ page }) => {
     await page.goto("/login");
-    await expect(page.locator("button", { hasText: "Akun instruktur (10)" })).toBeVisible();
-    await page.locator("button", { hasText: "Akun instruktur" }).click();
+    await expect(page.locator("summary", { hasText: "Akun instruktur (10)" })).toBeVisible();
+    await page.locator("summary", { hasText: "Akun instruktur" }).click();
 
     const emails = await page.locator(".credential-item strong").allInnerTexts();
     expect(emails).toHaveLength(10);
