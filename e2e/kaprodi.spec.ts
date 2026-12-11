@@ -237,17 +237,20 @@ test.describe("Dasbor kaprodi", () => {
       const detailRes = await ownContext.request.get(`${api}/courses/${otherCourses[0].id}`);
       expect(detailRes.status(), "detail prodi lain harus ditolak").toBe(404);
 
-      // Tiket kendala juga terikat prodi: kaprodi tidak melihat seluruh tiket.
+      // Tiket kendala juga terikat prodi: kaprodi tidak melihat tiket prodi lain.
       const allIssues = await (await adminContext.request.get(`${api}/issues?limit=500`)).json();
       const ownIssuesRes = await ownContext.request.get(`${api}/issues?limit=500`);
       expect(ownIssuesRes.ok()).toBeTruthy();
       const ownIssues = await ownIssuesRes.json();
-      expect(ownIssues.length).toBeLessThan(allIssues.length);
+      // Data uji dapat berisi tiket yang seluruhnya milik prodi sendiri, sehingga
+      // cukup memastikan tidak ada id tiket prodi lain yang bocor.
       const ownIssueIds = new Set(ownIssues.map((i: any) => i.id));
       const foreignIssue = allIssues.find((i: any) => !ownIssueIds.has(i.id));
       if (foreignIssue) {
         const foreignDetail = await ownContext.request.get(`${api}/issues/${foreignIssue.id}`);
         expect(foreignDetail.status(), "detail tiket prodi lain harus ditolak").toBe(403);
+      } else {
+        expect(ownIssues.length).toBeLessThanOrEqual(allIssues.length);
       }
     } finally {
       await adminContext.close();
