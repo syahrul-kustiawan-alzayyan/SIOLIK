@@ -4428,134 +4428,74 @@ button.tt-block:focus-visible {
 /* ------------------------------------------------------------ login */
 .login-page {
   min-height: 100vh;
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-}
-.login-aside {
-  background: var(--petrol);
-  color: #E8EEF8;
-  padding: 48px 40px;
-  display: flex;
-  flex-direction: column;
-  justify-content: space-between;
+  width: 100%;
   position: relative;
-  overflow: hidden;
+  background: var(--paper);
 }
-.login-aside::before {
-  content: "";
-  position: absolute;
+
+/* Hiasan latar belakang halus di sudut halaman. */
+.login-bg {
+  position: fixed;
   inset: 0;
-  background-image:
-    linear-gradient(rgba(255, 255, 255, 0.04) 1px, transparent 1px),
-    linear-gradient(90deg, rgba(255, 255, 255, 0.04) 1px, transparent 1px);
-  background-size: 24px 24px;
-  pointer-events: none;
-}
-.login-aside::after {
-  content: "";
-  position: absolute;
-  inset: auto -15% -30% 15%;
-  height: 55%;
-  background: radial-gradient(closest-side, rgba(11, 99, 214, 0.45), transparent);
   pointer-events: none;
   z-index: 0;
+  overflow: hidden;
 }
-.login-brand-block {
-  position: relative;
-  z-index: 1;
+.login-blur {
+  position: absolute;
+  border-radius: 50%;
+  filter: blur(80px);
+  opacity: 0.35;
 }
-.login-brand-block img {
-  width: 100% !important;
-  height: auto !important;
-  display: block;
-  border-radius: 12px;
-  box-shadow: 0 14px 34px -20px rgba(6, 25, 56, 0.85);
+.login-blur-1 {
+  top: -10%;
+  left: -10%;
+  width: 40vw;
+  height: 40vw;
+  background: var(--petrol-600);
 }
-.login-aside-title {
-  font-family: var(--font-display);
-  font-size: 28px;
-  line-height: 1.12;
-  letter-spacing: -0.02em;
-  color: #fff;
-  max-width: 40ch;
-  margin: 32px 0 12px;
-  position: relative;
-  z-index: 1;
+.login-blur-2 {
+  bottom: -10%;
+  right: -10%;
+  width: 50vw;
+  height: 50vw;
+  background: var(--signal);
 }
-.login-aside-desc {
-  font-size: 14px;
-  line-height: 1.7;
-  color: #B9CDDE;
-  max-width: 44ch;
-  margin: 0 0 30px;
-  position: relative;
-  z-index: 1;
-}
-.login-aside-features {
-  list-style: none;
-  padding: 0;
-  margin: 0;
-  display: grid;
-  gap: 10px;
-  position: relative;
-  z-index: 1;
-}
-.login-aside-features li {
-  display: flex;
-  align-items: flex-start;
-  gap: 10px;
-  font-size: 14px;
-  color: #C8DAF0;
-}
-.login-aside-features svg {
-  color: #6FD3E8;
-  flex-shrink: 0;
-  margin-top: 2px;
-}
-.login-aside-footer {
-  margin-top: auto;
-  padding-top: 30px;
-  border-top: 1px solid rgba(255, 255, 255, 0.12);
-  font-size: 13px;
-  color: #8FB3D4;
-  position: relative;
-  z-index: 1;
-}
+
 .login-main {
+  position: relative;
+  z-index: 1;
   display: flex;
   align-items: center;
   justify-content: center;
-  padding: 40px 24px;
-  background: var(--paper);
+  min-height: 100vh;
+  padding: 40px 20px;
 }
 .login-card {
   width: 100%;
-  max-width: 430px;
+  max-width: 400px;
   background: var(--surface);
   border: 1px solid var(--line);
   border-radius: var(--radius-lg);
   box-shadow: var(--shadow);
-  padding: 40px;
+  padding: 40px 32px;
 }
 .login-header {
   text-align: center;
   margin-bottom: 32px;
 }
-.login-brand-mark {
+.login-brand {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  background: var(--petrol-050);
-  padding: 14px;
-  border-radius: 14px;
   margin-bottom: 20px;
-  box-shadow: 0 10px 26px -16px rgba(11, 99, 214, 0.35);
 }
-.login-brand-mark img {
+.login-brand img {
   width: 100% !important;
   height: auto !important;
   display: block;
-  border-radius: 8px;
+  border-radius: 10px;
+  box-shadow: 0 10px 26px -16px rgba(7, 31, 77, 0.3);
 }
 .login-title {
   font-family: var(--font-display);
@@ -4573,21 +4513,21 @@ button.tt-block:focus-visible {
 }
 .login-form {
   display: grid;
-  gap: 18px;
+  gap: 16px;
 }
 .login-field {
   display: grid;
   gap: 6px;
 }
 .login-label {
-  font-size: 13.5px;
+  font-size: 13px;
   font-weight: 600;
   color: var(--ink-soft);
   margin: 0;
 }
 .login-input {
   width: 100%;
-  min-height: 48px;
+  min-height: 46px;
   padding: 0 14px;
   border: 1px solid var(--line);
   border-radius: 8px;
@@ -4616,42 +4556,41 @@ button.tt-block:focus-visible {
   align-items: center;
 }
 .login-input-group .login-input {
-  padding-right: 48px;
+  padding-right: 80px;
 }
 .login-toggle-password {
   position: absolute;
-  right: 10px;
+  right: 8px;
   top: 50%;
   transform: translateY(-50%);
   background: transparent;
-  border: 1px solid var(--line);
+  border: none;
   color: var(--ink-soft);
   cursor: pointer;
-  padding: 3px 10px;
+  padding: 6px;
   border-radius: 6px;
   font-size: 12px;
   font-weight: 500;
   font-family: inherit;
   line-height: 1;
-  transition: color 0.15s ease, background 0.15s ease, border-color 0.15s ease;
+  transition: color 0.15s ease, background 0.15s ease;
 }
 .login-toggle-password:hover {
   color: var(--petrol-600);
   background: rgba(11, 99, 214, 0.08);
-  border-color: var(--petrol-600);
 }
 .login-toggle-password:focus-visible {
   outline: 2px solid var(--petrol-600);
   outline-offset: 2px;
 }
 .login-field-hint {
-  font-size: 12.5px;
+  font-size: 12px;
   color: #6B84A8;
   margin: 0;
 }
 .login-field-hint code {
   font-family: var(--font-mono);
-  font-size: 12px;
+  font-size: 11.5px;
   color: var(--ink);
   background: var(--surface-2);
   padding: 1px 4px;
@@ -4660,10 +4599,10 @@ button.tt-block:focus-visible {
 .login-alert {
   display: flex;
   align-items: flex-start;
-  gap: 10px;
+  gap: 8px;
   padding: 10px 14px;
   border-radius: 8px;
-  font-size: 13.5px;
+  font-size: 13px;
   line-height: 1.5;
   border: 1px solid transparent;
 }
@@ -4674,16 +4613,16 @@ button.tt-block:focus-visible {
 }
 .login-alert svg {
   flex-shrink: 0;
-  margin-top: 2px;
+  margin-top: 1px;
 }
 .login-btn {
   width: 100%;
-  min-height: 48px;
+  min-height: 46px;
   border: none;
   border-radius: 8px;
   background: var(--petrol);
   color: #fff;
-  font-size: 15.5px;
+  font-size: 15px;
   font-weight: 600;
   font-family: inherit;
   cursor: pointer;
@@ -4695,7 +4634,7 @@ button.tt-block:focus-visible {
 }
 .login-btn:hover:not(:disabled) {
   background: var(--petrol-hover);
-  box-shadow: 0 8px 20px -12px rgba(7, 31, 77, 0.45);
+  box-shadow: 0 8px 20px -12px rgba(7, 31, 77, 0.4);
 }
 .login-btn:active:not(:disabled) {
   transform: translateY(0.5px);
@@ -4724,12 +4663,12 @@ button.tt-block:focus-visible {
   display: flex;
   align-items: center;
   gap: 12px;
-  margin: 26px 0 18px;
+  margin: 24px 0 16px;
   color: #9FB4CB;
-  font-size: 12.5px;
+  font-size: 11.5px;
   font-weight: 600;
   text-transform: uppercase;
-  letter-spacing: 0.06em;
+  letter-spacing: 0.08em;
 }
 .login-divider::before,
 .login-divider::after {
@@ -4739,31 +4678,33 @@ button.tt-block:focus-visible {
   background: var(--line);
 }
 .login-demo {
-  margin-top: 4px;
+  margin-top: 0;
 }
 .login-demo-title {
-  font-size: 13px;
+  font-size: 12px;
   font-weight: 600;
   color: var(--ink-soft);
-  margin: 0 0 12px;
+  margin: 0 0 10px;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
 }
 .login-role-chips {
   display: flex;
   flex-wrap: wrap;
-  gap: 8px;
-  margin-bottom: 16px;
+  gap: 6px;
+  margin-bottom: 14px;
 }
 .login-chip {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  min-height: 34px;
-  padding: 0 14px;
+  min-height: 32px;
+  padding: 0 12px;
   border: 1px solid var(--line);
   border-radius: 20px;
   background: var(--surface);
   color: var(--ink-soft);
-  font-size: 13px;
+  font-size: 12.5px;
   font-weight: 500;
   cursor: pointer;
   transition: all 0.18s ease;
@@ -4789,7 +4730,7 @@ button.tt-block:focus-visible {
   padding: 10px 14px;
   color: var(--petrol);
   font-weight: 600;
-  font-size: 13px;
+  font-size: 12.5px;
   list-style: none;
   display: flex;
   align-items: center;
@@ -4802,34 +4743,33 @@ button.tt-block:focus-visible {
 .login-instruktur summary:hover {
   background: var(--petrol-050);
 }
-.login-instruktur-caret {
-  font-size: 11px;
-  line-height: 1;
+.login-instruktur-icon {
+  flex-shrink: 0;
   transition: transform 0.2s ease;
 }
-.login-instruktur[open] .login-instruktur-caret {
+.login-instruktur[open] .login-instruktur-icon {
   transform: rotate(180deg);
 }
 .login-credential-list {
   display: grid;
-  gap: 6px;
-  padding: 10px 14px 14px;
+  gap: 5px;
+  padding: 9px 14px 12px;
 }
 .login-credential-item {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 10px;
+  gap: 8px;
   width: 100%;
-  padding: 8px 10px;
+  padding: 7px 10px;
   border: 1px solid var(--line);
   border-radius: 7px;
   background: var(--surface);
   color: var(--ink-soft);
-  font-size: 13px;
+  font-size: 12.5px;
   text-align: left;
   cursor: pointer;
-  transition: all 0.18s ease;
+  transition: all 0.16s ease;
 }
 .login-credential-item:hover {
   border-color: var(--petrol);
@@ -4847,19 +4787,19 @@ button.tt-block:focus-visible {
 }
 .login-credential-item strong {
   font-family: var(--font-mono);
-  font-size: 13px;
+  font-size: 12.5px;
   color: var(--ink);
   overflow-wrap: anywhere;
 }
 .login-credential-identity small {
-  font-size: 11.5px;
+  font-size: 11px;
   color: var(--ink-soft);
   overflow-wrap: anywhere;
 }
 .login-credential-password {
   flex-shrink: 0;
   font-family: var(--font-mono);
-  font-size: 12px;
+  font-size: 11.5px;
   color: var(--petrol-600);
   background: var(--petrol-050);
   padding: 2px 7px;
@@ -4868,26 +4808,26 @@ button.tt-block:focus-visible {
   border: 1px solid rgba(11, 99, 214, 0.18);
 }
 .login-server-info {
-  margin-top: 16px;
-  padding-top: 16px;
+  margin-top: 14px;
+  padding-top: 14px;
   border-top: 1px solid var(--line);
-  font-size: 12px;
+  font-size: 11.5px;
   color: #9FB4CB;
 }
 .login-server-info code {
   font-family: var(--font-mono);
-  font-size: 12px;
+  font-size: 11.5px;
   color: var(--ink);
   background: var(--surface-2);
   padding: 1px 4px;
   border-radius: 4px;
 }
 .login-footer {
-  margin-top: 30px;
+  margin-top: 26px;
   text-align: center;
 }
 .login-footer-link {
-  font-size: 14px;
+  font-size: 13.5px;
   color: var(--petrol-600);
   text-decoration: none;
   font-weight: 500;
@@ -4898,16 +4838,10 @@ button.tt-block:focus-visible {
   text-decoration: underline;
 }
 
-/* Mobile: stack aside above form, hide aside on very small screens */
+/* Responsif */
 @media (max-width: 900px) {
-  .login-page {
-    grid-template-columns: 1fr;
-  }
-  .login-aside {
-    display: none;
-  }
   .login-main {
-    padding: 24px 16px;
+    padding: 32px 16px;
   }
   .login-card {
     padding: 32px 24px;

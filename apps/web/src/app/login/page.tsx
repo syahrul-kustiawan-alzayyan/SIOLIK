@@ -80,38 +80,16 @@ export default function LoginPage() {
 
   return (
     <div className="login-page">
-      <aside className="login-aside" aria-hidden="true">
-        <div className="login-aside-inner">
-          <div className="login-brand-block">
-            <BrandFull width={200} priority />
-          </div>
-          <h2 className="login-aside-title">Satu tempat untuk seluruh operasional lab.</h2>
-          <p className="login-aside-desc">
-            SIOLIK memuat jadwal, peminjaman, kendala, absensi, dan inventaris
-            dalam satu alur - bukan lagi tersebar di grup chat dan spreadsheet.
-          </p>
-          <ul className="login-aside-features">
-            <li>
-              <Icon name="check" size={16} /> Konflik jadwal dicegah sebelum diajukan
-            </li>
-            <li>
-              <Icon name="check" size={16} /> Persetujuan peminjaman tercatat dan bertanggal
-            </li>
-            <li>
-              <Icon name="check" size={16} /> Kendala punya tiket, penanggung jawab, dan tenggat
-            </li>
-          </ul>
-        </div>
-        <div className="login-aside-footer">
-          Institut Teknologi Garut · Jurusan Ilmu Komputer
-        </div>
-      </aside>
+      <div className="login-bg">
+        <div className="login-blur login-blur-1" aria-hidden="true" />
+        <div className="login-blur login-blur-2" aria-hidden="true" />
+      </div>
 
       <main className="login-main">
         <div className="login-card">
           <div className="login-header">
-            <div className="login-brand-mark">
-              <BrandFull width={150} priority />
+            <div className="login-brand">
+              <BrandFull width={160} priority />
             </div>
             <h1 className="login-title">Masuk ke SIOLIK</h1>
             <p className="login-description">
@@ -214,7 +192,9 @@ export default function LoginPage() {
             <details className="login-instruktur">
               <summary>
                 <span>Akun instruktur ({INSTRUKTUR_ACCOUNTS.length})</span>
-                <span className="login-instruktur-caret">▾</span>
+                <svg className="login-instruktur-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                  <polyline points="6 9 12 15 18 9" />
+                </svg>
               </summary>
               <div className="login-credential-list">
                 {INSTRUKTUR_ACCOUNTS.map((a) => (
