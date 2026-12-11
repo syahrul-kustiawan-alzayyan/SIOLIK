@@ -11,9 +11,9 @@ import { ChartCard } from "@/components/charts/ChartCard";
 import { DonutGauge } from "@/components/charts/DonutGauge";
 import { MultiLineChart } from "@/components/charts/MultiLineChart";
 import {
-  attendanceSegments,
   courseAttendanceBars,
   courseAttendanceSeries,
+  pertemuanValidationSegments,
 } from "@/lib/dashboard-charts";
 
 
@@ -133,9 +133,9 @@ export default function KaprodiPage() {
     return map;
   }, [recap]);
 
-  const attendanceSegmentsData = useMemo(
-    () => attendanceSegments(summary || { hadir: 0, tidakHadir: 0 }),
-    [summary],
+  const validationSegmentsData = useMemo(
+    () => pertemuanValidationSegments(recap),
+    [recap],
   );
   const courseBars = useMemo(() => courseAttendanceBars(recap?.courses || []), [recap]);
   const courseSeries = useMemo(() => courseAttendanceSeries(recap), [recap]);
@@ -231,15 +231,14 @@ export default function KaprodiPage() {
 
           <div className="chart-grid" aria-label="Ringkasan visual kaprodi">
             <ChartCard
-              title="Kehadiran tim pengajar"
-              note="Catatan absensi instruktur dan asisten pada prodi ini."
-              legend={attendanceSegmentsData.map((s) => ({ label: s.label, value: s.value, color: s.color }))}
+              title="Status verifikasi KM"
+              note="Pertemuan yang sudah divalidasi kaprodi versus yang masih menunggu."
             >
               <DonutGauge
-                segments={attendanceSegmentsData}
-                label="Kehadiran tim pengajar"
-                centerValue={`${attendanceRate}%`}
-                centerLabel="hadir"
+                segments={validationSegmentsData}
+                label="Status verifikasi KM"
+                centerValue={`${summary?.kaprodiValidated ?? 0}`}
+                centerLabel="divalidasi"
               />
             </ChartCard>
             <ChartCard

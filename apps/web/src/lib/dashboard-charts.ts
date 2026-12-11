@@ -219,6 +219,25 @@ export function recapValidationProgress(recap: RecapData | null) {
   };
 }
 
+/**
+ * Segmen donut: status verifikasi KM pada pertemuan prodi.
+ * Divalidasi vs Belum divalidasi, sehingga kaprodi langsung melihat
+ * seberapa besar tugas verifikasi yang masih tertinggal.
+ */
+export function pertemuanValidationSegments(recap: RecapData | null): ChartSegment[] {
+  const total = Number(recap?.summary?.pertemuan || 0);
+  const validated = Number(recap?.summary?.kaprodiValidated || 0);
+  return [
+    { key: "DIVALIDASI", label: "Divalidasi KM", value: validated, color: CHART.ok },
+    {
+      key: "BELUM_DIVALIDASI",
+      label: "Belum divalidasi",
+      value: Math.max(0, total - validated),
+      color: CHART.signal,
+    },
+  ];
+}
+
 /* ----------------------------- instruktur --------------------------- */
 
 export function instructorCourseBars(
