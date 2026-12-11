@@ -474,14 +474,7 @@ export default function KaprodiPage() {
               </div>
               <div className="stat-card">
                 <div className="stat-label">Tingkat kehadiran</div>
-                <div className="stat-value">
-                  {(() => {
-                    const att = weekly?.attendance;
-                    if (!att) return "—";
-                    const total = (att.HADIR || 0) + (att.TIDAK_HADIR || 0);
-                    return total ? `${Math.round(((att.HADIR || 0) / total) * 100)}%` : "—";
-                  })()}
-                </div>
+                <div className="stat-value">{attendanceRate}%</div>
               </div>
             </div>
             {weekly && (
