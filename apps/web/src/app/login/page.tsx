@@ -79,45 +79,55 @@ export default function LoginPage() {
   }
 
   return (
-    <div className="auth-wrap">
-      <aside className="auth-aside">
-        <div style={{ position: "relative", zIndex: 1 }}>
-          <div className="brand-full-login">
-            <BrandFull width={224} priority />
+    <div className="login-page">
+      <aside className="login-aside" aria-hidden="true">
+        <div className="login-aside-inner">
+          <div className="login-brand-block">
+            <BrandFull width={200} priority />
           </div>
-          <h2>Satu tempat untuk seluruh operasional lab.</h2>
-          <p>
-            SIOLIK memuat jadwal, peminjaman, kendala, absensi, dan inventaris dalam satu alur - bukan lagi
-            tersebar di grup chat dan spreadsheet.
+          <h2 className="login-aside-title">Satu tempat untuk seluruh operasional lab.</h2>
+          <p className="login-aside-desc">
+            SIOLIK memuat jadwal, peminjaman, kendala, absensi, dan inventaris
+            dalam satu alur - bukan lagi tersebar di grup chat dan spreadsheet.
           </p>
-          <ul className="auth-points">
+          <ul className="login-aside-features">
             <li>
-              <Icon name="check" size={15} /> Konflik jadwal dicegah sebelum diajukan
+              <Icon name="check" size={16} /> Konflik jadwal dicegah sebelum diajukan
             </li>
             <li>
-              <Icon name="check" size={15} /> Persetujuan peminjaman tercatat dan bertanggal
+              <Icon name="check" size={16} /> Persetujuan peminjaman tercatat dan bertanggal
             </li>
             <li>
-              <Icon name="check" size={15} /> Kendala punya tiket, penanggung jawab, dan tenggat
+              <Icon name="check" size={16} /> Kendala punya tiket, penanggung jawab, dan tenggat
             </li>
           </ul>
         </div>
-        <p className="auth-aside-note">
+        <div className="login-aside-footer">
           Institut Teknologi Garut · Jurusan Ilmu Komputer
-        </p>
+        </div>
       </aside>
 
-      <main className="auth-main">
-        <div className="auth-card">
-          <h1 className="auth-title">Masuk ke SIOLIK</h1>
-          <p className="auth-sub">Gunakan akun institusi Anda.</p>
+      <main className="login-main">
+        <div className="login-card">
+          <div className="login-header">
+            <div className="login-brand-mark">
+              <BrandFull width={150} priority />
+            </div>
+            <h1 className="login-title">Masuk ke SIOLIK</h1>
+            <p className="login-description">
+              Gunakan akun institusi Anda untuk mengakses sistem operasional
+              laboratorium.
+            </p>
+          </div>
 
-          <form onSubmit={onSubmit} className="form-grid" noValidate>
-            <div className="field">
-              <label htmlFor="email">Email atau username</label>
+          <form onSubmit={onSubmit} className="login-form" noValidate>
+            <div className="login-field">
+              <label htmlFor="email" className="login-label">
+                Email atau username
+              </label>
               <input
                 id="email"
-                className="input"
+                className="login-input"
                 type="text"
                 autoComplete="username"
                 inputMode="email"
@@ -126,29 +136,31 @@ export default function LoginPage() {
                 onChange={(e) => setEmail(e.target.value)}
                 required
               />
-              <span className="field-hint">
+              <span className="login-field-hint">
                 Gunakan email institusi, mis. <code>gilang.ramadhan@labops.local</code>.
               </span>
             </div>
-            <div className="field">
-              <label htmlFor="password">Kata sandi</label>
-              <div style={{ position: "relative" }}>
+
+            <div className="login-field">
+              <label htmlFor="password" className="login-label">
+                Kata sandi
+              </label>
+              <div className="login-input-group">
                 <input
                   id="password"
-                  className="input"
+                  className="login-input"
                   type={showPass ? "text" : "password"}
                   autoComplete="current-password"
                   placeholder="••••••••"
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
                   required
-                  style={{ paddingRight: 72 }}
                 />
                 <button
                   type="button"
-                  className="btn btn-ghost btn-sm"
+                  className="login-toggle-password"
                   onClick={() => setShowPass((v) => !v)}
-                  style={{ position: "absolute", right: 2, top: 2, minHeight: 32 }}
+                  aria-label={showPass ? "Sembunyi kata sandi" : "Tampilkan kata sandi"}
                 >
                   {showPass ? "Sembunyi" : "Lihat"}
                 </button>
@@ -156,63 +168,82 @@ export default function LoginPage() {
             </div>
 
             {error && (
-              <div className="alert alert-danger" role="alert">
-                {error}
+              <div className="login-alert alert alert-danger login-alert-error" role="alert">
+                <Icon name="alert" size={16} />
+                <span>{error}</span>
               </div>
             )}
 
-            <button className="btn" type="submit" disabled={loading} style={{ width: "100%", minHeight: 38 }}>
-              {loading ? "Memeriksa…" : "Masuk"}
+            <button
+              className="login-btn"
+              type="submit"
+              disabled={loading}
+            >
+              {loading ? (
+                <>
+                  <span className="login-btn-spinner"></span>
+                  Memeriksa…
+                </>
+              ) : (
+                "Masuk"
+              )}
             </button>
           </form>
 
-          <div className="demo-accounts">
-            <strong style={{ color: "var(--ink)" }}>Akun demo</strong>
-            <div style={{ display: "flex", flexWrap: "wrap", gap: 6, marginTop: 6 }}>
-              <button type="button" className="chip" onClick={() => fill("admin")}>
+          <div className="login-divider">
+            <span>atau coba akun demo</span>
+          </div>
+
+          <div className="login-demo">
+            <p className="login-demo-title">Masuk sebagai:</p>
+            <div className="login-role-chips">
+              <button type="button" className="login-chip" onClick={() => fill("admin")}>
                 Admin
               </button>
-              <button type="button" className="chip" onClick={() => fill("koordinator")}>
+              <button type="button" className="login-chip" onClick={() => fill("koordinator")}>
                 Koordinator
               </button>
-              <button type="button" className="chip" onClick={() => fill("kaprodi-tif")}>
+              <button type="button" className="login-chip" onClick={() => fill("kaprodi-tif")}>
                 Kaprodi TIF
               </button>
-              <button type="button" className="chip" onClick={() => fill("kaprodi-sis")}>
+              <button type="button" className="login-chip" onClick={() => fill("kaprodi-sis")}>
                 Kaprodi SIS
               </button>
             </div>
 
-            <details className="instruktur-accounts">
+            <details className="login-instruktur">
               <summary>
-                Akun instruktur ({INSTRUKTUR_ACCOUNTS.length}) - klik untuk isi otomatis
+                <span>Akun instruktur ({INSTRUKTUR_ACCOUNTS.length})</span>
+                <span className="login-instruktur-caret">▾</span>
               </summary>
-              <div className="credential-list">
+              <div className="login-credential-list">
                 {INSTRUKTUR_ACCOUNTS.map((a) => (
                   <button
                     key={a.email}
                     type="button"
-                    className="credential-item"
+                    className="login-credential-item credential-item"
                     onClick={() => fillCredential(a.email, a.password)}
                     title={`Isi formulir dengan ${a.email}`}
                   >
-                    <span className="credential-identity">
+                    <div className="login-credential-identity">
                       <strong>{a.email}</strong>
                       <small>{a.nama}</small>
-                    </span>
-                    <code>{a.password}</code>
+                    </div>
+                    <span className="login-credential-password">{a.password}</span>
                   </button>
                 ))}
               </div>
             </details>
 
-            <div style={{ marginTop: 8 }}>
+            <div className="login-server-info">
               Server: <code>{API_BASE.replace(/^https?:\/\//, "")}</code>
             </div>
           </div>
 
-          <p style={{ marginTop: 14, fontSize: 14, color: "var(--ink-soft)" }}>
-            <a href="/">← Kembali ke halaman informasi</a>
+          <p className="login-footer">
+            <a href="/" className="login-footer-link">
+              ← Kembali ke halaman informasi
+            </a>
           </p>
         </div>
       </main>
