@@ -2,6 +2,7 @@ import type { RecapCourse, RecapData } from "@/lib/kaprodi-recap";
 import type { BarItem } from "@/components/charts/BarChart";
 import type { ChartSegment } from "@/components/charts/DonutGauge";
 import type { StackedRow } from "@/components/charts/StackedBar";
+import type { TrendPoint } from "@/components/charts/TrendChart";
 
 /**
  * Adapter murni untuk diagram dashboard. Fungsi di sini tidak melakukan fetch:
@@ -123,6 +124,38 @@ export function labAttendanceStacks(
         },
       ],
     }));
+}
+
+/**
+ * Trend kehadiran tim pengajar per nomor pertemuan, digabung dari semua
+ * mata kuliah prodi. Setiap titik = satu nomor pertemuan; nilai = persentase
+ * hadir dari seluruh catatan pada pertemuan itu (lulus KM).
+ */
+export function courseAttendanceTrend(recap: RecapData | null, limit = 12): TrendPoint[] {
+  const map = new Map<number, { total: number; hadir: number; labels: Set<string> }>();
+  for (const course of recap?.courses || []) {
+    for (const kls of course.classes || []) {
+      for (const s of kls.sessions || []) {
+        const no = s.pertemuanKe;
+        if (no == null || s.total === 0) continue;
+        let entry = map.get(no);
+        if (!entry) {
+          entry = { total: 0, hadir: 0, labels: new Set() };
+          map.set(no, entry);
+        }
+        entry.total += s.total;
+        entry.hadir += s.hadir;
+        entry.labels.add(`${course.kode} · Kelas ${s.kelas}`);
+      }
+    }
+  }
+  const sorted = [...map.entries()].sort(([a], [b]) => a - b).slice(0, limit);
+  return sorted.map(([no, { total, hadir, labels }]) => ({
+    key: String(no),
+    label: `P${no}`,
+    value: total ? Math.round((hadir / total) * 100) : 0,
+    title: `Pertemuan ${no} (${[...labels].slice(0, 4).join(", ")}${labels.size > 4 ? ", …" : ""})`,
+  }));
 }
 
 export function recapValidationProgress(recap: RecapData | null) {
