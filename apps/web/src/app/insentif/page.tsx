@@ -673,7 +673,7 @@ export default function InsentifPage() {
   const tableColspan = showProdiFilter ? 7 : 6;
 
   return (
-    <div className="content">
+    <>
       <div className="page-header">
         <div>
           <p className="hero-eyebrow" style={{ marginBottom: 6 }}>
@@ -690,8 +690,13 @@ export default function InsentifPage() {
       {msg && <div className={`alert alert-${msg.type}`}>{msg.text}</div>}
 
       {loading && !rekapData && (
-        <div className="card reveal reveal-2">
-          <div className="skeleton" style={{ height: 180 }} />
+        <div className="ops-strip">
+          {[0, 1, 2, 3].map((i) => (
+            <div className="ops-stat" key={i}>
+              <div className="skeleton" style={{ width: "55%" }} />
+              <div className="skeleton" style={{ width: "35%", height: 26, marginTop: 10 }} />
+            </div>
+          ))}
         </div>
       )}
 
@@ -699,32 +704,40 @@ export default function InsentifPage() {
         <>
           <div className="ops-strip reveal reveal-2">
             <div className="ops-stat">
-              <div className="ops-stat-label">Periode aktif</div>
-              <div className="ops-stat-value" style={{ fontSize: "16px", fontWeight: 600 }}>
-                {rekapData?.periode?.nama || ratesData?.periode?.nama || "-"}
-              </div>
-              <div className="ops-stat-note">Diikuti dari navigasi samping</div>
+              <span className="ops-stat-label">
+                <span className="ops-stat-icon"><Icon name="calendar" size={14} /></span> Periode aktif
+              </span>
+              <span className="ops-stat-value">
+                {rekapData?.periode?.kode || ratesData?.periode?.kode || "-"}
+              </span>
+              <span className="ops-stat-note">{rekapData?.periode?.nama || ratesData?.periode?.nama || "Diikuti dari navigasi samping"}</span>
             </div>
             <div className="ops-stat">
-              <div className="ops-stat-label">Tarif instruktur</div>
-              <div className="ops-stat-value">
+              <span className="ops-stat-label">
+                <span className="ops-stat-icon"><Icon name="staff" size={14} /></span> Tarif instruktur
+              </span>
+              <span className="ops-stat-value">
                 {rupiah(defaultRates.find((r) => r.peran === "INSTRUKTUR")?.nominalPerPertemuan ?? null)}
-              </div>
-              <div className="ops-stat-note">
+              </span>
+              <span className="ops-stat-note">
                 Per pertemuan{transportRate > 0 ? ` · transport ${rupiah(transportRate)}/hari` : ""}
-              </div>
+              </span>
             </div>
             <div className="ops-stat">
-              <div className="ops-stat-label">Tarif asisten dosen</div>
-              <div className="ops-stat-value">
+              <span className="ops-stat-label">
+                <span className="ops-stat-icon"><Icon name="users" size={14} /></span> Tarif asisten dosen
+              </span>
+              <span className="ops-stat-value">
                 {rupiah(defaultRates.find((r) => r.peran === "ASISTEN_DOSEN")?.nominalPerPertemuan ?? null)}
-              </div>
-              <div className="ops-stat-note">Per pertemuan, tanpa transport</div>
+              </span>
+              <span className="ops-stat-note">Per pertemuan, tanpa transport</span>
             </div>
             <div className="ops-stat">
-              <div className="ops-stat-label">Tarif khusus MK</div>
-              <div className="ops-stat-value">{overrideRates.length}</div>
-              <div className="ops-stat-note">Override mengalahkan default</div>
+              <span className="ops-stat-label">
+                <span className="ops-stat-icon"><Icon name="book" size={14} /></span> Tarif khusus MK
+              </span>
+              <span className="ops-stat-value">{overrideRates.length}</span>
+              <span className="ops-stat-note">Override mengalahkan default</span>
             </div>
           </div>
 
@@ -957,28 +970,36 @@ export default function InsentifPage() {
         <>
           <div className="ops-strip reveal reveal-2">
             <div className="ops-stat">
-              <div className="ops-stat-label">Pertemuan tervalidasi</div>
-              <div className="ops-stat-value">{ringkasan.totalPertemuan}</div>
-              <div className="ops-stat-note">Hadir · KM &amp; kaprodi</div>
+              <span className="ops-stat-label">
+                <span className="ops-stat-icon"><Icon name="check" size={14} /></span> Pertemuan tervalidasi
+              </span>
+              <span className="ops-stat-value">{ringkasan.totalPertemuan}</span>
+              <span className="ops-stat-note">Hadir · KM &amp; kaprodi</span>
             </div>
             <div className="ops-stat">
-              <div className="ops-stat-label">Total insentif</div>
-              <div className="ops-stat-value">{rupiah(ringkasan.totalNominal)}</div>
-              <div className="ops-stat-note">
+              <span className="ops-stat-label">
+                <span className="ops-stat-icon"><Icon name="report" size={14} /></span> Total insentif
+              </span>
+              <span className="ops-stat-value">{rupiah(ringkasan.totalNominal)}</span>
+              <span className="ops-stat-note">
                 {ringkasan.totalTransport > 0
                   ? `Termasuk transport ${rupiah(ringkasan.totalTransport)}`
                   : "Sesuai tarif berlaku"}
-              </div>
+              </span>
             </div>
             <div className="ops-stat">
-              <div className="ops-stat-label">Pengajar</div>
-              <div className="ops-stat-value">{ringkasan.pengajarCount}</div>
-              <div className="ops-stat-note">{ringkasan.mataKuliahCount} mata kuliah</div>
+              <span className="ops-stat-label">
+                <span className="ops-stat-icon"><Icon name="staff" size={14} /></span> Pengajar
+              </span>
+              <span className="ops-stat-value">{ringkasan.pengajarCount}</span>
+              <span className="ops-stat-note">{ringkasan.mataKuliahCount} mata kuliah</span>
             </div>
             <div className={`ops-stat ${ringkasan.belumDiaturCount > 0 ? "is-alert" : ""}`}>
-              <div className="ops-stat-label">Belum ada tarif</div>
-              <div className="ops-stat-value">{ringkasan.belumDiaturCount}</div>
-              <div className="ops-stat-note">Baris belum dihitung</div>
+              <span className="ops-stat-label">
+                <span className="ops-stat-icon"><Icon name="alert" size={14} /></span> Belum ada tarif
+              </span>
+              <span className="ops-stat-value">{ringkasan.belumDiaturCount}</span>
+              <span className="ops-stat-note">Baris belum dihitung</span>
             </div>
           </div>
 
@@ -1308,18 +1329,24 @@ export default function InsentifPage() {
       >
         {detail && (
           <>
-            <div className="ops-strip" style={{ marginBottom: 16 }}>
+            <div className="ops-strip" style={{ marginBottom: 16, gridTemplateColumns: "repeat(3, minmax(0, 1fr))" }}>
               <div className="ops-stat">
-                <div className="ops-stat-label">Pertemuan</div>
-                <div className="ops-stat-value">{detail.pertemuanCount}</div>
+                <span className="ops-stat-label">
+                  <span className="ops-stat-icon"><Icon name="check" size={14} /></span> Pertemuan
+                </span>
+                <span className="ops-stat-value">{detail.pertemuanCount}</span>
               </div>
               <div className="ops-stat">
-                <div className="ops-stat-label">Tarif</div>
-                <div className="ops-stat-value">{rupiah(detail.tarif)}</div>
+                <span className="ops-stat-label">
+                  <span className="ops-stat-icon"><Icon name="report" size={14} /></span> Tarif
+                </span>
+                <span className="ops-stat-value">{rupiah(detail.tarif)}</span>
               </div>
               <div className="ops-stat">
-                <div className="ops-stat-label">Total</div>
-                <div className="ops-stat-value">{rupiah(detail.total)}</div>
+                <span className="ops-stat-label">
+                  <span className="ops-stat-icon"><Icon name="calendar" size={14} /></span> Total
+                </span>
+                <span className="ops-stat-value">{rupiah(detail.total)}</span>
               </div>
             </div>
             <div className="table-wrap">
@@ -1362,6 +1389,6 @@ export default function InsentifPage() {
       </Modal>
 
       {confirmDialog}
-    </div>
+    </>
   );
 }
