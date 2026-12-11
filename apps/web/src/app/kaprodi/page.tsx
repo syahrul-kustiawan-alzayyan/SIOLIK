@@ -473,8 +473,8 @@ export default function KaprodiPage() {
                 <div className="stat-value">{weekly?.sessionsWithAttendance ?? 0}</div>
               </div>
               <div className="stat-card">
-                <div className="stat-label">Tingkat kehadiran</div>
-                <div className="stat-value">{attendanceRate}%</div>
+                <div className="stat-label">Peminjaman dibatalkan</div>
+                <div className="stat-value">{weekly?.cancelledBookings ?? 0}</div>
               </div>
             </div>
             {weekly && (
