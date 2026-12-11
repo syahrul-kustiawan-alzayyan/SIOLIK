@@ -220,21 +220,19 @@ export function recapValidationProgress(recap: RecapData | null) {
 }
 
 /**
- * Segmen donut: status verifikasi KM pada pertemuan prodi.
- * Divalidasi vs Belum divalidasi, sehingga kaprodi langsung melihat
- * seberapa besar tugas verifikasi yang masih tertinggal.
+ * 4 segmen donut: status verifikasi per pertemuan.
+ * KM: sudah/belum divalidasi KM (dari Σcourse.validated vs pertemuan).
+ * Prodi: sudah/belum divalidasi kaprodi (dari summary.kaprodiValidated vs pertemuan).
  */
-export function pertemuanValidationSegments(recap: RecapData | null): ChartSegment[] {
+export function pertemuanVerificationSegments(recap: RecapData | null): ChartSegment[] {
   const total = Number(recap?.summary?.pertemuan || 0);
-  const validated = Number(recap?.summary?.kaprodiValidated || 0);
+  const kaprodiValidated = Number(recap?.summary?.kaprodiValidated || 0);
+  const kmValidated = (recap?.courses || []).reduce((sum, c) => sum + Number(c.validated || 0), 0);
   return [
-    { key: "DIVALIDASI", label: "Divalidasi KM", value: validated, color: CHART.ok },
-    {
-      key: "BELUM_DIVALIDASI",
-      label: "Belum divalidasi",
-      value: Math.max(0, total - validated),
-      color: CHART.signal,
-    },
+    { key: "KM_SUDAH", label: "Sudah verifikasi KM", value: kmValidated, color: CHART.ok },
+    { key: "KM_BELUM", label: "Belum verifikasi KM", value: Math.max(0, total - kmValidated), color: CHART.signal },
+    { key: "PRODI_SUDAH", label: "Sudah verifikasi prodi", value: kaprodiValidated, color: CHART.navy },
+    { key: "PRODI_BELUM", label: "Belum verifikasi prodi", value: Math.max(0, total - kaprodiValidated), color: CHART.muted },
   ];
 }
 

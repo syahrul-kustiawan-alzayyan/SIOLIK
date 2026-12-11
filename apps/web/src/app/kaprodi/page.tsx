@@ -13,7 +13,7 @@ import { MultiLineChart } from "@/components/charts/MultiLineChart";
 import {
   courseAttendanceBars,
   courseAttendanceSeries,
-  pertemuanValidationSegments,
+  pertemuanVerificationSegments,
 } from "@/lib/dashboard-charts";
 
 
@@ -133,8 +133,8 @@ export default function KaprodiPage() {
     return map;
   }, [recap]);
 
-  const validationSegmentsData = useMemo(
-    () => pertemuanValidationSegments(recap),
+  const verificationSegments = useMemo(
+    () => pertemuanVerificationSegments(recap),
     [recap],
   );
   const courseBars = useMemo(() => courseAttendanceBars(recap?.courses || []), [recap]);
@@ -231,14 +231,15 @@ export default function KaprodiPage() {
 
           <div className="chart-grid" aria-label="Ringkasan visual kaprodi">
             <ChartCard
-              title="Status verifikasi KM"
-              note="Pertemuan yang sudah divalidasi kaprodi versus yang masih menunggu."
+              title="Status verifikasi"
+              note="Status verifikasi KM dan kaprodi per pertemuan pada prodi ini."
+              legend={verificationSegments.map((s) => ({ label: s.label, value: s.value, color: s.color }))}
             >
               <DonutGauge
-                segments={validationSegmentsData}
-                label="Status verifikasi KM"
-                centerValue={`${summary?.kaprodiValidated ?? 0}`}
-                centerLabel="divalidasi"
+                segments={verificationSegments}
+                label="Status verifikasi"
+                centerValue={`${summary?.pertemuan ?? 0}`}
+                centerLabel="pertemuan"
               />
             </ChartCard>
             <ChartCard
