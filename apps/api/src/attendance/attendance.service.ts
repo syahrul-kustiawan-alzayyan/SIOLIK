@@ -2036,7 +2036,7 @@ export class AttendanceService {
 
     return {
       prodi,
-      summary: { ...summary, hadirRate: summary.total ? Math.round((summary.hadir / summary.total) * 100) : 0 },
+      summary: { ...summary, hadirRate: summary.total ? Math.round((summary.hadir / summary.total) * 1000) / 10 : 0 },
       courses: courseList,
     };
   }
