@@ -10,11 +10,11 @@ import { loadKaprodiRecap, type RecapData } from "@/lib/kaprodi-recap";
 import { BarChart } from "@/components/charts/BarChart";
 import { ChartCard } from "@/components/charts/ChartCard";
 import { DonutGauge } from "@/components/charts/DonutGauge";
-import { TrendChart } from "@/components/charts/TrendChart";
+import { MultiLineChart } from "@/components/charts/MultiLineChart";
 import {
   attendanceSegments,
   courseAttendanceBars,
-  courseAttendanceTrend,
+  courseAttendanceSeries,
 } from "@/lib/dashboard-charts";
 
 
@@ -164,7 +164,7 @@ export default function KaprodiPage() {
     [summary],
   );
   const courseBars = useMemo(() => courseAttendanceBars(recap?.courses || []), [recap]);
-  const trendPoints = useMemo(() => courseAttendanceTrend(recap), [recap]);
+  const courseSeries = useMemo(() => courseAttendanceSeries(recap), [recap]);
 
   const unrecordedClasses = useMemo(
     () =>
@@ -276,9 +276,9 @@ export default function KaprodiPage() {
             </ChartCard>
             <ChartCard
               title="Kehadiran tim pengajar per pertemuan"
-              note="Persentase hadir digabung dari semua mata kuliah; tiap titik mewakili satu nomor pertemuan."
+              note="Satu garis per mata kuliah; tiap titik = persentase hadir pada nomor pertemuan tersebut."
             >
-              <TrendChart points={trendPoints} label="Kehadiran tim pengajar per pertemuan" max={100} />
+              <MultiLineChart series={courseSeries} label="Kehadiran tim pengajar per pertemuan" max={100} />
             </ChartCard>
           </div>
 

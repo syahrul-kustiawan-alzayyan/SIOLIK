@@ -3,6 +3,7 @@ import type { BarItem } from "@/components/charts/BarChart";
 import type { ChartSegment } from "@/components/charts/DonutGauge";
 import type { StackedRow } from "@/components/charts/StackedBar";
 import type { TrendPoint } from "@/components/charts/TrendChart";
+import type { MultiLineSeries } from "@/components/charts/MultiLineChart";
 
 /**
  * Adapter murni untuk diagram dashboard. Fungsi di sini tidak melakukan fetch:
@@ -156,6 +157,56 @@ export function courseAttendanceTrend(recap: RecapData | null, limit = 12): Tren
     value: total ? Math.round((hadir / total) * 100) : 0,
     title: `Pertemuan ${no} (${[...labels].slice(0, 4).join(", ")}${labels.size > 4 ? ", …" : ""})`,
   }));
+}
+
+/**
+ * One series per mata kuliah: kehadiran tim pengajar per nomor pertemuan.
+ * Tiap series = satu MK; titik-titik diurutkan P1, P2, …
+ */
+export function courseAttendanceSeries(recap: RecapData | null, limit = 12): MultiLineSeries[] {
+  const COLORS = [
+    "var(--petrol-600)",
+    "var(--brand-cyan)",
+    "var(--ok)",
+    "var(--signal)",
+    "var(--danger)",
+    "var(--petrol)",
+    "var(--chart-muted)",
+  ];
+  return (recap?.courses || [])
+    .filter((c) => c.total > 0)
+    .slice(0, 6)
+    .map((course, ci) => {
+      const byNo = new Map<number, { total: number; hadir: number }>();
+      for (const kls of course.classes || []) {
+        for (const s of kls.sessions || []) {
+          const no = s.pertemuanKe;
+          if (no == null || s.total === 0) continue;
+          let e = byNo.get(no);
+          if (!e) {
+            e = { total: 0, hadir: 0 };
+            byNo.set(no, e);
+          }
+          e.total += s.total;
+          e.hadir += s.hadir;
+        }
+      }
+      const points = [...byNo.entries()]
+        .sort(([a], [b]) => a - b)
+        .slice(0, limit)
+        .map(([no, { total, hadir }]) => ({
+          label: `P${no}`,
+          value: total ? Math.round((hadir / total) * 100) : 0,
+          title: `${course.kode} pertemuan ${no}`,
+        }));
+      return {
+        key: course.id,
+        label: `${course.kode}`,
+        color: COLORS[ci % COLORS.length],
+        points,
+      };
+    })
+    .filter((s) => s.points.length > 0);
 }
 
 export function recapValidationProgress(recap: RecapData | null) {
