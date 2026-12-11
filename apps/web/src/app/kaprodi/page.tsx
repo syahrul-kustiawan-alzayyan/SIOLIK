@@ -7,9 +7,15 @@ import { Icon } from "@/components/Icon";
 import { StaffRoleTables } from "@/components/StaffRoleTables";
 import { labDisplayName } from "@/lib/lab-label";
 import { loadKaprodiRecap, type RecapData } from "@/lib/kaprodi-recap";
+import { BarChart } from "@/components/charts/BarChart";
 import { ChartCard } from "@/components/charts/ChartCard";
+import { DonutGauge } from "@/components/charts/DonutGauge";
 import { TrendChart } from "@/components/charts/TrendChart";
-import { courseAttendanceTrend } from "@/lib/dashboard-charts";
+import {
+  attendanceSegments,
+  courseAttendanceBars,
+  courseAttendanceTrend,
+} from "@/lib/dashboard-charts";
 
 
 /** Dasbor kaprodi: rekap kehadiran dan validasi pertemuan untuk prodi yang dipimpin. */
@@ -153,6 +159,11 @@ export default function KaprodiPage() {
     return map;
   }, [recap]);
 
+  const attendanceSegmentsData = useMemo(
+    () => attendanceSegments(summary || { hadir: 0, tidakHadir: 0 }),
+    [summary],
+  );
+  const courseBars = useMemo(() => courseAttendanceBars(recap?.courses || []), [recap]);
   const trendPoints = useMemo(() => courseAttendanceTrend(recap), [recap]);
 
   const unrecordedClasses = useMemo(
@@ -246,8 +257,26 @@ export default function KaprodiPage() {
 
           <div className="chart-grid" aria-label="Ringkasan visual kaprodi">
             <ChartCard
+              title="Kehadiran tim pengajar"
+              note="Catatan absensi instruktur dan asisten pada prodi ini."
+              legend={attendanceSegmentsData.map((s) => ({ label: s.label, value: s.value, color: s.color }))}
+            >
+              <DonutGauge
+                segments={attendanceSegmentsData}
+                label="Kehadiran tim pengajar"
+                centerValue={`${attendanceRate}%`}
+                centerLabel="hadir"
+              />
+            </ChartCard>
+            <ChartCard
+              title="Kehadiran per mata kuliah"
+              note="Lima mata kuliah dengan tingkat kehadiran terendah."
+            >
+              <BarChart items={courseBars} label="Kehadiran per mata kuliah" max={100} />
+            </ChartCard>
+            <ChartCard
               title="Kehadiran tim pengajar per pertemuan"
-              note="Persentase hadir digabung dari semua mata kuliah prodi ini; tiap titik mewakili satu nomor pertemuan."
+              note="Persentase hadir digabung dari semua mata kuliah; tiap titik mewakili satu nomor pertemuan."
             >
               <TrendChart points={trendPoints} label="Kehadiran tim pengajar per pertemuan" max={100} />
             </ChartCard>
