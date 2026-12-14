@@ -5,7 +5,7 @@ test.describe("Halaman publik", () => {
     await page.goto("/");
 
     await expect(
-      page.getByRole("heading", { name: /Laboratorium Ilmu Komputer Institut Teknologi Garut/i }),
+      page.getByRole("heading", { name: /Fakultas Ilmu Komputer Institut Teknologi Garut/i }),
     ).toBeVisible();
     await expect(page.getByRole("link", { name: "Masuk", exact: true })).toBeVisible();
     await expect(page.getByText("SIOLIK").first()).toBeVisible();

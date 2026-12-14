@@ -104,7 +104,7 @@ export function PublicShell({ children }: { children: ReactNode }) {
 
       <footer className="landing-foot">
         <div className="landing-foot-inner">
-          <span>© 2026 {settings?.pengelola || "Laboratorium Ilmu Komputer"} · {settings?.institusi || "Institut Teknologi Garut"}</span>
+          <span>© 2026 {settings?.pengelola || "Fakultas Ilmu Komputer"} · {settings?.institusi || "Institut Teknologi Garut"}</span>
           <span>SIOLIK · sistem operasional laboratorium</span>
         </div>
       </footer>

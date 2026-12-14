@@ -89,8 +89,8 @@ export type SiteSettingsData = {
 export const DEFAULT_CONTENT: SiteContentData = {
   hero: {
     eyebrow: "> SIOLIK / OPERASIONAL LAB",
-    title: "Laboratorium Ilmu Komputer Institut Teknologi Garut.",
-    lead: "Laboratorium Ilmu Komputer ITG mendukung kegiatan praktikum, penelitian, dan pengembangan kompetensi mahasiswa Program Studi Ilmu Komputer. Fasilitas laboratorium dikelola untuk memastikan kegiatan akademik berjalan tertib, aman, dan terawat.",
+    title: "Fakultas Ilmu Komputer Institut Teknologi Garut.",
+    lead: "Fakultas Ilmu Komputer ITG mendukung kegiatan praktikum, penelitian, dan pengembangan kompetensi mahasiswa Program Studi Ilmu Komputer. Fasilitas laboratorium dikelola untuk memastikan kegiatan akademik berjalan tertib, aman, dan terawat.",
     primaryLabel: "Lihat fasilitas",
     primaryHref: "#fasilitas",
     secondaryLabel: "Menu informasi",
@@ -103,7 +103,7 @@ export const DEFAULT_CONTENT: SiteContentData = {
   about: {
     eyebrow: "Tentang laboratorium",
     title: "Tempat praktikum, riset, dan pengembangan kompetensi.",
-    note: "Laboratorium Ilmu Komputer menjadi ruang belajar bersama bagi mahasiswa Program Studi Ilmu Komputer ITG. Selain untuk praktikum terjadwal, laboratorium digunakan untuk mengerjakan tugas besar, penelitian, dan kegiatan pengembangan keterampilan di bidang komputasi.",
+    note: "Fakultas Ilmu Komputer menjadi ruang belajar bersama bagi mahasiswa Program Studi Ilmu Komputer ITG. Selain untuk praktikum terjadwal, laboratorium digunakan untuk mengerjakan tugas besar, penelitian, dan kegiatan pengembangan keterampilan di bidang komputasi.",
     points: [
       "Praktikum mata kuliah dengan perangkat yang dirawat secara berkala.",
       "Ruang pengerjaan tugas, penelitian, dan proyek mahasiswa.",
@@ -203,10 +203,10 @@ export const DEFAULT_CONTENT: SiteContentData = {
 export const DEFAULT_SETTINGS: SiteSettingsData = {
   institusi: "Institut Teknologi Garut",
   prodi: "Ilmu Komputer",
-  pengelola: "Laboratorium Ilmu Komputer",
+  pengelola: "Fakultas Ilmu Komputer",
   lokasi: "Kampus ITG, Garut",
   alamat:
-    "Gedung Ilmu Komputer, Institut Teknologi Garut\nJl. Mayor Syamsu No. 1, Jayaraga, Tarogong Kidul, Garut, Jawa Barat 44151",
+    "Fakultas Ilmu Komputer, Institut Teknologi Garut\nJl. Mayor Syamsu No. 1, Jayaraga, Tarogong Kidul, Garut, Jawa Barat 44151",
   email: "lab.ilkom@itg.ac.id",
   telepon: "(0262) 123456",
   jamLayanan: "Senin-Jumat, 08.00-16.00 WIB",

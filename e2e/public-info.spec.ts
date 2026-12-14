@@ -7,7 +7,7 @@ test.describe("Halaman informasi publik", () => {
     const email = `pelamar.${Date.now()}@example.com`;
 
     await page.goto("/");
-    await expect(page.locator(".hero-title")).toContainText(/Laboratorium Ilmu Komputer/i);
+    await expect(page.locator(".hero-title")).toContainText(/Fakultas Ilmu Komputer/i);
     await expect(page.locator(".landing-nav-link", { hasText: "Jadwal Lab" })).toHaveAttribute(
       "href",
       "/informasi/jadwal",

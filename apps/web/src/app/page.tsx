@@ -19,7 +19,7 @@ const MENU: { href: string; label: string; detail: string; icon: IconName }[] = 
 const IDENTITY = [
   { label: "Institusi", value: "Institut Teknologi Garut" },
   { label: "Program studi", value: "Ilmu Komputer" },
-  { label: "Pengelola", value: "Laboratorium Ilmu Komputer" },
+  { label: "Pengelola", value: "Fakultas Ilmu Komputer" },
   { label: "Lokasi", value: "Kampus ITG, Garut" },
 ];
 
@@ -182,11 +182,11 @@ export default function HomePage() {
         <div className="hero-copy">
           <p className="hero-eyebrow">{hero.eyebrow || "> SIOLIK / OPERASIONAL LAB"}</p>
           <h1 className="hero-title">
-            {hero.title || "Laboratorium Ilmu Komputer Institut Teknologi Garut."}
+            {hero.title || "Fakultas Ilmu Komputer Institut Teknologi Garut."}
           </h1>
           <p className="hero-lead">
             {hero.lead ||
-              "Laboratorium Ilmu Komputer ITG mendukung kegiatan praktikum, penelitian, dan pengembangan kompetensi mahasiswa Program Studi Ilmu Komputer. Fasilitas laboratorium dikelola untuk memastikan kegiatan akademik berjalan tertib, aman, dan terawat."}
+              "Fakultas Ilmu Komputer ITG mendukung kegiatan praktikum, penelitian, dan pengembangan kompetensi mahasiswa Program Studi Ilmu Komputer. Fasilitas laboratorium dikelola untuk memastikan kegiatan akademik berjalan tertib, aman, dan terawat."}
           </p>
           <div className="hero-actions">
             <a href={hero.primaryHref || "#fasilitas"} className="btn">
@@ -256,7 +256,7 @@ export default function HomePage() {
             </h2>
             <p className="section-note">
               {about.note ||
-                "Laboratorium Ilmu Komputer menjadi ruang belajar bersama bagi mahasiswa Program Studi Ilmu Komputer ITG. Selain untuk praktikum terjadwal, laboratorium digunakan untuk mengerjakan tugas besar, penelitian, dan kegiatan pengembangan keterampilan di bidang komputasi."}
+                "Fakultas Ilmu Komputer menjadi ruang belajar bersama bagi mahasiswa Program Studi Ilmu Komputer ITG. Selain untuk praktikum terjadwal, laboratorium digunakan untuk mengerjakan tugas besar, penelitian, dan kegiatan pengembangan keterampilan di bidang komputasi."}
             </p>
             <ul className="info-list info-list-lg">
               {aboutPoints.map((point) => (
@@ -406,7 +406,7 @@ export default function HomePage() {
             <h3>Kontak &amp; lokasi</h3>
             <p style={{ whiteSpace: "pre-line" }}>
               {settings?.alamat ||
-                "Gedung Ilmu Komputer, Institut Teknologi Garut\nJl. Mayor Syamsu No. 1, Jayaraga, Tarogong Kidul, Garut, Jawa Barat 44151"}
+                "Fakultas Ilmu Komputer, Institut Teknologi Garut\nJl. Mayor Syamsu No. 1, Jayaraga, Tarogong Kidul, Garut, Jawa Barat 44151"}
             </p>
             {(settings?.email || settings?.telepon || settings?.jamLayanan) && (
               <p className="info-hint">
