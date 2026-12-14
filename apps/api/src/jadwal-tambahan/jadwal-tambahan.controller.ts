@@ -38,13 +38,17 @@ export class JadwalTambahanController {
 
   @Post()
   @Roles("ADMIN_SYSTEM", "INSTRUKTUR", "ASISTEN_DOSEN")
-  create(@Body() body: CreateJadwalTambahanDto, @Req() req: Request) {
+  create(@Body() body: CreateJadwalTambahanDto, @Query() q: any, @Req() req: Request) {
     const user = (req as any).user;
-    return this.svc.create(body, {
-      sub: user.sub,
-      role: user.role,
-      nama: user.nama,
-    });
+    return this.svc.create(
+      body,
+      {
+        sub: user.sub,
+        role: user.role,
+        nama: user.nama,
+      },
+      q.periodeId,
+    );
   }
 
   @Patch(":id/setujui")

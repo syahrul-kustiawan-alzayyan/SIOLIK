@@ -30,6 +30,7 @@ export class JadwalTambahanService {
       where.instrukturId = actor.sub;
     }
     if (q.status) where.status = q.status;
+    if (q.periodeId) where.periodeId = q.periodeId;
 
     return this.prisma.jadwalTambahan.findMany({
       where,
@@ -44,7 +45,7 @@ export class JadwalTambahanService {
     });
   }
 
-  async create(dto: CreateJadwalTambahanDto, actor: Actor) {
+  async create(dto: CreateJadwalTambahanDto, actor: Actor, periodeId: string | undefined) {
     if (
       actor.role !== "ADMIN_SYSTEM" &&
       actor.role !== "INSTRUKTUR" &&
@@ -120,6 +121,7 @@ export class JadwalTambahanService {
         pertemuanKe: dto.pertemuanKe,
         keterangan: dto.keterangan,
         status: "DIAJUKAN",
+        periodeId: periodeId ?? null,
       },
       include: {
         instruktur: { select: { id: true, nama: true, email: true } },

@@ -100,6 +100,7 @@ export default function JadwalTambahanPage() {
     try {
       await api("/jadwal-tambahan", {
         method: "POST",
+        query: withPeriode({}),
         body: {
           mataKuliah: form.mataKuliah.trim(),
           kelas: form.kelas.trim(),

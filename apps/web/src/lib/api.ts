@@ -28,14 +28,22 @@ async function tryRefresh(): Promise<boolean> {
   return refreshInFlight;
 }
 
-type Options = Omit<RequestInit, "body"> & { body?: any };
+type Options = Omit<RequestInit, "body" | "query"> & { body?: any; query?: Record<string, string | undefined> };
 
 export async function api<T = any>(path: string, options: Options = {}, retry = true): Promise<T> {
-  const { body, headers, ...rest } = options;
+  const { body, headers, query, ...rest } = options;
   const isForm = typeof FormData !== "undefined" && body instanceof FormData;
+  let url = `${API_BASE}${path}`;
+  if (query && Object.keys(query).length > 0) {
+    const params = Object.entries(query)
+      .filter(([, v]) => v !== undefined && v !== "")
+      .map(([k, v]) => `${encodeURIComponent(k)}=${encodeURIComponent(v)}`)
+      .join("&");
+    if (params) url += (url.includes("?") ? "&" : "?") + params;
+  }
   let res: Response;
   try {
-    res = await fetch(`${API_BASE}${path}`, {
+    res = await fetch(url, {
       ...rest,
       credentials: "include",
       headers: {
@@ -49,7 +57,7 @@ export async function api<T = any>(path: string, options: Options = {}, retry = 
   }
 
   if (res.status === 401 && retry && !path.startsWith("/auth/")) {
-    if (await tryRefresh()) return api<T>(path, options, false);
+    if (await tryRefresh()) return api<T>(path, { ...options, query }, false);
     if (
       typeof window !== "undefined" &&
       !window.location.pathname.startsWith("/login") &&

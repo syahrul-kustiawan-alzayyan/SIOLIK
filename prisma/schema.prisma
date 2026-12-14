@@ -211,6 +211,7 @@ model Periode {
   labs        Lab[]
   issues      Issue[]
   incentiveRates IncentiveRate[]
+  jadwalTambahan JadwalTambahan[]
 
   @@index([kode])
   @@index([isCurrent])
@@ -301,12 +302,15 @@ model JadwalTambahan {
   penginjauId   String?
   penginjau     User?                  @relation("KoordinatorReview", fields: [penginjauId], references: [id])
   alasanKeputusan String?
+  periodeId     String?
+  periode       Periode?               @relation(fields: [periodeId], references: [id])
   deletedAt       DateTime?
   createdAt     DateTime               @default(now())
   updatedAt     DateTime               @updatedAt
 
   @@index([instrukturId, status])
   @@index([status])
+  @@index([periodeId])
 }
 
 model MataKuliah {
