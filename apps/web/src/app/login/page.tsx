@@ -100,7 +100,7 @@ export default function LoginPage() {
             <span className="login-brand-rule" aria-hidden="true" />
             <div className="login-brand-campus">
               <strong>Institut Teknologi Garut</strong>
-              <span>Jurusan Ilmu Komputer</span>
+              <span>Fakultas Ilmu Komputer</span>
             </div>
           </header>
 
@@ -162,7 +162,7 @@ export default function LoginPage() {
             <div className="login-foot-text">
               <strong>Institut Teknologi Garut</strong>
               <span>
-                <i aria-hidden="true" /> Jurusan Ilmu Komputer
+                <i aria-hidden="true" /> Fakultas Ilmu Komputer
               </span>
             </div>
           </footer>
