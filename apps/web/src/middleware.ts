@@ -75,6 +75,7 @@ export function middleware(req: NextRequest) {
     pathname.startsWith("/brand") ||
     pathname.startsWith("/icon") ||
     pathname.startsWith("/background") ||
+    pathname.startsWith("/newbackground") ||
     pathname.startsWith("/apple-icon")
   ) {
     return NextResponse.next();
