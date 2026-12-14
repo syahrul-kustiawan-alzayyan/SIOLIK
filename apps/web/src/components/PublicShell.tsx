@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import type { ReactNode } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
@@ -22,6 +22,7 @@ const LINKS = [
  */
 export function PublicShell({ children }: { children: ReactNode }) {
   const pathname = usePathname();
+  const navRef = useRef<HTMLDivElement>(null);
   const [me, setMe] = useState<any>(null);
   const [menuOpen, setMenuOpen] = useState(false);
   const [links, setLinks] = useState(LINKS);
@@ -47,9 +48,32 @@ export function PublicShell({ children }: { children: ReactNode }) {
     setMenuOpen(false);
   }, [pathname]);
 
+  // Klik di luar menu untuk menutup dropdown.
+  useEffect(() => {
+    const handleClickOutside = (e: MouseEvent) => {
+      if (navRef.current && !navRef.current.contains(e.target as Node)) {
+        setMenuOpen(false);
+      }
+    };
+    document.addEventListener("mousedown", handleClickOutside);
+    return () => document.removeEventListener("mousedown", handleClickOutside);
+  }, []);
+
+  // Tutup dengan tombol Escape.
+  useEffect(() => {
+    const handleKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") setMenuOpen(false);
+    };
+    document.addEventListener("keydown", handleKey);
+    return () => document.removeEventListener("keydown", handleKey);
+  }, []);
+
+  const toggleMenu = useCallback(() => setMenuOpen((v) => !v), []);
+  const closeMenu = useCallback(() => setMenuOpen(false), []);
+
   return (
     <div className="landing">
-      <nav className="landing-nav" aria-label="Navigasi informasi">
+      <nav className="landing-nav" aria-label="Navigasi informasi" ref={navRef}>
         <Link href="/" className="brand-inline" aria-label="SIOLIK - Beranda informasi">
           <span className="rail-mark rail-mark-image" aria-hidden="true">
             <BrandIcon size={32} priority />
@@ -63,41 +87,50 @@ export function PublicShell({ children }: { children: ReactNode }) {
         <button
           type="button"
           className="landing-nav-toggle"
-          onClick={() => setMenuOpen((v) => !v)}
-          aria-controls="landing-nav-links"
+          onClick={toggleMenu}
+          aria-controls="landing-nav-dropdown"
           aria-expanded={menuOpen}
         >
           <Icon name={menuOpen ? "close" : "menu"} size={18} />
           Menu
         </button>
 
-        <div
-          id="landing-nav-links"
-          className={`landing-nav-links ${menuOpen ? "is-open" : ""}`}
-        >
-          {links.map((link) => {
-            const active = pathname === link.href;
-            return (
+        {menuOpen && (
+          <div id="landing-nav-dropdown" className="landing-nav-dropdown">
+            {links.map((link) => {
+              const active = pathname === link.href;
+              return (
+                <Link
+                  key={link.href}
+                  href={link.href}
+                  className={`landing-nav-dropdown-link ${active ? "is-active" : ""}`}
+                  onClick={closeMenu}
+                  aria-current={active ? "page" : undefined}
+                >
+                  {link.label}
+                </Link>
+              );
+            })}
+            <div className="landing-nav-dropdown-divider" />
+            {me ? (
               <Link
-                key={link.href}
-                href={link.href}
-                className={`landing-nav-link ${active ? "is-active" : ""}`}
-                aria-current={active ? "page" : undefined}
+                href="/dashboard"
+                className="landing-nav-dropdown-link btn-link"
+                onClick={closeMenu}
               >
-                {link.label}
+                Buka dasbor
               </Link>
-            );
-          })}
-          {me ? (
-            <Link href="/dashboard" className="btn btn-sm">
-              Buka dasbor
-            </Link>
-          ) : (
-            <Link href="/login" className="btn btn-sm">
-              Masuk
-            </Link>
-          )}
-        </div>
+            ) : (
+              <Link
+                href="/login"
+                className="landing-nav-dropdown-link btn-link"
+                onClick={closeMenu}
+              >
+                Masuk
+              </Link>
+            )}
+          </div>
+        )}
       </nav>
 
       <main id="konten">{children}</main>
