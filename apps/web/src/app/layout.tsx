@@ -1,6 +1,6 @@
 ﻿import React from "react";
 import type { Metadata, Viewport } from "next";
-import { Archivo, IBM_Plex_Sans, IBM_Plex_Mono, Plus_Jakarta_Sans } from "next/font/google";
+import { Archivo, IBM_Plex_Sans, IBM_Plex_Mono } from "next/font/google";
 import "./globals.css";
 import Chrome from "@/components/Chrome";
 
@@ -8,13 +8,6 @@ const archivo = Archivo({
   subsets: ["latin"],
   weight: ["400", "500", "600", "700"],
   variable: "--font-archivo",
-  display: "swap",
-});
-
-const jakarta = Plus_Jakarta_Sans({
-  subsets: ["latin"],
-  weight: ["400", "500", "600", "700", "800"],
-  variable: "--font-jakarta",
   display: "swap",
 });
 
@@ -58,7 +51,7 @@ export const viewport: Viewport = {
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="id" className={`${archivo.variable} ${plexSans.variable} ${plexMono.variable} ${jakarta.variable}`}>
+    <html lang="id" className={`${archivo.variable} ${plexSans.variable} ${plexMono.variable}`}>
       <body>
         <a href="#konten" className="skip-link">
           Lompat ke konten

@@ -4432,7 +4432,7 @@ button.tt-block:focus-visible {
   overflow: hidden;
   background: #02173f;
   color: #fff;
-  font-family: var(--font-jakarta), var(--font-body);
+  font-family: var(--font-body);
 }
 .login-page-bg {
   position: fixed;
@@ -4716,7 +4716,6 @@ button.tt-block:focus-visible {
 .login-card h2 {
   margin: 3px 0 0;
   color: #0d2f66;
-  font-family: var(--font-jakarta), var(--font-body);
   font-size: clamp(24px, 1.75vw, 31px);
   font-weight: 800;
   letter-spacing: -0.02em;
