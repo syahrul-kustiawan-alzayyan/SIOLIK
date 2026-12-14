@@ -3,6 +3,7 @@ import { AuthService } from "./auth.service";
 import { LoginDto } from "./dto/login.dto";
 import { Response, Request } from "express";
 import { JwtService } from "@nestjs/jwt";
+import { ConfigService } from "@nestjs/config";
 import { JwtAuthGuard } from "./jwt-auth.guard";
 
 const WINDOW_MS = 15 * 60 * 1000;
@@ -18,7 +19,7 @@ function cookieOptions() {
 
 @Controller("auth")
 export class AuthController {
-  constructor(private auth: AuthService, private jwt: JwtService) {}
+  constructor(private auth: AuthService, private jwt: JwtService, private config: ConfigService) {}
 
   private guardAttempts(key: string) {
     const now = Date.now();
@@ -61,7 +62,9 @@ export class AuthController {
     if (!rt) throw new HttpException("Sesi tidak ditemukan", 401);
     let payload: any;
     try {
-      payload = this.jwt.verify(rt, { secret: process.env.JWT_REFRESH_SECRET });
+      payload = this.jwt.verify(rt, {
+        secret: this.config.get<string>("JWT_REFRESH_SECRET") || process.env.JWT_REFRESH_SECRET,
+      });
     } catch {
       throw new HttpException("Sesi kedaluwarsa", 401);
     }

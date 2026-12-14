@@ -1,5 +1,6 @@
 import { BadRequestException, Injectable, UnauthorizedException } from "@nestjs/common";
 import { JwtService } from "@nestjs/jwt";
+import { ConfigService } from "@nestjs/config";
 import * as bcrypt from "bcrypt";
 import { PrismaService } from "../prisma/prisma.service";
 
@@ -14,7 +15,11 @@ export interface SessionUser {
 
 @Injectable()
 export class AuthService {
-  constructor(private prisma: PrismaService, private jwt: JwtService) {}
+  constructor(
+    private prisma: PrismaService,
+    private jwt: JwtService,
+    private config: ConfigService,
+  ) {}
 
   private toSessionUser(user: { id: string; nama: string; email: string; role: string; subRoles: string[]; prodiId?: string }): SessionUser {
     return { id: user.id, nama: user.nama, email: user.email, role: user.role, subRoles: user.subRoles, prodiId: user.prodiId };
@@ -45,7 +50,10 @@ export class AuthService {
     const user = await this.validateUser(email, password);
     const payload = { sub: user.id, email: user.email, role: user.role, subRoles: user.subRoles, nama: user.nama, prodiId: user.prodiId };
     const accessToken = this.jwt.sign(payload, { expiresIn: "15m" });
-    const refreshToken = this.jwt.sign(payload, { secret: process.env.JWT_REFRESH_SECRET, expiresIn: "7d" });
+    const refreshToken = this.jwt.sign(payload, {
+      secret: this.config.get<string>("JWT_REFRESH_SECRET") || process.env.JWT_REFRESH_SECRET,
+      expiresIn: "7d",
+    });
     return { accessToken, refreshToken, user: this.toSessionUser(user) };
   }
 
