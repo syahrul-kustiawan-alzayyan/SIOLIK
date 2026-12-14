@@ -7,53 +7,28 @@ import { Icon, IconName } from "@/components/Icon";
 import { Modal } from "@/components/Modal";
 import { PublicShell } from "@/components/PublicShell";
 import { labDisplayName, labRoom } from "@/lib/lab-label";
-import { getSiteContent, getSiteSettings, mediaUrl } from "@/lib/site";
+import { getSiteContent, mediaUrl } from "@/lib/site";
 
 const MENU: { href: string; label: string; detail: string; icon: IconName }[] = [
-  { href: "/informasi/jadwal", label: "Jadwal Lab", detail: "Praktikum dan pemakaian ruang", icon: "calendar" },
+  { href: "/informasi/jadwal", label: "Jadwal Praktikum", detail: "Informasi jadwal praktikum terbaru", icon: "calendar" },
   { href: "/informasi/peminjaman", label: "Peminjaman Lab", detail: "Ajukan pemakaian di luar jadwal", icon: "booking" },
   { href: "/informasi/kendala", label: "Pelaporan Kendala", detail: "Laporkan kerusakan fasilitas", icon: "issue" },
   { href: "/informasi/rekrutmen", label: "Rekrutmen", detail: "Instruktur dan asisten dosen", icon: "recruitment" },
 ];
 
-const IDENTITY = [
-  { label: "Institusi", value: "Institut Teknologi Garut" },
-  { label: "Program studi", value: "Ilmu Komputer" },
-  { label: "Pengelola", value: "Fakultas Ilmu Komputer" },
-  { label: "Lokasi", value: "Kampus ITG, Garut" },
-];
-
-const LAB_PHOTOS = [
-  {
-    src: "/images/gallery-computers.jpg",
-    alt: "Barisan komputer dan meja praktikum di ruang laboratorium",
-    label: "Ruang praktikum",
-  },
-  {
-    src: "/images/gallery-lab.jpg",
-    alt: "Ruang laboratorium komputer dengan meja dan kursi kerja",
-    label: "Area kerja",
-  },
-  {
-    src: "/images/gallery-code.jpg",
-    alt: "Layar komputer menampilkan kode program",
-    label: "Kegiatan komputasi",
-  },
-  {
-    src: "/images/hero-lab.jpg",
-    alt: "Perangkat komputer dan mahasiswa yang bekerja bersama di laboratorium",
-    label: "Suasana laboratorium",
-  },
-  {
-    src: "/images/about-lab.jpg",
-    alt: "Mahasiswa bekerja bersama menggunakan komputer di ruang laboratorium",
-    label: "Kolaborasi mahasiswa",
-  },
-];
+const FACILITY_ICONS: Record<string, IconName> = {
+  "Jaringan Komputer": "network",
+  "Pemrograman": "code",
+  "Basis Data": "database",
+  "Sistem Operasi": "lab",
+  "Multimedia": "lab",
+  "Kecerdasan Buatan": "cpu",
+  "Keamanan Jaringan": "shield",
+  "Pengembangan Web": "external",
+};
 
 type LabPhoto = { src: string; alt: string; label: string; source: "unggahan" | "ilustrasi" };
 
-/** Foto unggahan lab didahulukan; ilustrasi hanya melengkapi bila perlu. */
 function labPhotos(lab: any): LabPhoto[] {
   const nama = labDisplayName(lab?.nama, lab?.kode);
   const paths: string[] =
@@ -74,18 +49,19 @@ function labPhotos(lab: any): LabPhoto[] {
 
   const kode = String(lab?.kode || "");
   const seed = [...kode].reduce((sum, char) => sum + char.charCodeAt(0), 0);
-  const offset = seed % LAB_PHOTOS.length;
+  const offset = seed % 3;
   const illustrationCount = Math.max(0, 3 - uploaded.length);
-  const rotated = [...LAB_PHOTOS.slice(offset), ...LAB_PHOTOS.slice(0, offset)].slice(
-    0,
-    illustrationCount,
-  );
+  const rotated = ["/images/gallery-computers.jpg", "/images/gallery-lab.jpg", "/images/gallery-code.jpg"]
+    .slice(offset)
+    .concat([...["/images/gallery-computers.jpg", "/images/gallery-lab.jpg", "/images/gallery-code.jpg"]].slice(0, offset))
+    .slice(0, illustrationCount);
 
   return [
     ...uploaded,
-    ...rotated.map((photo) => ({
-      ...photo,
-      alt: `Ilustrasi ${photo.label.toLowerCase()} laboratorium ilmu komputer`,
+    ...rotated.map((src, index) => ({
+      src,
+      alt: `Ilustrasi ruang praktikum ${index + 1}`,
+      label: "Ilustrasi",
       source: "ilustrasi" as const,
     })),
   ];
@@ -96,12 +72,10 @@ export default function HomePage() {
   const [detail, setDetail] = useState<any | null>(null);
   const [detailLoading, setDetailLoading] = useState(false);
   const [content, setContent] = useState<any>(null);
-  const [settings, setSettings] = useState<any>(null);
 
   useEffect(() => {
     api<any[]>("/labs").then(setLabs).catch(() => {});
     getSiteContent().then(setContent);
-    getSiteSettings().then(setSettings);
   }, []);
 
   const totalCapacity = useMemo(
@@ -110,24 +84,6 @@ export default function HomePage() {
   );
   const activeLabs = labs.filter((lab) => lab.status === "AKTIF").length;
   const photos = useMemo(() => (detail ? labPhotos(detail) : []), [detail]);
-
-  async function openDetail(lab: any) {
-    setDetail(lab);
-    setDetailLoading(true);
-    try {
-      const fresh = await api<any>(`/labs/${lab.id}`);
-      setDetail((current) => (current?.id === lab.id ? fresh : current));
-    } catch {
-      // Data dari daftar tetap dipakai bila detail gagal dimuat.
-    } finally {
-      setDetailLoading(false);
-    }
-  }
-
-  function closeDetail() {
-    setDetail(null);
-    setDetailLoading(false);
-  }
 
   const hero = content?.hero ?? {};
   const about = content?.about ?? {};
@@ -138,291 +94,217 @@ export default function HomePage() {
     Array.isArray(menu.items) && menu.items.length > 0
       ? menu.items.filter((item: any) => item?.enabled !== false)
       : MENU;
-  const galleryItems: { src: string; alt: string; label: string; caption: string }[] =
-    Array.isArray(gallery.items) && gallery.items.length > 0
-      ? gallery.items
-      : [
-          {
-            src: "/images/gallery-computers.jpg",
-            alt: "Barisan komputer dan meja praktikum di ruang laboratorium",
-            label: "Ruang praktikum",
-            caption: "Komputer siap pakai untuk kegiatan terjadwal",
-          },
-          {
-            src: "/images/gallery-lab.jpg",
-            alt: "Ruang laboratorium komputer dengan meja dan kursi kerja",
-            label: "Area kerja",
-            caption: "Ruang nyaman untuk belajar dan berdiskusi",
-          },
-          {
-            src: "/images/gallery-code.jpg",
-            alt: "Layar komputer menampilkan kode program",
-            label: "Kegiatan praktikum",
-            caption: "Belajar pemrograman dan pengembangan aplikasi",
-          },
-        ];
-  const identity = [
-    { label: "Institusi", value: settings?.institusi || IDENTITY[0].value },
-    { label: "Program studi", value: settings?.prodi || IDENTITY[1].value },
-    { label: "Pengelola", value: settings?.pengelola || IDENTITY[2].value },
-    { label: "Lokasi", value: settings?.lokasi || IDENTITY[3].value },
-  ];
-  const aboutPoints: string[] =
-    Array.isArray(about.points) && about.points.length > 0
-      ? about.points
-      : [
-          "Praktikum mata kuliah dengan perangkat yang dirawat secara berkala.",
-          "Ruang pengerjaan tugas, penelitian, dan proyek mahasiswa.",
-          "Pendampingan dosen, instruktur, dan asisten dosen.",
-        ];
+
+  async function openDetail(lab: any) {
+    setDetail(lab);
+    setDetailLoading(true);
+    try {
+      const fresh = await api<any>(`/labs/${lab.id}`);
+      setDetail((current) => (current?.id === lab.id ? fresh : current));
+    } catch {
+      /* data dari daftar tetap dipakai bila detail gagal dimuat */
+    } finally {
+      setDetailLoading(false);
+    }
+  }
+
+  function closeDetail() {
+    setDetail(null);
+    setDetailLoading(false);
+  }
 
   return (
     <PublicShell>
-      <header className="hero hero-home">
+      <section className="hero hero-home">
         <div className="hero-copy">
-          <p className="hero-eyebrow">{hero.eyebrow || "> SIOLIK / OPERASIONAL LAB"}</p>
+          <p className="hero-eyebrow">
+            {hero.eyebrow || "Informasi & Layanan"}
+          </p>
           <h1 className="hero-title">
-            {hero.title || "Fakultas Ilmu Komputer Institut Teknologi Garut."}
+            {hero.title || "Laboratorium Ilmu Komputer Institut Teknologi Garut"}
           </h1>
           <p className="hero-lead">
             {hero.lead ||
-              "Fakultas Ilmu Komputer ITG mendukung kegiatan praktikum, penelitian, dan pengembangan kompetensi mahasiswa Program Studi Ilmu Komputer. Fasilitas laboratorium dikelola untuk memastikan kegiatan akademik berjalan tertib, aman, dan terawat."}
+              "Pusat kegiatan praktikum dan penelitian di bidang ilmu computer yang dilengkapi dengan fasilitas modern untuk mendukung kegiatan akademik sivitas akademik Institut Teknologi Garut."}
           </p>
           <div className="hero-actions">
-            <a href={hero.primaryHref || "#fasilitas"} className="btn">
-              <Icon name="lab" size={17} /> {hero.primaryLabel || "Lihat fasilitas"}
+            <a href="#fasilitas" className="btn btn-primary">
+              <Icon name="calendar" size={16} /> Lihat Jadwal Lab
             </a>
-            <a href={hero.secondaryHref || "#menu"} className="btn btn-secondary">
-              {hero.secondaryLabel || "Menu informasi"}
+            <a href="#menu" className="btn btn-secondary">
+              <Icon name="content" size={16} /> Menu Informasi
             </a>
-          </div>
-          <div className="hero-stats">
-            <div>
-              <strong>{labs.length}</strong>
-              <span>laboratorium</span>
-            </div>
-            <div>
-              <strong>{activeLabs}</strong>
-              <span>berstatus aktif</span>
-            </div>
-            <div>
-              <strong>{totalCapacity}</strong>
-              <span>total kapasitas</span>
-            </div>
           </div>
         </div>
 
         <figure className="hero-visual">
           <img
             src={mediaUrl(hero.image) || "/images/hero-lab.jpg"}
-            alt={hero.imageAlt || "Perangkat komputer dan mahasiswa yang bekerja bersama di laboratorium"}
+            alt={hero.imageAlt || "Ruang praktikum komputer di laboratorium"}
+            className="hero-image"
           />
-          <figcaption className="hero-visual-caption">
-            <span className="badge badge-success">{hero.badge || "Laboratorium aktif"}</span>
-            <strong>{hero.badgeNote || "Ruang praktikum & kolaborasi"}</strong>
-            <span>
-              {labs.length > 0
-                ? `${labs.length} laboratorium · ${totalCapacity} kursi praktikum`
-                : "Komputer, jaringan, dan ruang belajar bersama"}
-            </span>
-          </figcaption>
         </figure>
-      </header>
+      </section>
 
-      <section className="feature-band" style={{ paddingTop: 0 }}>
-        <div className="identity-band">
-          {identity.map((item) => (
-            <div className="identity-item" key={item.label}>
-              <span>{item.label}</span>
-              <strong>{item.value}</strong>
+      <section className="stats-band">
+        <div className="stats-grid">
+          <div className="stat-card">
+            <div className="stat-icon">
+              <Icon name="lab" size={24} />
             </div>
-          ))}
+            <div className="stat-value">{labs.length}</div>
+            <div className="stat-label">Laboratorium</div>
+          </div>
+          <div className="stat-card">
+            <div className="stat-icon">
+              <Icon name="users" size={24} />
+            </div>
+            <div className="stat-value">{activeLabs}</div>
+            <div className="stat-label">Operator Aktif</div>
+          </div>
+          <div className="stat-card">
+            <div className="stat-icon">
+              <Icon name="database" size={24} />
+            </div>
+            <div className="stat-value">{totalCapacity}</div>
+            <div className="stat-label">Kapasitas</div>
+          </div>
         </div>
       </section>
 
-      <section className="feature-band">
-        <div className="about-split">
-          <figure className="media-figure">
-            <img
-              src={mediaUrl(about.image) || "/images/about-lab.jpg"}
-              alt={about.imageAlt || "Mahasiswa bekerja bersama menggunakan komputer di ruang laboratorium"}
-            />
-            <figcaption>{about.caption || "Belajar, berdiskusi, dan mengerjakan proyek bersama."}</figcaption>
-          </figure>
-          <div className="about-copy">
-            <p className="hero-eyebrow">{about.eyebrow || "Tentang laboratorium"}</p>
-            <h2 className="section-title">
-              {about.title || "Tempat praktikum, riset, dan pengembangan kompetensi."}
-            </h2>
-            <p className="section-note">
-              {about.note ||
-                "Fakultas Ilmu Komputer menjadi ruang belajar bersama bagi mahasiswa Program Studi Ilmu Komputer ITG. Selain untuk praktikum terjadwal, laboratorium digunakan untuk mengerjakan tugas besar, penelitian, dan kegiatan pengembangan keterampilan di bidang komputasi."}
-            </p>
-            <ul className="info-list info-list-lg">
-              {aboutPoints.map((point) => (
-                <li key={point}>
-                  <Icon name="check" size={17} /> {point}
-                </li>
-              ))}
-            </ul>
-          </div>
+      <section className="feature-band about-split">
+        <figure className="media-figure">
+          <img
+            src={mediaUrl(about.image) || "/images/about-lab.jpg"}
+            alt={about.imageAlt || "Mahasiswa praktikum di laboratorium komputer"}
+            className="about-image"
+          />
+        </figure>
+        <div className="about-copy">
+          <p className="section-eyebrow">{about.eyebrow || "Tentang Laboratorium"}</p>
+          <h2 className="section-title">
+            {about.title || "Tempat praktikum, riset, dan pengembangan kompetensi."}
+          </h2>
+          <p className="section-note">
+            {about.note ||
+              "Laboratorium Ilmu Komputer ITG menyediakan fasilitas lengkap dan lingkungan belajar yang kondusif untuk mendukung kegiatan praktikum, penelitian, dan pengembangan kompetensi di bidang ilmu komputer."}
+          </p>
+          <ul className="feature-list">
+            <li>
+              <Icon name="shield" size={16} />
+              <span>Fasilitas modern dan terstandar</span>
+            </li>
+            <li>
+              <Icon name="cpu" size={16} />
+              <span>Dukungan teknis dari laborasi berpengalaman</span>
+            </li>
+            <li>
+              <Icon name="book" size={16} />
+              <span>Lingkungan belajar yang nyaman</span>
+            </li>
+          </ul>
         </div>
       </section>
 
       <section id="fasilitas" className="feature-band">
         <div className="section-head">
           <div>
-            <h2 className="section-title">{facilities.title || "Fasilitas laboratorium"}</h2>
+            <h2 className="section-title">{facilities.title || "Fasilitas Laboratorium"}</h2>
             <p className="section-note">
-              {facilities.note || "Pilih ruang untuk melihat detail kapasitas, lokasi, dan galeri fotonya."}
+              {facilities.note || "Berikut adalah daftar laboratorium yang tersedia di lingkungan Institut Teknologi Garut."}
             </p>
           </div>
-          <span className="badge badge-muted">{labs.length} ruang terdaftar</span>
+          <a href="#menu" className="btn btn-sm btn-secondary">
+            Lihat Semua Lab <Icon name="chevron" size={14} />
+          </a>
         </div>
-
-        {labs.length === 0 ? (
-          <div className="card">
-            <div className="empty">
-              <Icon name="lab" size={24} />
-              <p className="empty-title">Data laboratorium belum tersedia</p>
-              <p className="empty-text">Informasi fasilitas akan tampil di sini.</p>
-            </div>
-          </div>
-        ) : (
-          <div className="lab-grid">
-            {labs.map((lab) => {
-              const namaLab = labDisplayName(lab.nama, lab.kode);
-              const ruangLab = labRoom(lab.nama, lab.lokasi);
-              const coverFoto = lab.fotoUrls?.[0] || lab.foto;
-              return (
-                <button
-                  type="button"
-                  className="card lab-card lab-card-public"
-                  key={lab.id}
-                  onClick={() => openDetail(lab)}
-                  aria-label={`Lihat detail ${namaLab}`}
-                >
-                  <span className="lab-card-top">
-                    {coverFoto ? (
-                      <img
-                        src={fileUrl(coverFoto)}
-                        alt={`Foto ${namaLab}`}
-                        className="lab-card-preview"
-                        loading="lazy"
-                      />
-                    ) : (
-                      <span className="lab-card-preview lab-card-preview-fallback" aria-hidden="true">
-                        <Icon name="lab" size={20} />
-                      </span>
-                    )}
-                    <span
-                      className={`badge ${lab.status === "AKTIF" ? "badge-success" : "badge-muted"}`}
-                    >
-                      {lab.status === "AKTIF" ? "Aktif" : lab.status}
-                    </span>
-                  </span>
-                  <span className="lab-name">{namaLab}</span>
-                  <span className="lab-code">{lab.kode}</span>
-                  <span className="lab-meta">
-                    <span>
-                      <span className="stat-label">Lokasi</span>
-                      <span className="lab-meta-value">Ruang {ruangLab}</span>
-                    </span>
-                    <span>
-                      <span className="stat-label">Kapasitas</span>
-                      <span className="lab-meta-value">{lab.kapasitas} orang</span>
-                    </span>
-                  </span>
-                  <span className="lab-card-cue">
-                    Lihat detail <Icon name="chevron" size={14} />
-                  </span>
-                </button>
-              );
-            })}
-          </div>
-        )}
+        <div className="facility-grid">
+          {labs.map((lab) => {
+            const namaLab = labDisplayName(lab.nama, lab.kode);
+            const iconName = FACILITY_ICONS[namaLab] || "lab";
+            return (
+              <Link
+                key={lab.id}
+                href="#"
+                className="facility-card"
+                onClick={(e) => { e.preventDefault(); openDetail(lab); }}
+                aria-label={`Detail ${namaLab}`}
+              >
+                <div className="facility-icon">
+                  <Icon name={iconName} size={20} />
+                </div>
+                <div className="facility-copy">
+                  <div className="facility-name">{namaLab}</div>
+                  <div className="facility-sub">Lab. {lab.kode}</div>
+                </div>
+                <Icon name="chevron" size={14} className="facility-arrow" />
+              </Link>
+            );
+          })}
+        </div>
       </section>
 
-      <section className="feature-band">
+      <section className="feature-band gallery-section">
         <div className="section-head">
           <div>
-            <h2 className="section-title">{gallery.title || "Suasana laboratorium"}</h2>
+            <h2 className="section-title">{gallery.title || "Sarana & Prasarana Laboratorium"}</h2>
             <p className="section-note">
-              {gallery.note || "Gambaran ruang praktikum dan kegiatan komputasi yang berlangsung di laboratorium."}
+              {gallery.note || "Ruas ruang belajar dan fasilitas pendukung di laboratorium komputer ITG."}
             </p>
           </div>
+          <a href="#" className="btn btn-sm btn-secondary">
+            Lihat Galeri <Icon name="chevron" size={14} />
+          </a>
         </div>
         <div className="gallery-grid">
-          {galleryItems.map((item, index) => (
+          {[
+            { src: "/images/gallery-computers.jpg", label: "Ruang Praktikum" },
+            { src: "/images/gallery-lab.jpg", label: "Ruang Laboratorium" },
+            { src: "/images/gallery-code.jpg", label: "Kegiatan Praktikum" },
+          ].map((item, index) => (
             <figure
+              key={item.src}
               className={`gallery-item ${index === 0 ? "gallery-item-wide" : ""}`}
-              key={`${item.src}-${index}`}
             >
-              <img src={mediaUrl(item.src)} alt={item.alt || item.label || "Foto laboratorium"} loading="lazy" />
-              <figcaption>
+              <img src={item.src} alt={item.label} className="gallery-image" loading="lazy" />
+              <figcaption className="gallery-caption">
                 <span>{item.label}</span>
-                <strong>{item.caption}</strong>
               </figcaption>
             </figure>
           ))}
         </div>
         <p className="gallery-credit">
           {gallery.credit ||
-            "Foto suasana: Unsplash; Wikimedia Commons - Kiruthikapalani dan LN9267 (CC BY-SA 4.0)."}
+            "Foto suasana: Dokumentasi Laboratorium Ilmu Komputer Institut Teknologi Garut."}
         </p>
       </section>
 
-      <section id="menu" className="feature-band">
+      <section id="menu" className="feature-band menu-section">
         <div className="section-head">
           <div>
-            <h2 className="section-title">{menu.title || "Menu informasi"}</h2>
+            <h2 className="section-title">{menu.title || "Menu Informasi"}</h2>
             <p className="section-note">
-              {menu.note || "Layanan operasional laboratorium tersedia di halaman terpisah."}
+              {menu.note || "Temukan informasi penting seputar laboratorium ITG di bawah ini."}
             </p>
           </div>
         </div>
         <div className="menu-grid">
           {menuItems.map((item) => (
-            <Link key={item.href} href={item.href} className="menu-card">
-              <span className="info-icon">
-                <Icon name={item.icon as IconName} size={20} />
-              </span>
-              <span className="menu-copy">
+            <Link
+              key={item.href}
+              href={item.href}
+              className="menu-card"
+            >
+              <div className="menu-icon">
+                <Icon name={item.icon} size={20} />
+              </div>
+              <div className="menu-copy">
                 <strong>{item.label}</strong>
-                <span>{item.detail}</span>
-              </span>
-              <Icon name="chevron" size={18} />
+                <span>{item.detail || "Informasi seputar laboratorium"}</span>
+              </div>
+              <Icon name="chevron" size={14} className="menu-arrow" />
             </Link>
           ))}
-        </div>
-      </section>
-
-      <section className="feature-band" style={{ paddingTop: 0 }}>
-        <div className="contact-card">
-          <span className="info-icon">
-            <Icon name="prodi" size={22} />
-          </span>
-          <div>
-            <h3>Kontak &amp; lokasi</h3>
-            <p style={{ whiteSpace: "pre-line" }}>
-              {settings?.alamat ||
-                "Fakultas Ilmu Komputer, Institut Teknologi Garut\nJl. Mayor Syamsu No. 1, Jayaraga, Tarogong Kidul, Garut, Jawa Barat 44151"}
-            </p>
-            {(settings?.email || settings?.telepon || settings?.jamLayanan) && (
-              <p className="info-hint">
-                {[settings?.email, settings?.telepon].filter(Boolean).join(" · ")}
-                {settings?.jamLayanan ? ` · ${settings.jamLayanan}` : ""}
-              </p>
-            )}
-            <p className="info-hint">
-              {settings?.catatan || "Untuk layanan laboratorium, gunakan menu informasi di atas."}
-            </p>
-            {settings?.mapsUrl && (
-              <a href={settings.mapsUrl} target="_blank" rel="noreferrer" className="back-link" style={{ marginTop: 8 }}>
-                Buka peta <Icon name="external" size={13} />
-              </a>
-            )}
-          </div>
         </div>
       </section>
 
@@ -471,11 +353,7 @@ export default function HomePage() {
                   data-source={photo.source}
                   key={`${photo.src}-${index}`}
                 >
-                  <img
-                    src={photo.src}
-                    alt={photo.alt}
-                    loading={index === 0 ? "eager" : "lazy"}
-                  />
+                  <img src={photo.src} alt={photo.alt} loading={index === 0 ? "eager" : "lazy"} />
                   <figcaption>
                     <span>{photo.source === "unggahan" ? "Foto lab" : "Ilustrasi"}</span>
                     <strong>{photo.label}</strong>

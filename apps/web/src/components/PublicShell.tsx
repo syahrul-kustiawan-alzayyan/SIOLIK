@@ -11,13 +11,13 @@ import { Icon } from "./Icon";
 
 const LINKS = [
   { href: "/informasi/jadwal", label: "Jadwal Lab" },
-  { href: "/informasi/peminjaman", label: "Peminjaman" },
-  { href: "/informasi/kendala", label: "Kendala" },
+  { href: "/informasi/peminjaman", label: "Peminjaman Lab" },
+  { href: "/informasi/kendala", label: "Pelaporan Kendala" },
   { href: "/informasi/rekrutmen", label: "Rekrutmen" },
 ];
 
 /**
- * Kerangka halaman publik: navigasi informasi laboratorium dan footer.
+ * Kerangka halaman publik: top-bar informasi laboratorium dan footer.
  * Dipakai oleh halaman awal dan halaman informasi khusus.
  */
 export function PublicShell({ children }: { children: ReactNode }) {
@@ -84,6 +84,33 @@ export function PublicShell({ children }: { children: ReactNode }) {
           </span>
         </Link>
 
+        <span className="landing-nav-category">Informasi &amp; Layanan</span>
+
+        <div className="landing-nav-links-desktop">
+          {links.map((link) => {
+            const active = pathname === link.href;
+            return (
+              <Link
+                key={link.href}
+                href={link.href}
+                className={`landing-nav-link ${active ? "is-active" : ""}`}
+                aria-current={active ? "page" : undefined}
+              >
+                {link.label}
+              </Link>
+            );
+          })}
+          {me ? (
+            <Link href="/dashboard" className="btn btn-sm">
+              Buka dasbor
+            </Link>
+          ) : (
+            <Link href="/login" className="btn btn-primary">
+              Masuk
+            </Link>
+          )}
+        </div>
+
         <button
           type="button"
           className="landing-nav-toggle"
@@ -137,8 +164,44 @@ export function PublicShell({ children }: { children: ReactNode }) {
 
       <footer className="landing-foot">
         <div className="landing-foot-inner">
-          <span>© 2026 {settings?.pengelola || "Fakultas Ilmu Komputer"} · {settings?.institusi || "Institut Teknologi Garut"}</span>
-          <span>SIOLIK · sistem operasional laboratorium</span>
+          <span className="foot-brand">
+            <BrandIcon size={28} priority />
+            <span>
+              <span className="foot-brand-name">SIOLIK</span>
+              <span className="foot-brand-sub">Institute Teknologi Garut</span>
+            </span>
+          </span>
+          <div className="foot-cols">
+            <div className="foot-col">
+              <span className="foot-col-title">Program Studi</span>
+              <span className="foot-col-value">Ilmu Komputer</span>
+            </div>
+            <div className="foot-col">
+              <span className="foot-col-title">Pengelola</span>
+              <span className="foot-col-value">
+                {settings?.pengelola || "Fakultas Ilmu Komputer"}
+              </span>
+            </div>
+            <div className="foot-col">
+              <span className="foot-col-title">Lokasi</span>
+              <span className="foot-col-value">Kampus ITG, Garut</span>
+            </div>
+          </div>
+          <div className="foot-social">
+            <a href="#" aria-label="YouTube" target="_blank" rel="noreferrer">
+              <Icon name="external" size={16} />
+            </a>
+            <a href="#" aria-label="Instagram" target="_blank" rel="noreferrer">
+              <Icon name="external" size={16} />
+            </a>
+            <a href="#" aria-label="TikTok" target="_blank" rel="noreferrer">
+              <Icon name="external" size={16} />
+            </a>
+          </div>
+          <span className="foot-note">
+            © 2025 SIOLIK - Institut Teknologi Garut. All rights reserved.
+          </span>
+          <span className="foot-tagline">Lab. Ilmu Komputer, Unggul untuk Masa Depan</span>
         </div>
       </footer>
     </div>
