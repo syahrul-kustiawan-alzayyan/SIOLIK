@@ -4582,11 +4582,11 @@ button.tt-block:focus-visible {
   width: 46px;
   height: 46px;
   border-radius: 12px;
-  color: #effaff;
-  background: linear-gradient(145deg, #0f6bd0 0%, #0b4fa3 100%);
+  color: #fff;
+  background: var(--petrol);
   box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.25),
-    0 10px 22px rgba(0, 20, 60, 0.35);
+    inset 0 1px 0 rgba(255, 255, 255, 0.12),
+    0 10px 22px rgba(7, 31, 77, 0.35);
 }
 .login-foot {
   position: relative;
@@ -4715,7 +4715,7 @@ button.tt-block:focus-visible {
 }
 .login-card h2 {
   margin: 3px 0 0;
-  color: #0d2f66;
+  color: var(--ink);
   font-size: clamp(24px, 1.75vw, 31px);
   font-weight: 800;
   letter-spacing: -0.02em;
@@ -4724,7 +4724,7 @@ button.tt-block:focus-visible {
 }
 .login-card-sub {
   margin: 4px 0 0;
-  color: #4b6b9e;
+  color: var(--ink-soft);
   font-size: clamp(13px, 0.9vw, 16px);
   text-align: center;
 }
@@ -4749,24 +4749,24 @@ button.tt-block:focus-visible {
   align-items: center;
   gap: 9px;
   margin-bottom: 2px;
-  color: #173a6b;
+  color: var(--ink);
   font-size: clamp(12.5px, 0.88vw, 14px);
   font-weight: 700;
 }
 .login-field label svg {
   flex-shrink: 0;
-  color: #123a70;
+  color: var(--petrol);
 }
 .login-field input {
   box-sizing: border-box;
   width: 100%;
   height: clamp(38px, 2.25vw, 40px);
   padding: 0 14px;
-  border: 1px solid #bacdea;
+  border: 1px solid var(--line-strong);
   border-radius: 9px;
   outline: none;
   background: rgba(255, 255, 255, 0.85);
-  color: #173a6b;
+  color: var(--ink);
   font-family: inherit;
   font-size: 14px;
   transition:
@@ -4774,15 +4774,15 @@ button.tt-block:focus-visible {
     box-shadow 0.18s;
 }
 .login-field input::placeholder {
-  color: #9fb4d1;
+  color: var(--chart-muted);
 }
 .login-field input:focus {
-  border-color: #2a86e6;
-  box-shadow: 0 0 0 4px rgba(42, 134, 230, 0.12);
+  border-color: var(--petrol-600);
+  box-shadow: 0 0 0 4px rgba(11, 99, 214, 0.12);
 }
 .login-hint {
   margin: 19px 0 0;
-  color: #5f7ba3;
+  color: var(--ink-soft);
   font-size: clamp(11px, 0.78vw, 12.5px);
   line-height: 1.5;
 }
@@ -4804,15 +4804,15 @@ button.tt-block:focus-visible {
   border: 0;
   border-radius: 7px;
   background: transparent;
-  color: #22508c;
+  color: var(--petrol-600);
   cursor: pointer;
 }
 .login-eye:hover {
-  color: #0b65cc;
-  background: rgba(11, 101, 204, 0.07);
+  color: var(--petrol-hover);
+  background: var(--petrol-050);
 }
 .login-eye:focus-visible {
-  outline: 2px solid #2a86e6;
+  outline: 2px solid var(--petrol-600);
   outline-offset: 1px;
 }
 .login-alert {
@@ -4828,33 +4828,35 @@ button.tt-block:focus-visible {
   width: 100%;
   height: clamp(39px, 2.25vw, 40px);
   margin-top: 9px;
-  border: 0;
+  border: 1px solid var(--petrol);
   border-radius: 9px;
   color: #fff;
   font-family: inherit;
   font-size: clamp(14px, 0.95vw, 16px);
   font-weight: 750;
   letter-spacing: 0.01em;
-  background: linear-gradient(100deg, #0b63c6 0%, #083f8e 100%);
+  background: var(--petrol);
   box-shadow:
-    0 10px 22px rgba(8, 66, 145, 0.28),
-    inset 0 1px 0 rgba(255, 255, 255, 0.18);
+    0 10px 22px rgba(7, 31, 77, 0.28),
+    inset 0 1px 0 rgba(255, 255, 255, 0.12);
   cursor: pointer;
   transition:
     transform 0.16s,
     box-shadow 0.16s,
-    filter 0.16s;
+    background 0.16s,
+    border-color 0.16s;
 }
 .login-submit:hover:not(:disabled) {
   transform: translateY(-1px);
-  box-shadow: 0 14px 26px rgba(8, 66, 145, 0.32);
-  filter: brightness(1.04);
+  background: var(--petrol-hover);
+  border-color: var(--petrol-hover);
+  box-shadow: 0 14px 26px rgba(7, 31, 77, 0.32);
 }
 .login-submit:active:not(:disabled) {
   transform: none;
 }
 .login-submit:focus-visible {
-  outline: 2px solid #2a86e6;
+  outline: 2px solid var(--petrol-600);
   outline-offset: 2px;
 }
 .login-submit:disabled {
@@ -4868,7 +4870,7 @@ button.tt-block:focus-visible {
   display: flex;
   align-items: center;
   gap: 10px;
-  color: #41618f;
+  color: var(--ink-soft);
   font-size: clamp(11.5px, 0.8vw, 13px);
   line-height: 1.2;
 }
@@ -4877,7 +4879,7 @@ button.tt-block:focus-visible {
   content: "";
   flex: 1;
   height: 1px;
-  background: #c6d8ef;
+  background: var(--line);
 }
 .login-demo-grid {
   display: flex;
@@ -4891,10 +4893,10 @@ button.tt-block:focus-visible {
   gap: 7px;
   min-height: 29px;
   padding: 0 18px;
-  border: 1px solid #c6d8ef;
+  border: 1px solid var(--line-strong);
   border-radius: 999px;
   background: rgba(255, 255, 255, 0.78);
-  color: #1f477c;
+  color: var(--petrol);
   font-family: inherit;
   font-size: 13px;
   font-weight: 650;
@@ -4905,15 +4907,15 @@ button.tt-block:focus-visible {
     color 0.16s;
 }
 .login-demo-btn svg {
-  color: #12427f;
+  color: var(--petrol);
 }
 .login-demo-btn:hover {
-  border-color: #4a8fd8;
-  background: #eaf4ff;
-  color: #0b57ac;
+  border-color: var(--petrol-600);
+  background: var(--petrol-050);
+  color: var(--petrol-hover);
 }
 .login-demo-btn:focus-visible {
-  outline: 2px solid #2a86e6;
+  outline: 2px solid var(--petrol-600);
   outline-offset: 2px;
 }
 .login-instruktur {
@@ -4926,10 +4928,10 @@ button.tt-block:focus-visible {
   gap: 10px;
   min-height: 30px;
   padding: 0 11px;
-  border: 1px solid #c9daef;
+  border: 1px solid var(--line);
   border-radius: 9px;
-  background: #eaf1fc;
-  color: #1d3f6e;
+  background: var(--surface-2);
+  color: var(--petrol);
   font-size: clamp(11.5px, 0.8vw, 12.5px);
   font-weight: 650;
   list-style: none;
@@ -4946,18 +4948,18 @@ button.tt-block:focus-visible {
 }
 .login-instruktur summary > span svg {
   flex-shrink: 0;
-  color: #143f78;
+  color: var(--petrol);
 }
 .login-instruktur summary:hover {
-  background: #e2edfd;
+  background: var(--petrol-050);
 }
 .login-instruktur summary:focus-visible {
-  outline: 2px solid #2a86e6;
+  outline: 2px solid var(--petrol-600);
   outline-offset: 1px;
 }
 .login-instruktur-chevron {
   flex-shrink: 0;
-  color: #33557f;
+  color: var(--ink-soft);
   transform: rotate(90deg);
   transition: transform 0.18s;
 }
@@ -4981,18 +4983,18 @@ button.tt-block:focus-visible {
   gap: 8px;
   width: 100%;
   padding: 6px 9px;
-  border: 1px solid #cdddf0;
+  border: 1px solid var(--line);
   border-radius: 6px;
   background: rgba(255, 255, 255, 0.85);
-  color: #4a6689;
+  color: var(--ink-soft);
   font-size: 12.5px;
   text-align: left;
   cursor: pointer;
 }
 .credential-item:hover,
 .credential-item:focus-visible {
-  border-color: #2a86e6;
-  background: #f3f9ff;
+  border-color: var(--petrol-600);
+  background: var(--petrol-050);
   outline: none;
 }
 .credential-identity {
@@ -5003,18 +5005,18 @@ button.tt-block:focus-visible {
 }
 .credential-item strong {
   overflow-wrap: anywhere;
-  color: #123a70;
+  color: var(--petrol);
   font-family: var(--font-mono);
   font-size: 12.5px;
 }
 .credential-identity small {
   overflow-wrap: anywhere;
-  color: #5c7799;
+  color: var(--ink-soft);
   font-size: 11.5px;
 }
 .credential-item code {
   flex-shrink: 0;
-  color: #3d5f8d;
+  color: var(--ink-soft);
   font-size: 12px;
   white-space: nowrap;
 }
@@ -5023,14 +5025,14 @@ button.tt-block:focus-visible {
   align-items: center;
   gap: 7px;
   margin: 10px 0 0;
-  color: #5a769c;
+  color: var(--ink-soft);
   font-size: clamp(11px, 0.78vw, 12.5px);
 }
 .login-server svg {
-  color: #245086;
+  color: var(--petrol);
 }
 .login-server strong {
-  color: #3d5f8d;
+  color: var(--ink);
   font-weight: 650;
 }
 .login-back {
@@ -5039,7 +5041,7 @@ button.tt-block:focus-visible {
   justify-content: flex-start;
   gap: 7px;
   margin-top: 19px;
-  color: #0d63c4;
+  color: var(--petrol-600);
   font-size: clamp(12px, 0.85vw, 14px);
   font-weight: 650;
   text-decoration: none;
