@@ -1,9 +1,9 @@
 ﻿"use client";
 
 import { useEffect, useState } from "react";
+import Image from "next/image";
 import { useRouter } from "next/navigation";
 import { api, API_BASE } from "@/lib/api";
-import { BrandFull } from "@/components/Brand";
 import { Icon } from "@/components/Icon";
 
 /**
@@ -22,6 +22,13 @@ const INSTRUKTUR_ACCOUNTS = [
   { email: "susan.melinda@labops.local", password: "instruktur123", nama: "Susan Melinda, S.Kom" },
   { email: "shifa.nuraeni@labops.local", password: "instruktur123", nama: "Shifa Nur'aeni, S.Kom" },
   { email: "daffa.aldyananta@labops.local", password: "instruktur123", nama: "Muhammad Daffa Aldyananta, S.Kom" },
+] as const;
+
+const DEMO_ROLES = [
+  { id: "admin", label: "Admin", email: "admin@labops.local", pass: "admin123" },
+  { id: "koordinator", label: "Koordinator", email: "koordinator@labops.local", pass: "koord123" },
+  { id: "kaprodi-tif", label: "Kaprodi TIF", email: "kaprodi-tif@labops.local", pass: "kaprodi123" },
+  { id: "kaprodi-sis", label: "Kaprodi SIS", email: "kaprodi-sis@labops.local", pass: "kaprodi123" },
 ] as const;
 
 export default function LoginPage() {
@@ -68,154 +75,227 @@ export default function LoginPage() {
     setError("");
   }
 
-  function fill(role: "admin" | "koordinator" | "kaprodi-tif" | "kaprodi-sis") {
-    const map = {
-      admin: ["admin@labops.local", "admin123"],
-      koordinator: ["koordinator@labops.local", "koord123"],
-      "kaprodi-tif": ["kaprodi-tif@labops.local", "kaprodi123"],
-      "kaprodi-sis": ["kaprodi-sis@labops.local", "kaprodi123"],
-    } as const;
-    fillCredential(map[role][0], map[role][1]);
+  function fillRole(id: (typeof DEMO_ROLES)[number]["id"]) {
+    const role = DEMO_ROLES.find((item) => item.id === id);
+    if (!role) return;
+    fillCredential(role.email, role.pass);
   }
 
   return (
-    <div className="auth-wrap">
-      <aside className="auth-aside">
-        <div style={{ position: "relative", zIndex: 1 }}>
-          <div className="brand-full-login">
-            <BrandFull width={224} priority />
+    <div className="login-page">
+      <div className="login-page-bg" aria-hidden="true" />
+      <div className="login-page-scrim" aria-hidden="true" />
+
+      <div className="login-stage">
+        <section className="login-visual" aria-label="Informasi SIOLIK">
+          <header className="login-brand">
+            <Image
+              src="/brand/siolik-full-light-trim.png"
+              alt="SIOLIK - Sistem Informasi Operasional Laboratorium Ilmu Komputer"
+              width={930}
+              height={292}
+              className="login-brand-logo"
+              priority
+            />
+            <span className="login-brand-rule" aria-hidden="true" />
+            <div className="login-brand-campus">
+              <strong>Institut Teknologi Garut</strong>
+              <span>Jurusan Ilmu Komputer</span>
+            </div>
+          </header>
+
+          <div className="login-copy">
+            <h1>
+              Satu tempat untuk
+              <br />
+              <span>seluruh operasional lab.</span>
+            </h1>
+            <span className="login-copy-rule" aria-hidden="true" />
+            <p>
+              SIOLIK memuat jadwal, peminjaman, kendala, absensi, dan inventaris dalam satu alur,
+              bukan lagi tersebar di grup chat dan spreadsheet.
+            </p>
+
+            <ul className="login-features">
+              <li>
+                <span className="login-feature-icon">
+                  <Icon name="calendar" size={24} strokeWidth={1.9} />
+                </span>
+                <span>
+                  Kelola jadwal praktikum
+                  <br />
+                  dengan mudah
+                </span>
+              </li>
+              <li>
+                <span className="login-feature-icon">
+                  <Icon name="lab" size={24} strokeWidth={1.9} />
+                </span>
+                <span>
+                  Pantau peminjaman
+                  <br />
+                  dan penggunaan lab
+                </span>
+              </li>
+              <li>
+                <span className="login-feature-icon">
+                  <Icon name="issue" size={24} strokeWidth={1.9} />
+                </span>
+                <span>
+                  Laporkan kendala
+                  <br />
+                  secara cepat
+                </span>
+              </li>
+            </ul>
           </div>
-          <h2>Satu tempat untuk seluruh operasional lab.</h2>
-          <p>
-            SIOLIK memuat jadwal, peminjaman, kendala, absensi, dan inventaris dalam satu alur - bukan lagi
-            tersebar di grup chat dan spreadsheet.
-          </p>
-          <ul className="auth-points">
-            <li>
-              <Icon name="check" size={15} /> Konflik jadwal dicegah sebelum diajukan
-            </li>
-            <li>
-              <Icon name="check" size={15} /> Persetujuan peminjaman tercatat dan bertanggal
-            </li>
-            <li>
-              <Icon name="check" size={15} /> Kendala punya tiket, penanggung jawab, dan tenggat
-            </li>
-          </ul>
-        </div>
-        <p className="auth-aside-note">
-          Institut Teknologi Garut · Jurusan Ilmu Komputer
-        </p>
-      </aside>
 
-      <main className="auth-main">
-        <div className="auth-card">
-          <h1 className="auth-title">Masuk ke SIOLIK</h1>
-          <p className="auth-sub">Gunakan akun institusi Anda.</p>
-
-          <form onSubmit={onSubmit} className="form-grid" noValidate>
-            <div className="field">
-              <label htmlFor="email">Email atau username</label>
-              <input
-                id="email"
-                className="input"
-                type="text"
-                autoComplete="username"
-                inputMode="email"
-                placeholder="nama@labops.local"
-                value={email}
-                onChange={(e) => setEmail(e.target.value)}
-                required
-              />
-              <span className="field-hint">
-                Gunakan email institusi, mis. <code>gilang.ramadhan@labops.local</code>.
+          <footer className="login-foot">
+            <Image
+              src="/brand/itg-building.png"
+              alt=""
+              width={210}
+              height={119}
+              className="login-foot-building"
+              aria-hidden="true"
+            />
+            <div className="login-foot-text">
+              <strong>Institut Teknologi Garut</strong>
+              <span>
+                <i aria-hidden="true" /> Jurusan Ilmu Komputer
               </span>
             </div>
-            <div className="field">
-              <label htmlFor="password">Kata sandi</label>
-              <div style={{ position: "relative" }}>
+          </footer>
+        </section>
+
+        <main className="login-main">
+          <div className="login-card">
+            <div className="login-card-symbol">
+              <Image src="/brand/siolik-icon.png" alt="" width={96} height={96} priority />
+            </div>
+            <h2>Masuk ke SIOLIK</h2>
+            <p className="login-card-sub">Gunakan akun institusi Anda.</p>
+            <span className="login-card-rule" aria-hidden="true" />
+
+            <form onSubmit={onSubmit} className="login-form" noValidate>
+              <div className="login-field">
+                <label htmlFor="email">
+                  <Icon name="mail" size={17} />
+                  Email atau username
+                </label>
                 <input
-                  id="password"
-                  className="input"
-                  type={showPass ? "text" : "password"}
-                  autoComplete="current-password"
-                  placeholder="••••••••"
-                  value={password}
-                  onChange={(e) => setPassword(e.target.value)}
+                  id="email"
+                  type="text"
+                  autoComplete="username"
+                  inputMode="email"
+                  placeholder="nama@labops.local"
+                  value={email}
+                  onChange={(e) => setEmail(e.target.value)}
                   required
-                  style={{ paddingRight: 72 }}
                 />
-                <button
-                  type="button"
-                  className="btn btn-ghost btn-sm"
-                  onClick={() => setShowPass((v) => !v)}
-                  style={{ position: "absolute", right: 2, top: 2, minHeight: 32 }}
-                >
-                  {showPass ? "Sembunyi" : "Lihat"}
-                </button>
+                <p className="login-hint">
+                  Gunakan email institusi, mis.
+                  <br />
+                  gilang_ramadhan@labops.local.
+                </p>
               </div>
-            </div>
 
-            {error && (
-              <div className="alert alert-danger" role="alert">
-                {error}
-              </div>
-            )}
-
-            <button className="btn" type="submit" disabled={loading} style={{ width: "100%", minHeight: 38 }}>
-              {loading ? "Memeriksa…" : "Masuk"}
-            </button>
-          </form>
-
-          <div className="demo-accounts">
-            <strong style={{ color: "var(--ink)" }}>Akun demo</strong>
-            <div style={{ display: "flex", flexWrap: "wrap", gap: 6, marginTop: 6 }}>
-              <button type="button" className="chip" onClick={() => fill("admin")}>
-                Admin
-              </button>
-              <button type="button" className="chip" onClick={() => fill("koordinator")}>
-                Koordinator
-              </button>
-              <button type="button" className="chip" onClick={() => fill("kaprodi-tif")}>
-                Kaprodi TIF
-              </button>
-              <button type="button" className="chip" onClick={() => fill("kaprodi-sis")}>
-                Kaprodi SIS
-              </button>
-            </div>
-
-            <details className="instruktur-accounts">
-              <summary>
-                Akun instruktur ({INSTRUKTUR_ACCOUNTS.length}) - klik untuk isi otomatis
-              </summary>
-              <div className="credential-list">
-                {INSTRUKTUR_ACCOUNTS.map((a) => (
+              <div className="login-field">
+                <label htmlFor="password">
+                  <Icon name="lock" size={17} />
+                  Kata sandi
+                </label>
+                <div className="login-password">
+                  <input
+                    id="password"
+                    type={showPass ? "text" : "password"}
+                    autoComplete="current-password"
+                    placeholder="••••••••"
+                    value={password}
+                    onChange={(e) => setPassword(e.target.value)}
+                    required
+                  />
                   <button
-                    key={a.email}
                     type="button"
-                    className="credential-item"
-                    onClick={() => fillCredential(a.email, a.password)}
-                    title={`Isi formulir dengan ${a.email}`}
+                    className="login-eye"
+                    onClick={() => setShowPass((value) => !value)}
+                    aria-label={showPass ? "Sembunyikan kata sandi" : "Tampilkan kata sandi"}
                   >
-                    <span className="credential-identity">
-                      <strong>{a.email}</strong>
-                      <small>{a.nama}</small>
-                    </span>
-                    <code>{a.password}</code>
+                    <Icon name={showPass ? "eye-off" : "eye"} size={20} />
+                  </button>
+                </div>
+              </div>
+
+              {error && (
+                <div className="alert alert-danger login-alert" role="alert">
+                  {error}
+                </div>
+              )}
+
+              <button className="login-submit" type="submit" disabled={loading}>
+                <Icon name="login" size={21} strokeWidth={2} />
+                {loading ? "Memeriksa…" : "Masuk"}
+              </button>
+            </form>
+
+            <div className="login-demo">
+              <div className="login-demo-divider">
+                <span>Akun demo</span>
+              </div>
+              <div className="login-demo-grid">
+                {DEMO_ROLES.map((role) => (
+                  <button
+                    key={role.id}
+                    type="button"
+                    className="login-demo-btn"
+                    onClick={() => fillRole(role.id)}
+                  >
+                    <Icon name="users" size={15} />
+                    {role.label}
                   </button>
                 ))}
               </div>
-            </details>
 
-            <div style={{ marginTop: 8 }}>
-              Server: <code>{API_BASE.replace(/^https?:\/\//, "")}</code>
+              <details className="login-instruktur">
+                <summary>
+                  <span>
+                    <Icon name="info" size={16} />
+                    Akun instruktur ({INSTRUKTUR_ACCOUNTS.length}) - klik untuk isi otomatis
+                  </span>
+                  <Icon name="chevron" size={16} className="login-instruktur-chevron" />
+                </summary>
+                <div className="credential-list">
+                  {INSTRUKTUR_ACCOUNTS.map((account) => (
+                    <button
+                      key={account.email}
+                      type="button"
+                      className="credential-item"
+                      onClick={() => fillCredential(account.email, account.password)}
+                      title={`Isi formulir dengan ${account.email}`}
+                    >
+                      <span className="credential-identity">
+                        <strong>{account.email}</strong>
+                        <small>{account.nama}</small>
+                      </span>
+                      <code>{account.password}</code>
+                    </button>
+                  ))}
+                </div>
+              </details>
+
+              <p className="login-server">
+                <Icon name="database" size={16} />
+                Server: <strong>{API_BASE.replace(/^https?:\/\//, "")}</strong>
+              </p>
             </div>
-          </div>
 
-          <p style={{ marginTop: 14, fontSize: 14, color: "var(--ink-soft)" }}>
-            <a href="/">← Kembali ke halaman informasi</a>
-          </p>
-        </div>
-      </main>
+            <a className="login-back" href="/">
+              <Icon name="arrow-left" size={17} />
+              Kembali ke halaman informasi
+            </a>
+          </div>
+        </main>
+      </div>
     </div>
   );
 }

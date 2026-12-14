@@ -42,7 +42,13 @@ export type IconName =
   | "content"
   | "settings"
   | "upload"
-  | "scan-line";
+  | "scan-line"
+  | "mail"
+  | "lock"
+  | "eye"
+  | "eye-off"
+  | "login"
+  | "arrow-left";
 
 const PATHS: Record<IconName, React.ReactNode> = {
   dashboard: (
@@ -290,6 +296,37 @@ const PATHS: Record<IconName, React.ReactNode> = {
       <path d="M4 12h16" />
     </>
   ),
+  mail: (
+    <>
+      <rect x="2.5" y="4.5" width="19" height="15" rx="2.4" />
+      <path d="m3.6 6.2 7.1 5.3a2 2 0 0 0 2.6 0l7.1-5.3" />
+    </>
+  ),
+  lock: (
+    <>
+      <rect x="4.5" y="10" width="15" height="10.5" rx="2.2" />
+      <path d="M8 10V7.5a4 4 0 0 1 8 0V10M12 14v2.5" />
+    </>
+  ),
+  eye: (
+    <>
+      <path d="M2.5 12s3.5-6 9.5-6 9.5 6 9.5 6-3.5 6-9.5 6-9.5-6-9.5-6Z" />
+      <circle cx="12" cy="12" r="3" />
+    </>
+  ),
+  "eye-off": (
+    <>
+      <path d="M10.6 6.2A9 9 0 0 1 12 6c6 0 9.5 6 9.5 6a17 17 0 0 1-3.1 3.8M6.6 7.3A17 17 0 0 0 2.5 12S6 18 12 18a9 9 0 0 0 4.2-1" />
+      <path d="M9.9 9.9a3 3 0 0 0 4.2 4.2M3 3l18 18" />
+    </>
+  ),
+  login: (
+    <>
+      <path d="M9 4H5.5A1.5 1.5 0 0 0 4 5.5v13A1.5 1.5 0 0 0 5.5 20H9" />
+      <path d="m12 8 4 4-4 4M16 12H8" />
+    </>
+  ),
+  "arrow-left": <path d="M19 12H5M11 6l-6 6 6 6" />,
 };
 
 export function Icon({
