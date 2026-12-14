@@ -13,7 +13,7 @@ import { TrendChart } from "@/components/charts/TrendChart";
 import {
   attendanceSegments,
   instructorAttendanceTrend,
-  instructorSessionBars,
+  instructorClassBars,
   instructorTeamBars,
   instructorValidationProgress,
 } from "@/lib/dashboard-charts";
@@ -202,7 +202,7 @@ export default function InstrukturDashboardPage() {
     [totals],
   );
   const teamBars = useMemo(() => instructorTeamBars(sessions, courses), [sessions, courses]);
-  const sessionBars = useMemo(() => instructorSessionBars(courseStats, courses), [courseStats, courses]);
+  const sessionBars = useMemo(() => instructorClassBars(sessions, courses), [sessions, courses]);
   const validationProgress = useMemo(() => instructorValidationProgress(sessions), [sessions]);
   const trendPoints = useMemo(() => instructorAttendanceTrend(sessions), [sessions]);
 
@@ -423,8 +423,8 @@ export default function InstrukturDashboardPage() {
             <ChartCard title="Kehadiran per tim pengajar" note="Persentase hadir catatan absensi kelas yang diampu/didampingi setiap anggota pengajar.">
               <BarChart items={teamBars} label="Kehadiran per tim pengajar" max={100} />
             </ChartCard>
-            <ChartCard title="Volume sesi" note="Banyaknya sesi tercatat per mata kuliah.">
-              <BarChart items={sessionBars} label="Jumlah sesi per mata kuliah" unit=" sesi" />
+            <ChartCard title="Volume sesi" note="Banyaknya sesi tercatat per kelas.">
+              <BarChart items={sessionBars} label="Jumlah sesi per kelas" unit=" sesi" />
             </ChartCard>
             <ChartCard title="Tren kehadiran" note="Sesi terakhir, dari yang paling lama.">
               <TrendChart points={trendPoints} label="Tren kehadiran sesi terakhir" />

@@ -332,6 +332,61 @@ export function instructorSessionBars(
     .slice(0, limit);
 }
 
+/**
+ * Volume sesi per kelas (bukan per mata kuliah). Setiap bar = satu kelas.
+ * Warna bar mengikuti mata kuliah induk, sehingga kelas dari mata kuliah yang
+ * sama berbagi warna yang identik.
+ */
+export function instructorClassBars(
+  sessions: Array<{ mataKuliahId: string | null; mataKuliah: string; kelas: string }>,
+  courses: Array<{ id: string; kode: string; nama: string }>,
+  limit = 6,
+): BarItem[] {
+  const COLORS = [
+    CHART.blue,
+    CHART.cyan,
+    CHART.ok,
+    CHART.signal,
+    CHART.danger,
+    CHART.navy,
+    CHART.muted,
+  ];
+  const courseColor = new Map<string, string>();
+  for (const [i, course] of courses.entries()) {
+    courseColor.set(course.id, COLORS[i % COLORS.length]);
+  }
+
+  const byClass = new Map<
+    string,
+    { sesi: number; mataKuliahId: string; mataKuliah: string; kelas: string }
+  >();
+  for (const s of sessions) {
+    if (!s.mataKuliahId || !s.kelas) continue;
+    const key = `${s.mataKuliahId}::${s.kelas}`;
+    if (!byClass.has(key)) {
+      byClass.set(key, {
+        sesi: 0,
+        mataKuliahId: s.mataKuliahId,
+        mataKuliah: s.mataKuliah,
+        kelas: s.kelas,
+      });
+    }
+    byClass.get(key)!.sesi += 1;
+  }
+
+  return [...byClass.values()]
+    .map((item) => ({
+      key: `${item.mataKuliahId}::${item.kelas}`,
+      label: `${item.mataKuliah} · ${item.kelas}`,
+      value: item.sesi,
+      valueLabel: `${item.sesi}`,
+      color: courseColor.get(item.mataKuliahId) || CHART.muted,
+    }))
+    .filter((item) => item.value > 0)
+    .sort((a, b) => b.value - a.value)
+    .slice(0, limit);
+}
+
 export type InstructorTrendPoint = { key: string; label: string; value: number; title: string };
 
 /** Tren persentase kehadiran pada sesi terakhir, terurut dari yang paling lama. */
