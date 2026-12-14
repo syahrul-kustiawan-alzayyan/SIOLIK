@@ -375,14 +375,18 @@ export function instructorClassBars(
   }
 
   return [...byClass.values()]
-    .map((item) => ({
-      key: `${item.mataKuliahId}::${item.kelas}`,
-      label: item.kelas,
-      value: item.sesi,
-      valueLabel: `${item.sesi}`,
-      color: courseColor.get(item.mataKuliahId) || CHART.muted,
-      title: `${item.mataKuliah} · ${item.kelas}`,
-    }))
+    .map((item) => {
+      const course = courses.find((c) => c.id === item.mataKuliahId);
+      const kode = course?.kode || item.mataKuliah.slice(0, 4).toUpperCase();
+      return {
+        key: `${item.mataKuliahId}::${item.kelas}`,
+        label: `${kode} ${item.kelas}`,
+        value: item.sesi,
+        valueLabel: `${item.sesi}`,
+        color: courseColor.get(item.mataKuliahId) || CHART.muted,
+        title: `${item.mataKuliah} · ${item.kelas}`,
+      };
+    })
     .filter((item) => item.value > 0)
     .sort((a, b) => b.value - a.value)
     .slice(0, limit);
