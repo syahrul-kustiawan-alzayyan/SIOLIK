@@ -90,7 +90,7 @@ export default function LoginPage() {
         <section className="login-visual" aria-label="Informasi SIOLIK">
           <header className="login-brand">
             <Image
-              src="/brand/siolik-full-light-trim.png"
+              src="/brand/siolik-full-light.png"
               alt="SIOLIK - Sistem Informasi Operasional Laboratorium Ilmu Komputer"
               width={930}
               height={292}
