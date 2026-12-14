@@ -377,10 +377,11 @@ export function instructorClassBars(
   return [...byClass.values()]
     .map((item) => ({
       key: `${item.mataKuliahId}::${item.kelas}`,
-      label: `${item.mataKuliah} · ${item.kelas}`,
+      label: item.kelas,
       value: item.sesi,
       valueLabel: `${item.sesi}`,
       color: courseColor.get(item.mataKuliahId) || CHART.muted,
+      title: `${item.mataKuliah} · ${item.kelas}`,
     }))
     .filter((item) => item.value > 0)
     .sort((a, b) => b.value - a.value)
