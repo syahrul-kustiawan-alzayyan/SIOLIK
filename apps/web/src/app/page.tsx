@@ -61,8 +61,8 @@ export default function HomePage() {
             Institut Teknologi Garut
           </h1>
           <p className="hero-lead">
-            Pusat kegiatan praktikum dan penelitian di bidang ilmu komputer yang
-            dilengkapi dengan fasilitas modern untuk mendukung kegiatan akademik
+            Pusat kegiatan praktikum dan penelitian di bidang ilmu komputer,
+            dilengkapi fasilitas modern untuk mendukung kegiatan akademik
             sivitas akademika ITG.
           </p>
           <div className="hero-actions">
@@ -167,14 +167,19 @@ export default function HomePage() {
               Institut Teknologi Garut.
             </p>
           </div>
-          <a href="#fasilitas" className="section-link">
+          <Link href="/informasi/jadwal" className="section-link">
             Lihat Semua Lab <Icon name="chevron" size={14} />
-          </a>
+          </Link>
         </div>
 
         <div className="facility-grid">
           {FACILITIES.map((f) => (
-            <Link key={f.name} href="/informasi/jadwal" className="facility-card">
+            <Link
+              key={f.name}
+              href="/informasi/jadwal"
+              className="facility-card"
+              aria-label={`Lihat jadwal ${f.name}, ${f.lab}`}
+            >
               <span className="facility-icon">
                 <Icon name={f.icon} size={20} />
               </span>
@@ -183,7 +188,7 @@ export default function HomePage() {
                 <span className="facility-sub">{f.lab}</span>
               </span>
               <span className="facility-arrow">
-                <Icon name="chevron" size={13} />
+                <Icon name="chevron" size={14} />
               </span>
             </Link>
           ))}
@@ -191,7 +196,7 @@ export default function HomePage() {
       </section>
 
       {/* Suasana Laboratorium */}
-      <section className="feature-band">
+      <section id="galeri" className="feature-band">
         <div className="section-head">
           <div className="section-head-copy">
             <h2 className="section-title">Suasana Laboratorium</h2>
@@ -200,9 +205,9 @@ export default function HomePage() {
               laboratorium kami.
             </p>
           </div>
-          <a href="#fasilitas" className="section-link">
+          <Link href="/informasi/galeri" className="section-link">
             Lihat Galeri <Icon name="chevron" size={14} />
-          </a>
+          </Link>
         </div>
 
         <div className="gallery-grid">

@@ -13772,7 +13772,9 @@ a.instr-row-title:hover {
   display: inline-flex;
   align-items: center;
   gap: 6px;
+  padding: 9px 0;
   font-size: 13.5px;
+  line-height: 1.2;
   font-weight: 500;
   color: #2b4670;
   white-space: nowrap;
@@ -13828,7 +13830,7 @@ a.instr-row-title:hover {
 }
 .landing-nav-dropdown-link {
   display: block;
-  padding: 10px 20px;
+  padding: 12px 20px;
   font-size: 14px;
   color: #2b4670;
   font-weight: 500;
@@ -13936,7 +13938,7 @@ a.instr-row-title:hover {
 }
 .landing .hero-stats .hero-stat-body span {
   font-size: 12px;
-  color: #5a7298;
+  color: #4a6288;
 }
 .hero-stat-icon {
   width: 40px;
@@ -13972,7 +13974,7 @@ a.instr-row-title:hover {
   margin: 0;
   z-index: 1;
   overflow: hidden;
-  clip-path: polygon(16% 0, 100% 0, 100% 100%, 0 100%);
+  clip-path: polygon(20% 0, 100% 0, 100% 100%, 0 100%);
   background: linear-gradient(135deg, #082a63 0%, #1457b8 55%, #1d6fe0 100%);
   filter: drop-shadow(0 30px 60px rgba(10, 47, 110, 0.25))
     drop-shadow(-2px 0 0 rgba(56, 189, 248, 0.65));
@@ -14038,7 +14040,7 @@ a.instr-row-title:hover {
 .landing .section-note {
   font-size: 14px;
   line-height: 1.55;
-  color: #5a7298;
+  color: #4f6a91;
   margin: 0;
 }
 .section-link {
@@ -14075,7 +14077,8 @@ a.instr-row-title:hover {
 }
 .about-image {
   width: 100%;
-  height: 340px;
+  height: auto;
+  aspect-ratio: 7 / 4;
   object-fit: cover;
   border-radius: 18px;
   display: block;
@@ -14196,17 +14199,23 @@ a.instr-row-title:hover {
 }
 .facility-sub {
   font-size: 12px;
-  color: #6b83a8;
+  color: #526f9c;
 }
 .facility-arrow {
-  width: 24px;
-  height: 24px;
+  width: 26px;
+  height: 26px;
   border-radius: 50%;
-  background: #1d6fe0;
-  color: #fff;
+  background: #e8f2ff;
+  color: #1d6fe0;
   display: grid;
   place-items: center;
   flex-shrink: 0;
+  transition: background 150ms ease, color 150ms ease;
+}
+.facility-card:hover .facility-arrow,
+.facility-card:focus-visible .facility-arrow {
+  background: #1d6fe0;
+  color: #fff;
 }
 
 /* Galeri */
@@ -14286,13 +14295,15 @@ a.instr-row-title:hover {
 .menu-copy span {
   font-size: 11.5px;
   line-height: 1.35;
-  color: #6b83a8;
+  color: #526f9c;
 }
 .menu-arrow {
-  color: #1d6fe0;
+  color: #7fa6d8;
   transform: rotate(90deg);
+  transition: color 150ms ease, transform 150ms ease;
 }
-.menu-card svg:last-child {
+.menu-card:hover .menu-arrow,
+.menu-card:focus-visible .menu-arrow {
   color: #1d6fe0;
 }
 
@@ -14406,11 +14417,85 @@ a.instr-row-title:hover {
   font-style: italic;
 }
 
+/* Fokus keyboard selaras tema biru */
+.landing :focus-visible {
+  outline: 2px solid #1d6fe0;
+  outline-offset: 3px;
+  box-shadow: 0 0 0 4px rgba(29, 111, 224, 0.18);
+}
+.landing .btn:focus-visible {
+  border-radius: 9px;
+}
+.landing .section-link:focus-visible {
+  border-radius: 999px;
+}
+.landing .facility-card:focus-visible,
+.landing .menu-card:focus-visible {
+  border-radius: 12px;
+}
+.landing-nav-link:focus-visible {
+  border-radius: 6px;
+}
+
+/* Halaman galeri */
+#fasilitas,
+#galeri,
+#menu {
+  scroll-margin-top: 88px;
+}
+.gallery-page-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+}
+.gallery-page-item {
+  position: relative;
+  margin: 0;
+  border-radius: 12px;
+  overflow: hidden;
+  background: #e9f1fb;
+}
+.gallery-page-item img {
+  width: 100%;
+  height: auto;
+  aspect-ratio: 16 / 10;
+  object-fit: cover;
+  display: block;
+  transition: transform 400ms ease;
+}
+.gallery-page-item:hover img {
+  transform: scale(1.04);
+}
+.gallery-page-item figcaption {
+  position: absolute;
+  inset: auto 0 0 0;
+  padding: 24px 14px 12px;
+  background: linear-gradient(transparent, rgba(6, 23, 51, 0.72));
+  color: #fff;
+  font-size: 12.5px;
+  font-weight: 600;
+}
+
+/* Penyesuaian lebar menengah agar teks hero tidak menabrak foto */
+@media (max-width: 1320px) and (min-width: 901px) {
+  .landing .hero-title {
+    font-size: clamp(32px, 3.4vw, 48px);
+  }
+  .hero-copy {
+    max-width: 640px;
+  }
+}
+@media (max-width: 1180px) and (min-width: 901px) {
+  .hero-visual {
+    width: 47%;
+  }
+  .landing .hero-lead {
+    max-width: 430px;
+  }
+}
+
 /* Responsif */
 @media (max-width: 1100px) {
-  .hero-visual {
-    width: 60%;
-  }
   .facility-grid {
     grid-template-columns: repeat(2, 1fr);
   }
@@ -14427,6 +14512,9 @@ a.instr-row-title:hover {
   }
   .landing-nav-toggle {
     display: inline-flex;
+    min-height: 44px;
+    padding: 10px 14px;
+    font-size: 13.5px;
   }
   .hero-home {
     display: block;
@@ -14458,12 +14546,16 @@ a.instr-row-title:hover {
   }
   .about-image {
     height: 260px;
+    aspect-ratio: auto;
   }
   .gallery-grid {
-    grid-template-columns: 1fr;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
   }
   .gallery-item {
-    height: 220px;
+    height: 170px;
+  }
+  .gallery-page-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
   .landing-foot-inner {
     grid-template-columns: 1fr 1fr;
@@ -14473,6 +14565,7 @@ a.instr-row-title:hover {
     grid-column: 1 / -1;
   }
   .foot-social {
+    grid-column: 1 / -1;
     justify-self: start;
   }
   .foot-bottom {
@@ -14488,8 +14581,51 @@ a.instr-row-title:hover {
   .menu-grid {
     grid-template-columns: 1fr;
   }
-  .hero-stats {
-    gap: 18px;
+  .gallery-grid {
+    grid-template-columns: 1fr;
+  }
+  .gallery-item {
+    height: 220px;
+  }
+  .gallery-page-grid {
+    grid-template-columns: 1fr;
+  }
+  .gallery-page-item img {
+    aspect-ratio: 4 / 3;
+  }
+  .landing .hero-actions {
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: 10px;
+  }
+  .landing .hero-actions .btn {
+    width: 100%;
+  }
+  .landing .hero-title {
+    font-size: clamp(28px, 8vw, 34px);
+  }
+  .landing .hero-stats {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 10px;
+    width: 100%;
+  }
+  .landing .hero-stats > .hero-stat {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 8px;
+  }
+  .hero-stat-icon {
+    width: 34px;
+    height: 34px;
+    border-radius: 9px;
+  }
+  .landing .hero-stats .hero-stat-body strong {
+    font-size: 18px;
+  }
+  .landing .hero-stats .hero-stat-body span {
+    font-size: 10.5px;
+    line-height: 1.2;
   }
   .section-head {
     flex-direction: column;
@@ -14498,5 +14634,17 @@ a.instr-row-title:hover {
   }
   .landing-foot-inner {
     grid-template-columns: 1fr;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .gallery-image,
+  .gallery-page-item img,
+  .landing-nav-dropdown {
+    transition: none;
+    animation: none;
+  }
+  .gallery-item:hover .gallery-image,
+  .gallery-page-item:hover img {
+    transform: none;
   }
 }

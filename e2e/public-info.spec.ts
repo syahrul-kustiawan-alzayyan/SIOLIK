@@ -113,6 +113,16 @@ test.describe("Halaman informasi publik", () => {
     await expect(page.locator("#landing-lab")).toBeVisible();
   });
 
+  test("tombol galeri membuka halaman galeri laboratorium", async ({ page }) => {
+    await page.goto("/");
+
+    await page.getByRole("link", { name: /Lihat Galeri/i }).click();
+    await expect(page).toHaveURL(/\/informasi\/galeri/);
+    await expect(page.getByRole("heading", { name: /Galeri laboratorium/i })).toBeVisible();
+    await expect(page.locator(".gallery-page-item")).toHaveCount(4);
+    await assertNoHorizontalOverflow(page);
+  });
+
   test("navigasi publik tetap dapat dipakai pada layar sempit", async ({ page }) => {
     await page.setViewportSize({ width: 390, height: 844 });
     await page.goto("/");
