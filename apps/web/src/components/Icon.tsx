@@ -48,6 +48,7 @@ export type IconName =
   | "eye"
   | "eye-off"
   | "login"
+  | "home"
   | "arrow-left";
 
 const PATHS: Record<IconName, React.ReactNode> = {
@@ -327,6 +328,11 @@ const PATHS: Record<IconName, React.ReactNode> = {
     </>
   ),
   "arrow-left": <path d="M19 12H5M11 6l-6 6 6 6" />,
+  home: (
+    <>
+      <path d="M3.5 10.6 12 3.8l8.5 6.8V20a1 1 0 0 1-1 1h-5v-6h-5v6h-5a1 1 0 0 1-1-1z" />
+    </>
+  ),
 };
 
 export function Icon({

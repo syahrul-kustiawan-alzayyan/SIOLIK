@@ -98,7 +98,7 @@ export function PublicShell({ children }: { children: ReactNode }) {
                 aria-current={active ? "page" : undefined}
               >
                 {link.href === "/informasi/jadwal" && (
-                  <Icon name="dashboard" size={15} />
+                  <Icon name="home" size={15} />
                 )}
                 {link.label}
               </Link>
@@ -183,7 +183,7 @@ export function PublicShell({ children }: { children: ReactNode }) {
             <div className="foot-col">
               <span className="foot-col-title">Pengelola</span>
               <span className="foot-col-value">
-                {settings?.pengelola || "Fakultas Ilmu Komputer"}
+                {settings?.pengelola || "Laboratorium Ilmu Komputer"}
               </span>
             </div>
             <div className="foot-col">

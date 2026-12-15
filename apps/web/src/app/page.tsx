@@ -1,17 +1,80 @@
 ﻿import Link from "next/link";
 import { Icon, IconName } from "@/components/Icon";
 import { PublicShell } from "@/components/PublicShell";
+import { labDisplayName } from "@/lib/lab-label";
 
-const FACILITIES: { name: string; lab: string; icon: IconName }[] = [
-  { name: "Laboratorium Jaringan Komputer", lab: "Lab. 1A", icon: "network" },
-  { name: "Laboratorium Pemrograman", lab: "Lab. 1B", icon: "code" },
-  { name: "Laboratorium Basis Data", lab: "Lab. 1C", icon: "database" },
-  { name: "Laboratorium Sistem Operasi", lab: "Lab. 1D", icon: "server" },
-  { name: "Laboratorium Multimedia", lab: "Lab. 2A", icon: "content" },
-  { name: "Laboratorium Kecerdasan Buatan", lab: "Lab. 2B", icon: "cpu" },
-  { name: "Laboratorium Keamanan Jaringan", lab: "Lab. 2C", icon: "shield" },
-  { name: "Laboratorium Pengembangan Web", lab: "Lab. 2D", icon: "terminal" },
+const API_BASE = (
+  process.env.NEXT_PUBLIC_API_URL || "http://localhost:4000"
+).replace(/\/+$/, "");
+
+type LabCard = {
+  kode: string;
+  nama: string;
+  kapasitas: number;
+  status: string;
+};
+
+/**
+ * Data acuan bila API tidak dapat dihubungi saat render.
+ * Diambil dari basis data laboratorium ITG: 8 ruang, kapasitas 40 kursi/ruang.
+ */
+const LAB_FALLBACK: LabCard[] = [
+  { kode: "C-I-01", nama: "Kelas Interaktif", kapasitas: 40, status: "AKTIF" },
+  { kode: "C-I-02", nama: "Lab Komputasi", kapasitas: 40, status: "AKTIF" },
+  { kode: "C-II-Lab1", nama: "Laboratorium Pemrograman 1", kapasitas: 40, status: "AKTIF" },
+  { kode: "C-II-Lab2", nama: "Laboratorium Pemrograman 2", kapasitas: 40, status: "AKTIF" },
+  { kode: "C-II-Lab3", nama: "Labkom Industri", kapasitas: 40, status: "AKTIF" },
+  { kode: "D-II-01", nama: "Laboratorium Komputer Multimedia", kapasitas: 40, status: "AKTIF" },
+  {
+    kode: "D-II-02",
+    nama: "Laboratorium Jaringan Komputer dan IoT",
+    kapasitas: 40,
+    status: "AKTIF",
+  },
+  { kode: "F-I-03", nama: "Laboratorium Perencanaan", kapasitas: 40, status: "AKTIF" },
 ];
+
+const LAB_ICONS: [RegExp, IconName][] = [
+  [/jaringan|iot/i, "network"],
+  [/multimedia/i, "content"],
+  [/industri/i, "cpu"],
+  [/pemrograman\s*2/i, "terminal"],
+  [/pemrograman/i, "code"],
+  [/komputasi/i, "server"],
+  [/basis data/i, "database"],
+  [/perencanaan/i, "report"],
+  [/kelas|interaktif/i, "lab"],
+];
+
+function iconFor(nama: string): IconName {
+  return LAB_ICONS.find(([pattern]) => pattern.test(nama))?.[1] ?? "lab";
+}
+
+function prettyName(nama: string, kode: string) {
+  return labDisplayName(nama, kode)
+    .replace(/\bDan\b/g, "dan")
+    .replace(/\bIot\b/g, "IoT");
+}
+
+async function loadLabs(): Promise<LabCard[]> {
+  try {
+    const res = await fetch(`${API_BASE}/labs`, { next: { revalidate: 60 } });
+    if (!res.ok) return LAB_FALLBACK;
+    const data = (await res.json()) as any[];
+    const labs = (Array.isArray(data) ? data : [])
+      .filter((lab) => lab?.kode && lab?.nama)
+      .slice(0, 8)
+      .map((lab) => ({
+        kode: String(lab.kode),
+        nama: prettyName(String(lab.nama), String(lab.kode)),
+        kapasitas: Number(lab.kapasitas) || 0,
+        status: String(lab.status || "AKTIF"),
+      }));
+    return labs.length > 0 ? labs : LAB_FALLBACK;
+  } catch {
+    return LAB_FALLBACK;
+  }
+}
 
 const MENU: { href: string; label: string; detail: string; icon: IconName }[] = [
   {
@@ -29,7 +92,7 @@ const MENU: { href: string; label: string; detail: string; icon: IconName }[] = 
   {
     href: "/informasi/kendala",
     label: "Pelaporan Kendala",
-    detail: "Laporan kendala pelaksanaan laboratorium",
+    detail: "Laporkan kendala pelaksanaan laboratorium",
     icon: "alert",
   },
   {
@@ -41,12 +104,25 @@ const MENU: { href: string; label: string; detail: string; icon: IconName }[] = 
 ];
 
 const GALLERY = [
-  { src: "/images/gallery-computers.jpg", alt: "Ruang praktikum komputer laboratorium" },
-  { src: "/images/gallery-lab.jpg", alt: "Ruang laboratorium komputer" },
-  { src: "/images/gallery-code.jpg", alt: "Kegiatan praktikum pemrograman" },
+  {
+    src: "/images/gallery-lab.jpg",
+    alt: "Ruang laboratorium komputer dengan meja kerja",
+  },
+  {
+    src: "/images/gallery-computers.jpg",
+    alt: "Barisan komputer di ruang praktikum laboratorium",
+  },
+  {
+    src: "/images/gallery-code.jpg",
+    alt: "Layar komputer menampilkan kode program",
+  },
 ];
 
-export default function HomePage() {
+export default async function HomePage() {
+  const labs = await loadLabs();
+  const totalCapacity = labs.reduce((sum, lab) => sum + lab.kapasitas, 0);
+  const activeLabs = labs.filter((lab) => lab.status === "AKTIF").length;
+
   return (
     <PublicShell>
       {/* Hero */}
@@ -61,44 +137,44 @@ export default function HomePage() {
             Institut Teknologi Garut
           </h1>
           <p className="hero-lead">
-            Pusat kegiatan praktikum dan penelitian di bidang ilmu komputer,
-            dilengkapi fasilitas modern untuk mendukung kegiatan akademik
+            Pusat kegiatan praktikum dan penelitian di bidang ilmu komputer yang
+            dilengkapi dengan fasilitas modern untuk mendukung kegiatan akademik
             sivitas akademika ITG.
           </p>
           <div className="hero-actions">
             <Link href="/informasi/jadwal" className="btn btn-primary">
-              <Icon name="calendar" size={16} /> Lihat Jadwal Lab
+              <Icon name="calendar" size={15} /> Lihat Jadwal Lab
             </Link>
             <a href="#menu" className="btn btn-secondary">
-              <Icon name="info" size={16} /> Menu Informasi
+              <Icon name="info" size={15} /> Menu Informasi
             </a>
           </div>
 
           <div className="hero-stats">
             <div className="hero-stat">
               <span className="hero-stat-icon">
-                <Icon name="lab" size={20} />
+                <Icon name="lab" size={22} />
               </span>
               <span className="hero-stat-body">
-                <strong>8</strong>
+                <strong>{labs.length}</strong>
                 <span>Laboratorium</span>
               </span>
             </div>
             <div className="hero-stat">
               <span className="hero-stat-icon">
-                <Icon name="users" size={20} />
+                <Icon name="users" size={22} />
               </span>
               <span className="hero-stat-body">
-                <strong>8</strong>
+                <strong>{activeLabs}</strong>
                 <span>Operator Aktif</span>
               </span>
             </div>
             <div className="hero-stat">
               <span className="hero-stat-icon">
-                <Icon name="database" size={20} />
+                <Icon name="database" size={22} />
               </span>
               <span className="hero-stat-body">
-                <strong>320</strong>
+                <strong>{totalCapacity}</strong>
                 <span>Kapasitas</span>
               </span>
             </div>
@@ -106,11 +182,14 @@ export default function HomePage() {
         </div>
 
         <figure className="hero-visual">
+          <span className="hero-frame" aria-hidden="true" />
+          <span className="hero-band" aria-hidden="true" />
           <img
+            className="hero-photo"
             src="/images/gallery-computers.jpg"
             alt="Ruang praktikum komputer di Laboratorium Ilmu Komputer ITG"
-            className="hero-image"
           />
+          <span className="hero-tone" aria-hidden="true" />
         </figure>
       </section>
 
@@ -118,18 +197,20 @@ export default function HomePage() {
       <section className="feature-band about-split">
         <figure className="media-figure">
           <img
-            src="/images/about-lab.jpg"
-            alt="Mahasiswa berdiskusi di laboratorium komputer"
             className="about-image"
+            src="/images/about-lab.jpg"
+            alt="Mahasiswa dan instruktur berdiskusi di laboratorium komputer"
           />
         </figure>
 
         <div className="about-copy">
           <p className="section-eyebrow">Tentang Laboratorium</p>
-          <h2 className="section-title about-title">
-            Tempat praktikum, riset, dan pengembangan kompetensi.
+          <h2 className="about-title">
+            Tempat praktikum, riset,
+            <br />
+            dan pengembangan kompetensi.
           </h2>
-          <p className="section-note about-note">
+          <p className="about-note">
             Laboratorium Ilmu Komputer ITG menyediakan fasilitas lengkap dan
             lingkungan belajar yang kondusif untuk mendukung kegiatan praktikum,
             penelitian, dan pengembangan kompetensi di bidang ilmu komputer.
@@ -137,21 +218,21 @@ export default function HomePage() {
           <ul className="feature-list">
             <li>
               <span className="feature-icon">
-                <Icon name="lab" size={16} />
+                <Icon name="prodi" size={15} />
               </span>
-              <span>Fasilitas modern dan terstandar</span>
+              Fasilitas modern dan terstandar
             </li>
             <li>
               <span className="feature-icon">
-                <Icon name="users" size={16} />
+                <Icon name="staff" size={15} />
               </span>
-              <span>Dukungan teknis dari laboran berpengalaman</span>
+              Dukungan teknis dari laboran berpengalaman
             </li>
             <li>
               <span className="feature-icon">
-                <Icon name="book" size={16} />
+                <Icon name="users" size={15} />
               </span>
-              <span>Lingkungan belajar yang nyaman</span>
+              Lingkungan belajar yang nyaman
             </li>
           </ul>
         </div>
@@ -168,27 +249,27 @@ export default function HomePage() {
             </p>
           </div>
           <Link href="/informasi/jadwal" className="section-link">
-            Lihat Semua Lab <Icon name="chevron" size={14} />
+            Lihat Semua Lab <Icon name="chevron" size={12} />
           </Link>
         </div>
 
         <div className="facility-grid">
-          {FACILITIES.map((f) => (
+          {labs.map((lab) => (
             <Link
-              key={f.name}
+              key={lab.kode}
               href="/informasi/jadwal"
               className="facility-card"
-              aria-label={`Lihat jadwal ${f.name}, ${f.lab}`}
+              aria-label={`Lihat jadwal ${lab.nama}, ${lab.kode}`}
             >
               <span className="facility-icon">
-                <Icon name={f.icon} size={20} />
+                <Icon name={iconFor(lab.nama)} size={18} />
               </span>
               <span className="facility-copy">
-                <span className="facility-name">{f.name}</span>
-                <span className="facility-sub">{f.lab}</span>
+                <span className="facility-name">{lab.nama}</span>
+                <span className="facility-code">{lab.kode}</span>
               </span>
               <span className="facility-arrow">
-                <Icon name="chevron" size={14} />
+                <Icon name="chevron" size={13} />
               </span>
             </Link>
           ))}
@@ -206,26 +287,21 @@ export default function HomePage() {
             </p>
           </div>
           <Link href="/informasi/galeri" className="section-link">
-            Lihat Galeri <Icon name="chevron" size={14} />
+            Lihat Galeri <Icon name="chevron" size={12} />
           </Link>
         </div>
 
         <div className="gallery-grid">
-          {GALLERY.map((item) => (
-            <figure key={item.src} className="gallery-item">
-              <img
-                src={item.src}
-                alt={item.alt}
-                className="gallery-image"
-                loading="lazy"
-              />
+          {GALLERY.map((photo) => (
+            <figure key={photo.src} className="gallery-item">
+              <img className="gallery-image" src={photo.src} alt={photo.alt} loading="lazy" />
             </figure>
           ))}
         </div>
       </section>
 
       {/* Menu Informasi */}
-      <section id="menu" className="feature-band menu-section">
+      <section id="menu" className="feature-band">
         <div className="section-head">
           <div className="section-head-copy">
             <h2 className="section-title">Menu Informasi</h2>
@@ -239,13 +315,13 @@ export default function HomePage() {
           {MENU.map((item) => (
             <Link key={item.href} href={item.href} className="menu-card">
               <span className="menu-icon">
-                <Icon name={item.icon} size={20} />
+                <Icon name={item.icon} size={17} />
               </span>
               <span className="menu-copy">
                 <strong>{item.label}</strong>
                 <span>{item.detail}</span>
               </span>
-              <Icon name="chevron" size={14} className="menu-arrow" />
+              <Icon name="chevron" size={13} className="menu-arrow" />
             </Link>
           ))}
         </div>
