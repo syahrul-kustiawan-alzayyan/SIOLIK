@@ -80,13 +80,11 @@ export function PublicShell({ children }: { children: ReactNode }) {
           </span>
           <span>
             <span className="brand-name">SIOLIK</span>
-            <span className="brand-sub">Ilkom ITG</span>
+            <span className="brand-sub">Institut Teknologi Garut</span>
           </span>
         </Link>
 
-        <span className="landing-nav-category">Informasi &amp; Layanan</span>
-
-        <div className="landing-nav-links-desktop">
+        <div id="landing-nav-links" className="landing-nav-links-desktop">
           {links.map((link) => {
             const active = pathname === link.href;
             return (
@@ -96,6 +94,9 @@ export function PublicShell({ children }: { children: ReactNode }) {
                 className={`landing-nav-link ${active ? "is-active" : ""}`}
                 aria-current={active ? "page" : undefined}
               >
+                {link.href === "/informasi/jadwal" && (
+                  <Icon name="dashboard" size={15} />
+                )}
                 {link.label}
               </Link>
             );
@@ -106,7 +107,7 @@ export function PublicShell({ children }: { children: ReactNode }) {
             </Link>
           ) : (
             <Link href="/login" className="btn btn-primary">
-              Masuk
+              <Icon name="login" size={15} /> Masuk
             </Link>
           )}
         </div>
@@ -168,7 +169,7 @@ export function PublicShell({ children }: { children: ReactNode }) {
             <BrandIcon size={28} priority />
             <span>
               <span className="foot-brand-name">SIOLIK</span>
-              <span className="foot-brand-sub">Institute Teknologi Garut</span>
+              <span className="foot-brand-sub">Institut Teknologi Garut</span>
             </span>
           </span>
           <div className="foot-cols">
@@ -189,19 +190,31 @@ export function PublicShell({ children }: { children: ReactNode }) {
           </div>
           <div className="foot-social">
             <a href="#" aria-label="YouTube" target="_blank" rel="noreferrer">
-              <Icon name="external" size={16} />
+              <svg viewBox="0 0 24 24" width="17" height="17" fill="currentColor" aria-hidden="true">
+                <path d="M21.6 7.2a2.6 2.6 0 0 0-1.8-1.8C18.2 5 12 5 12 5s-6.2 0-7.8.4a2.6 2.6 0 0 0-1.8 1.8A27 27 0 0 0 2 12a27 27 0 0 0 .4 4.8 2.6 2.6 0 0 0 1.8 1.8C5.8 19 12 19 12 19s6.2 0 7.8-.4a2.6 2.6 0 0 0 1.8-1.8A27 27 0 0 0 22 12a27 27 0 0 0-.4-4.8ZM10 15.2V8.8l5.2 3.2Z" />
+              </svg>
             </a>
             <a href="#" aria-label="Instagram" target="_blank" rel="noreferrer">
-              <Icon name="external" size={16} />
+              <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true">
+                <rect x="3" y="3" width="18" height="18" rx="5" />
+                <circle cx="12" cy="12" r="4" />
+                <circle cx="17.2" cy="6.8" r="1" fill="currentColor" stroke="none" />
+              </svg>
             </a>
             <a href="#" aria-label="TikTok" target="_blank" rel="noreferrer">
-              <Icon name="external" size={16} />
+              <svg viewBox="0 0 24 24" width="17" height="17" fill="currentColor" aria-hidden="true">
+                <path d="M16.5 3c.4 2.1 1.8 3.6 3.9 3.9v2.7c-1.4 0-2.7-.4-3.9-1.2v6.2a5.9 5.9 0 1 1-5.9-5.9c.3 0 .7 0 1 .1v2.8a3.2 3.2 0 1 0 2.2 3V3Z" />
+              </svg>
             </a>
           </div>
-          <span className="foot-note">
-            © 2025 SIOLIK - Institut Teknologi Garut. All rights reserved.
-          </span>
-          <span className="foot-tagline">Lab. Ilmu Komputer, Unggul untuk Masa Depan</span>
+          <div className="foot-bottom">
+            <span className="foot-note">
+              © 2025 SIOLIK - Institut Teknologi Garut. All rights reserved.
+            </span>
+            <span className="foot-tagline">
+              Lab. Ilmu Komputer, Unggul untuk Masa Depan
+            </span>
+          </div>
         </div>
       </footer>
     </div>

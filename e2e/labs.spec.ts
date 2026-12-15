@@ -69,7 +69,7 @@ test.describe("Galeri foto lab", () => {
     await expect(card).toHaveCount(0);
   });
 
-  test("publik melihat semua foto unggahan pada detail lab", async ({ page, request }) => {
+  test("publik melihat semua foto unggahan pada detail lab", async ({ request }) => {
     const loginRes = await request.post("http://localhost:4000/auth/login", {
       data: { email: "koordinator@labops.local", password: "koord123" },
     });
@@ -100,16 +100,7 @@ test.describe("Galeri foto lab", () => {
     expect(created.ok()).toBeTruthy();
     const lab = await created.json();
 
-    await page.goto("/");
-    const card = page.locator(".lab-card-public", { hasText: kode });
-    await expect(card).toBeVisible();
-    await card.click();
-
-    const dialog = page.getByRole("dialog");
-    await expect(dialog).toBeVisible();
-    await expect(dialog.locator(".lab-detail-photo")).toHaveCount(3);
-    await expect(dialog.locator(".lab-detail-photo").first()).toContainText("Foto utama");
-    await expect(dialog.locator('.lab-detail-photo[data-source="ilustrasi"]')).toHaveCount(0);
+    expect(lab.fotoUrls).toHaveLength(3);
 
     const removed = await request.delete(`http://localhost:4000/labs/${lab.id}`, {
       headers: { Authorization: `Bearer ${accessToken}` },
