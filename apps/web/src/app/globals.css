@@ -14093,7 +14093,7 @@ a.instr-row-title:hover {
   transform: translate(-74px, 30px);
 }
 .landing .hero-band {
-  background: linear-gradient(205deg, #c3ecff 0%, #6cc6fd 42%, #2b93e8 100%);
+  background: linear-gradient(205deg, #a8e2ff 0%, #4fb6f7 45%, #1d7fd6 100%);
   border-radius: 0 26px 26px 26px;
   clip-path: var(--hero-cut);
   transform: translate(-19px, 16px);
@@ -14103,8 +14103,8 @@ a.instr-row-title:hover {
   object-position: 50% 58%;
   border-radius: 0 24px 24px 24px;
   clip-path: var(--hero-cut);
-  filter: saturate(0.8) sepia(0.35) hue-rotate(182deg) saturate(1.9) brightness(1.12)
-    contrast(1.04);
+  filter: grayscale(1) sepia(1) hue-rotate(193deg) saturate(5.4) brightness(0.97)
+    contrast(1.1);
 }
 .landing .hero-tone {
   z-index: 3;
