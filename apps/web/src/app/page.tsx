@@ -186,7 +186,7 @@ export default async function HomePage() {
           <span className="hero-band" aria-hidden="true" />
           <img
             className="hero-photo"
-            src="/images/gallery-computers.jpg"
+            src="/images/gallery-lab.jpg"
             alt="Ruang praktikum komputer di Laboratorium Ilmu Komputer ITG"
           />
           <span className="hero-tone" aria-hidden="true" />
