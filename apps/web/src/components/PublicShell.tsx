@@ -197,16 +197,24 @@ export function PublicShell({ children }: { children: ReactNode }) {
                 <path d="M21.6 7.2a2.6 2.6 0 0 0-1.8-1.8C18.2 5 12 5 12 5s-6.2 0-7.8.4a2.6 2.6 0 0 0-1.8 1.8A27 27 0 0 0 2 12a27 27 0 0 0 .4 4.8 2.6 2.6 0 0 0 1.8 1.8C5.8 19 12 19 12 19s6.2 0 7.8-.4a2.6 2.6 0 0 0 1.8-1.8A27 27 0 0 0 22 12a27 27 0 0 0-.4-4.8ZM10 15.2V8.8l5.2 3.2Z" />
               </svg>
             </a>
-            <a href="#" aria-label="Instagram" target="_blank" rel="noreferrer">
-              <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true">
-                <rect x="3" y="3" width="18" height="18" rx="5" />
-                <circle cx="12" cy="12" r="4" />
-                <circle cx="17.2" cy="6.8" r="1" fill="currentColor" stroke="none" />
+            <a
+              href="https://github.com"
+              aria-label="GitHub"
+              target="_blank"
+              rel="noreferrer"
+            >
+              <svg viewBox="0 0 24 24" width="17" height="17" fill="currentColor" aria-hidden="true">
+                <path d="M12 2.2a10 10 0 0 0-3.2 19.5c.5.1.7-.2.7-.5v-1.9c-2.8.6-3.4-1.2-3.4-1.2-.5-1.2-1.1-1.5-1.1-1.5-.9-.6.1-.6.1-.6 1 .1 1.5 1 1.5 1 .9 1.6 2.4 1.1 3 .9.1-.7.4-1.1.6-1.4-2.2-.3-4.6-1.1-4.6-5a3.9 3.9 0 0 1 1-2.7c-.1-.3-.4-1.3.1-2.6 0 0 .8-.3 2.7 1a9.3 9.3 0 0 1 5 0c1.9-1.3 2.7-1 2.7-1 .5 1.3.2 2.3.1 2.6a3.9 3.9 0 0 1 1 2.7c0 3.9-2.4 4.7-4.6 5 .4.3.7.9.7 1.9v2.8c0 .3.2.6.7.5A10 10 0 0 0 12 2.2Z" />
               </svg>
             </a>
-            <a href="#" aria-label="TikTok" target="_blank" rel="noreferrer">
+            <a
+              href="https://linkedin.com"
+              aria-label="LinkedIn"
+              target="_blank"
+              rel="noreferrer"
+            >
               <svg viewBox="0 0 24 24" width="17" height="17" fill="currentColor" aria-hidden="true">
-                <path d="M16.5 3c.4 2.1 1.8 3.6 3.9 3.9v2.7c-1.4 0-2.7-.4-3.9-1.2v6.2a5.9 5.9 0 1 1-5.9-5.9c.3 0 .7 0 1 .1v2.8a3.2 3.2 0 1 0 2.2 3V3Z" />
+                <path d="M4.4 3.5h15.2A1.9 1.9 0 0 1 21.5 5.4v13.2a1.9 1.9 0 0 1-1.9 1.9H4.4a1.9 1.9 0 0 1-1.9-1.9V5.4a1.9 1.9 0 0 1 1.9-1.9Zm3 3a1.5 1.5 0 1 0 0 3 1.5 1.5 0 0 0 0-3ZM5.6 17.8h2.6v-7.2H5.6v7.2Zm4.3 0h2.6v-3.8c0-1 .2-2 1.5-2 1.2 0 1.3 1.2 1.3 2.1v3.7h2.6v-4.2c0-2.3-.5-4-3.2-4-1.3 0-2.2.7-2.6 1.4h-.1V9.4h-2.1v8.4Z" />
               </svg>
             </a>
           </div>
