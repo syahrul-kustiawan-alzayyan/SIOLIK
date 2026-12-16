@@ -73,6 +73,9 @@ export function PublicShell({ children }: { children: ReactNode }) {
 
   return (
     <div className="landing">
+      <a href="#konten" className="skip-link">
+        Lewati ke konten
+      </a>
       <nav className="landing-nav" aria-label="Navigasi informasi" ref={navRef}>
         <Link href="/" className="brand-inline" aria-label="SIOLIK - Beranda informasi">
           <span className="rail-mark rail-mark-image" aria-hidden="true">
@@ -95,7 +98,7 @@ export function PublicShell({ children }: { children: ReactNode }) {
                 aria-current={active ? "page" : undefined}
               >
                 {link.href === "/informasi/jadwal" && (
-                  <Icon name="calendar" size={15} />
+                  <Icon name="home" size={15} />
                 )}
                 {link.label}
               </Link>
