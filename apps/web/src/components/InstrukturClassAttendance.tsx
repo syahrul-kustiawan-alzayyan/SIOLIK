@@ -399,7 +399,7 @@ export default function InstrukturClassAttendance({
     setJtSaving(true);
     setMsg(null);
     try {
-      await api("/jadwal-tambahan", {
+      await api(`/jadwal-tambahan?${new URLSearchParams(withPeriode({}) as Record<string, string>).toString()}`, {
         method: "POST",
         body: {
           mataKuliah: course.nama,

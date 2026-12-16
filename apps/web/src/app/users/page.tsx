@@ -6,15 +6,20 @@ import { Icon } from "@/components/Icon";
 import { Modal, useConfirm } from "@/components/Modal";
 import { downloadExcel } from "@/lib/export";
 import { initials } from "@/lib/format";
+import { subRoleLabel, isPerPeriodeRole, SCOPE_LABEL } from "@/lib/roles";
 
-const ROLES = [
-  { value: "USER", label: "Pengguna" },
-  { value: "COORDINATOR", label: "Koordinator" },
-  { value: "LEADER", label: "Pimpinan" },
+const ROLE_PERMANEN = [
   { value: "ADMIN_SYSTEM", label: "Admin sistem" },
-  { value: "INSTRUKTUR", label: "Instruktur" },
-  { value: "ASISTEN_DOSEN", label: "Asisten Dosen" },
+  { value: "COORDINATOR", label: "Koordinator lab" },
+  { value: "KAPRODI", label: "Kepala Prodi" },
+  { value: "LEADER", label: "Pimpinan" },
+  { value: "USER", label: "Pengguna umum (dosen/mahasiswa)" },
 ];
+const ROLE_PERIODE = [
+  { value: "INSTRUKTUR", label: "Instruktur" },
+  { value: "ASISTEN_DOSEN", label: "Asisten dosen" },
+];
+const ROLES = [...ROLE_PERMANEN, ...ROLE_PERIODE];
 const SUB_ROLES = [
   { value: "DOSEN", label: "Dosen" },
   { value: "MAHASISWA", label: "Mahasiswa" },
@@ -26,9 +31,21 @@ const ROLE_BADGE: Record<string, string> = {
   USER: "badge-muted",
   INSTRUKTUR: "badge-info",
   ASISTEN_DOSEN: "badge-warning",
+  KAPRODI: "badge-success",
+};
+const SCOPE_BADGE: Record<string, string> = {
+  TETAP: "badge-plain",
+  PER_PERIODE: "badge-warning",
 };
 
-const EMPTY = { nama: "", email: "", password: "", role: "USER", subRoles: ["MAHASISWA"] as string[] };
+const EMPTY = {
+  nama: "",
+  email: "",
+  password: "",
+  role: "USER",
+  periodeId: "",
+  subRoles: ["MAHASISWA"] as string[],
+};
 
 /** Halaman manajemen pengguna: daftar, CRUD, dan reset sandi akun. */
 export default function UsersPage() {
@@ -36,32 +53,43 @@ export default function UsersPage() {
   const [search, setSearch] = useState("");
   const [filterRole, setFilterRole] = useState("");
   const [filterStatus, setFilterStatus] = useState("");
+  const [filterPeriode, setFilterPeriode] = useState("");
+  const [kelompok, setKelompok] = useState<"PER_PERIODE" | "TETAP">("PER_PERIODE");
+  const [periodes, setPeriodes] = useState<any[]>([]);
   const [showForm, setShowForm] = useState(false);
   const [form, setForm] = useState<any>(EMPTY);
   const [msg, setMsg] = useState<{ type: string; text: string } | null>(null);
   const [resetUser, setResetUser] = useState<any>(null);
   const [newPassword, setNewPassword] = useState("");
   const [loading, setLoading] = useState(true);
+  const [syncing, setSyncing] = useState(false);
   const { confirm, dialog: confirmDialog } = useConfirm();
 
   const load = useCallback(async () => {
     setLoading(true);
     try {
-      const per = withPeriode({ pageSize: "100" });
+      const per = withPeriode({ pageSize: "100", scope: kelompok });
       const params = new URLSearchParams(per as Record<string, string>);
       if (filterRole) params.set("role", filterRole);
       if (filterStatus) params.set("status", filterStatus);
+      if (filterPeriode) params.set("periodeId", filterPeriode);
       setUsers(await api<any[]>(`/users?${params.toString()}`));
     } catch (e: any) {
       setMsg({ type: "danger", text: e.message });
     } finally {
       setLoading(false);
     }
-  }, [filterRole, filterStatus, getSelectedPeriodeId()]);
+  }, [filterRole, filterStatus, filterPeriode, kelompok, getSelectedPeriodeId()]);
 
   useEffect(() => {
     load();
   }, [load]);
+
+  useEffect(() => {
+    api<any[]>("/periode")
+      .then((rows) => setPeriodes(rows || []))
+      .catch(() => setPeriodes([]));
+  }, []);
 
   // Muat ulang pengguna saat periode diganti dari sidebar
   useEffect(() => {
@@ -76,13 +104,28 @@ export default function UsersPage() {
     return users.filter((u) => u.nama?.toLowerCase().includes(q) || u.email?.toLowerCase().includes(q));
   }, [users, search]);
 
-  const counts = useMemo(() => {
-    const map: Record<string, number> = {};
-    for (const u of users) map[u.role] = (map[u.role] || 0) + 1;
-    return map;
-  }, [users]);
+  const jumlahPeriode = useMemo(
+    () => users.filter((u) => u.scope === "PER_PERIODE").length,
+    [users],
+  );
+  const jumlahPeriodeNonaktif = useMemo(
+    () => users.filter((u) => u.scope === "PER_PERIODE" && u.status === "INACTIVE").length,
+    [users],
+  );
+  const jumlahTanpaPeriode = useMemo(
+    () => users.filter((u) => u.scope === "PER_PERIODE" && !u.periodeId).length,
+    [users],
+  );
+  const periodeSelesaiHariIni = useMemo(
+    () =>
+      users.filter((u) => {
+        if (!u.periode?.tanggalSelesai) return false;
+        return new Date(u.periode.tanggalSelesai).getTime() < Date.now();
+      }).length,
+    [users],
+  );
 
-  const hasFilter = Boolean(search || filterRole || filterStatus);
+  const hasFilter = Boolean(search || filterRole || filterStatus || filterPeriode);
 
   function exportUsers() {
     if (visible.length === 0) return;
@@ -91,20 +134,26 @@ export default function UsersPage() {
       visible.map((u) => ({
         nama: u.nama,
         email: u.email,
+        kelompok: SCOPE_LABEL[u.scope as keyof typeof SCOPE_LABEL] || u.scope,
         role: ROLES.find((r) => r.value === u.role)?.label || u.role,
         subRoles: (u.subRoles || [])
-          .map((s: string) => SUB_ROLES.find((r) => r.value === s)?.label || s)
+          .map((s: string) => subRoleLabel(s))
           .join(", "),
+        periode: u.periode?.nama || "-",
+        statusPeriode: u.periode?.status || "-",
         status: u.status === "ACTIVE" ? "Aktif" : "Nonaktif",
       })),
       {
         title: "Daftar Pengguna Lab",
         columns: [
-          { key: "nama", header: "Nama", width: 28 },
-          { key: "email", header: "Email", width: 34 },
-          { key: "role", header: "Peran", width: 18 },
-          { key: "subRoles", header: "Sub-peran", width: 20 },
-          { key: "status", header: "Status", width: 12 },
+          { key: "nama", header: "Nama", width: 26 },
+          { key: "email", header: "Email", width: 32 },
+          { key: "kelompok", header: "Kelompok", width: 16 },
+          { key: "role", header: "Peran", width: 16 },
+          { key: "subRoles", header: "Sub-peran", width: 18 },
+          { key: "periode", header: "Periode", width: 20 },
+          { key: "statusPeriode", header: "Status periode", width: 14 },
+          { key: "status", header: "Status", width: 10 },
         ],
       },
     );
@@ -114,6 +163,7 @@ export default function UsersPage() {
     setSearch("");
     setFilterRole("");
     setFilterStatus("");
+    setFilterPeriode("");
   }
 
   function openForm() {
@@ -141,10 +191,46 @@ export default function UsersPage() {
       const body = { ...form };
       if (body.role === "INSTRUKTUR" || body.role === "ASISTEN_DOSEN") {
         body.subRoles = [];
+        if (!body.periodeId) {
+          setMsg({ type: "danger", text: "Pilih periode untuk akun instruktur/asisten dosen." });
+          return;
+        }
+      } else {
+        body.periodeId = "";
       }
       await api("/users", { method: "POST", body });
       setMsg({ type: "success", text: `Akun ${form.email} dibuat.` });
       closeForm();
+      load();
+    } catch (err: any) {
+      setMsg({ type: "danger", text: err.message });
+    }
+  }
+
+  async function runSync() {
+    setSyncing(true);
+    setMsg(null);
+    try {
+      const hasil = await api<{ nonaktif: number; aktif: number }>("/users/periode-sync", { method: "POST", body: {} });
+      setMsg({
+        type: "success",
+        text: `Sinkronisasi selesai: ${hasil.aktif} akun diaktifkan kembali, ${hasil.nonaktif} akun dinonaktifkan karena periode berakhir.`,
+      });
+      load();
+    } catch (err: any) {
+      setMsg({ type: "danger", text: err.message });
+    } finally {
+      setSyncing(false);
+    }
+  }
+
+  async function activate(user: any) {
+    try {
+      await api(`/users/${user.id}/activate`, {
+        method: "PATCH",
+        body: user.periodeId ? { periodeId: user.periodeId } : {},
+      });
+      setMsg({ type: "success", text: `Akun ${user.nama} diaktifkan kembali.` });
       load();
     } catch (err: any) {
       setMsg({ type: "danger", text: err.message });
@@ -216,32 +302,94 @@ export default function UsersPage() {
             <span className="ops-stat-icon"><Icon name="users" size={14} /></span> Total akun
           </span>
           <span className="ops-stat-value">{users.length}</span>
-          <span className="ops-stat-note">maksimal 100 akun terbaru</span>
+          <span className="ops-stat-note">sesuai filter periode terpilih</span>
         </div>
         <div className="ops-stat">
           <span className="ops-stat-label">
-            <span className="ops-stat-icon"><Icon name="shield" size={14} /></span> Pengelola &amp; pimpinan
+            <span className="ops-stat-icon"><Icon name="shield" size={14} /></span> Pengguna tetap
           </span>
           <span className="ops-stat-value">
-            {(counts.ADMIN_SYSTEM || 0) + (counts.COORDINATOR || 0) + (counts.LEADER || 0)}
+            {users.length - jumlahPeriode}
           </span>
-          <span className="ops-stat-note">admin, koordinator, pimpinan</span>
+          <span className="ops-stat-note">admin, koordinator, kaprodi, pimpinan, dosen & mahasiswa</span>
         </div>
         <div className="ops-stat">
           <span className="ops-stat-label">
-            <span className="ops-stat-icon"><Icon name="staff" size={14} /></span> Instruktur &amp; asdos
+            <span className="ops-stat-icon"><Icon name="staff" size={14} /></span> Pengguna periode
           </span>
-          <span className="ops-stat-value">{(counts.INSTRUKTUR || 0) + (counts.ASISTEN_DOSEN || 0)}</span>
-          <span className="ops-stat-note">peran pengajar langsung</span>
+          <span className="ops-stat-value">{jumlahPeriode}</span>
+          <span className="ops-stat-note">instruktur & asisten dosen terikat periode</span>
         </div>
         <div className="ops-stat">
           <span className="ops-stat-label">
-            <span className="ops-stat-icon"><Icon name="prodi" size={14} /></span> Pengguna biasa
+            <span className="ops-stat-icon"><Icon name="prodi" size={14} /></span> Nonaktif otomatis
           </span>
-          <span className="ops-stat-value">{counts.USER || 0}</span>
-          <span className="ops-stat-note">dosen &amp; mahasiswa</span>
+          <span className="ops-stat-value">{jumlahPeriodeNonaktif}</span>
+          <span className="ops-stat-note">
+            {periodeSelesaiHariIni > 0
+              ? `${periodeSelesaiHariIni} akun memiliki periode yang sudah berakhir`
+              : "semua periode masih berjalan"}
+          </span>
         </div>
       </div>
+
+      <div className="adm-toolbar reveal" style={{ gap: 8, flexWrap: "wrap" }}>
+        <div className="segmented" role="tablist" aria-label="Kelompok pengguna">
+          <button
+            type="button"
+            role="tab"
+            aria-selected={kelompok === "PER_PERIODE"}
+            className={`segmented-item ${kelompok === "PER_PERIODE" ? "is-active" : ""}`}
+            onClick={() => {
+              setKelompok("PER_PERIODE");
+              setFilterRole("");
+              setFilterPeriode("");
+            }}
+          >
+            <Icon name="calendar" size={14} /> Pengguna periode
+          </button>
+          <button
+            type="button"
+            role="tab"
+            aria-selected={kelompok === "TETAP"}
+            className={`segmented-item ${kelompok === "TETAP" ? "is-active" : ""}`}
+            onClick={() => {
+              setKelompok("TETAP");
+              setFilterRole("");
+              setFilterPeriode("");
+            }}
+          >
+            <Icon name="shield" size={14} /> Pengguna tetap
+          </button>
+        </div>
+        <button
+          className="btn btn-secondary btn-sm"
+          onClick={runSync}
+          disabled={syncing}
+          title="Periksa semua periode dan sesuaikan status akun per-periode sekarang"
+        >
+          <Icon name="refresh" size={14} /> {syncing ? "Menyinkronkan" : "Segarkan status periode"}
+        </button>
+      </div>
+
+      {kelompok === "PER_PERIODE" ? (
+        <div className="alert alert-info">
+          Pengguna periode (instruktur & asisten dosen) terikat pada satu periode. Akunnya
+          <strong> dinonaktifkan otomatis</strong> ketika periodenya berakhir atau ditandai nonaktif, dan aktif
+          kembali bila periode diperpanjang atau dijadikan periode aktif. Pengguna tetap tidak terpengaruh.
+        </div>
+      ) : (
+        <div className="alert alert-info">
+          Pengguna tetap (admin sistem, koordinator, kaprodi, pimpinan, dosen & mahasiswa) tidak terikat
+          periode dan tidak pernah dinonaktifkan otomatis.
+        </div>
+      )}
+      {kelompok === "PER_PERIODE" && jumlahTanpaPeriode > 0 && (
+        <div className="alert alert-warning">
+          {jumlahTanpaPeriode} akun per-periode belum memiliki periode. Hubungkan akun ke periode saat membuat
+          akun baru; akun lama tanpa periode tidak dinonaktifkan otomatis sampai terhubung.
+        </div>
+      )}
 
       <div className="adm-toolbar reveal">
         <div className="adm-search">
@@ -269,6 +417,21 @@ export default function UsersPage() {
               </option>
             ))}
           </select>
+          {kelompok === "PER_PERIODE" && (
+            <select
+              id="u-filter-periode"
+              aria-label="Filter periode"
+              value={filterPeriode}
+              onChange={(e) => setFilterPeriode(e.target.value)}
+            >
+              <option value="">Semua periode</option>
+              {periodes.map((p) => (
+                <option key={p.id} value={p.id}>
+                  {p.nama} {p.isCurrent ? "(periode aktif)" : p.status === "NONAKTIF" ? "(nonaktif)" : ""}
+                </option>
+              ))}
+            </select>
+          )}
           <select
             id="u-filter-status"
             aria-label="Filter status"
@@ -295,8 +458,10 @@ export default function UsersPage() {
           <thead>
             <tr>
               <th>Pengguna</th>
+              <th>Kelompok</th>
               <th>Peran</th>
               <th>Sub-peran</th>
+              <th>Periode</th>
               <th>Status</th>
               <th>Dibuat</th>
               <th>Aksi</th>
@@ -305,13 +470,13 @@ export default function UsersPage() {
           <tbody>
             {loading ? (
               <tr>
-                <td colSpan={6}>
+                <td colSpan={8}>
                   <div className="skeleton" style={{ height: 32 }} />
                 </td>
               </tr>
             ) : visible.length === 0 ? (
               <tr>
-                <td colSpan={6}>
+                <td colSpan={8}>
                   <div className="empty">
                     <Icon name="users" size={24} />
                     <p className="empty-title">Tidak ada akun pada filter ini</p>
@@ -335,6 +500,11 @@ export default function UsersPage() {
                       </span>
                     </div>
                   </td>
+                  <td data-label="Kelompok">
+                    <span className={`badge ${SCOPE_BADGE[u.scope] || "badge-muted"}`}>
+                      {SCOPE_LABEL[u.scope as keyof typeof SCOPE_LABEL] || u.scope || "Pengguna tetap"}
+                    </span>
+                  </td>
                   <td data-label="Peran">
                     <span className={`badge ${ROLE_BADGE[u.role] || "badge-muted"}`}>
                       {ROLES.find((r) => r.value === u.role)?.label || u.role}
@@ -347,15 +517,36 @@ export default function UsersPage() {
                       ) : (
                         u.subRoles.map((s: string) => (
                           <span key={s} className="badge badge-plain">
-                            {SUB_ROLES.find((x) => x.value === s)?.label || s}
+                            {subRoleLabel(s)}
                           </span>
                         ))
                       )}
                     </div>
                   </td>
+                  <td data-label="Periode">
+                    {u.periode && u.scope === "PER_PERIODE" ? (
+                      <div className="adm-user-tags">
+                        <span className="badge badge-plain" title={`${u.periode.kode} · selesai ${new Date(u.periode.tanggalSelesai).toLocaleDateString("id-ID", { day: "2-digit", month: "short", year: "numeric" })}`}>
+                          {u.periode.nama}
+                        </span>
+                        {u.periode.status === "NONAKTIF" && <span className="badge badge-danger">periode nonaktif</span>}
+                        {u.periode.status !== "NONAKTIF" && u.periode.tanggalSelesai && new Date(u.periode.tanggalSelesai).getTime() < Date.now() && (
+                          <span className="badge badge-danger">periode berakhir</span>
+                        )}
+                      </div>
+                    ) : (
+                      <span style={{ color: "var(--ink-soft)", fontSize: 14.5 }}>
+                        {u.scope === "TETAP" ? "tidak terikat periode" : "—"}
+                      </span>
+                    )}
+                  </td>
                   <td data-label="Status">
                     <span className={`badge ${u.status === "ACTIVE" ? "badge-success" : "badge-muted"}`}>
-                      {u.status === "ACTIVE" ? "aktif" : "nonaktif"}
+                      {u.status === "ACTIVE"
+                        ? "aktif"
+                        : u.periodeNonaktifAt
+                          ? "nonaktif · periode berakhir"
+                          : "nonaktif"}
                     </span>
                   </td>
                   <td data-label="Dibuat" className="num">
@@ -368,6 +559,11 @@ export default function UsersPage() {
                       <button className="btn btn-secondary btn-sm" onClick={() => setResetUser(u)} aria-label={`Reset sandi ${u.nama}`}>
                         Reset sandi
                       </button>
+                      {u.status !== "ACTIVE" && (
+                        <button className="btn btn-secondary btn-sm" onClick={() => activate(u)} aria-label={`Aktifkan kembali ${u.nama}`}>
+                          Aktifkan
+                        </button>
+                      )}
                       {u.status === "ACTIVE" && (
                         <button className="btn btn-danger btn-sm" onClick={() => deactivate(u)} aria-label={`Nonaktifkan ${u.nama}`}>
                           Nonaktifkan
@@ -438,15 +634,57 @@ export default function UsersPage() {
             </label>
             <label className="field">
               <span className="field-label">Peran sistem</span>
-              <select id="u-role" value={form.role} onChange={(e) => setForm({ ...form, role: e.target.value })}>
-                {ROLES.map((r) => (
-                  <option key={r.value} value={r.value}>
-                    {r.label}
-                  </option>
-                ))}
+              <select
+                id="u-role"
+                value={form.role}
+                onChange={(e) => setForm({ ...form, role: e.target.value, periodeId: "" })}
+              >
+                <optgroup label="Pengguna tetap">
+                  {ROLE_PERMANEN.map((r) => (
+                    <option key={r.value} value={r.value}>
+                      {r.label}
+                    </option>
+                  ))}
+                </optgroup>
+                <optgroup label="Pengguna periode (nonaktif otomatis saat periode berakhir)">
+                  {ROLE_PERIODE.map((r) => (
+                    <option key={r.value} value={r.value}>
+                      {r.label}
+                    </option>
+                  ))}
+                </optgroup>
               </select>
             </label>
           </div>
+          {isPerPeriodeRole(form.role) && (
+            <label className="field">
+              <span className="field-label">Periode</span>
+              <select
+                id="u-periode"
+                value={form.periodeId}
+                onChange={(e) => setForm({ ...form, periodeId: e.target.value })}
+                required
+              >
+                <option value="">Pilih periode…</option>
+                {periodes.map((p) => {
+                  const berakhir =
+                    p.status === "NONAKTIF" ||
+                    (p.tanggalSelesai && new Date(p.tanggalSelesai).getTime() < Date.now());
+                  return (
+                    <option key={p.id} value={p.id} disabled={berakhir}>
+                      {p.nama}
+                      {p.isCurrent ? " · periode aktif" : ""}
+                      {berakhir ? " · sudah berakhir" : ""}
+                    </option>
+                  );
+                })}
+              </select>
+              <p className="card-note" style={{ margin: 0, fontSize: 12.5 }}>
+                Akun instruktur/asisten dosen terikat periode ini. Saat periode berakhir, akun otomatis
+                dinonaktifkan dan aktif kembali jika periode diperpanjang.
+              </p>
+            </label>
+          )}
           <div className="field">
             <span className="field-label">Sub-peran</span>
             <p className="card-note" style={{ margin: 0, fontSize: 13 }}>

@@ -39,6 +39,12 @@ enum UserStatus {
   INACTIVE
 }
 
+/// Kelompok pengguna: tetap (tidak terikat periode) atau per-periode.
+enum UserScope {
+  TETAP
+  PER_PERIODE
+}
+
 enum LabStatus {
   AKTIF
   NONAKTIF
@@ -140,6 +146,10 @@ model User {
   role         Role       @default(USER)
   subRoles     SubRole[]
   status       UserStatus @default(ACTIVE)
+  /// Kelompok pengguna; instansi berubah mengikuti peran akun.
+  scope        UserScope  @default(TETAP)
+  /// Kapan akun per-periode dinonaktifkan otomatis karena periodenya berakhir.
+  periodeNonaktifAt DateTime?
   deletedAt    DateTime?
   createdAt    DateTime   @default(now())
   updatedAt    DateTime   @updatedAt

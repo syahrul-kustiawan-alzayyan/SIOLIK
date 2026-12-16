@@ -4,11 +4,15 @@ import { UsersService } from "./users.service";
 import { JwtAuthGuard } from "../auth/jwt-auth.guard";
 import { RolesGuard } from "../auth/roles.guard";
 import { Roles } from "../auth/roles.decorator";
+import { UsersPeriodeSyncService } from "./users-periode-sync.service";
 
 @Controller("users")
 @UseGuards(JwtAuthGuard, RolesGuard)
 export class UsersController {
-  constructor(private users: UsersService) {}
+  constructor(
+    private users: UsersService,
+    private usersSync: UsersPeriodeSyncService,
+  ) {}
 
   @Get()
   @Roles("ADMIN_SYSTEM", "COORDINATOR", "KAPRODI")
@@ -47,6 +51,13 @@ export class UsersController {
     return this.users.deactivate(id, { id: user.sub, role: user.role });
   }
 
+  @Patch(":id/activate")
+  @Roles("ADMIN_SYSTEM", "COORDINATOR")
+  activate(@Param("id") id: string, @Body() body: any, @Req() req: Request) {
+    const user = (req as any).user;
+    return this.users.activate(id, { periodeId: body?.periodeId }, { id: user.sub, role: user.role });
+  }
+
   @Patch(":id/reset-password")
   @Roles("ADMIN_SYSTEM", "COORDINATOR")
   resetPassword(@Param("id") id: string, @Body() body: { password: string }, @Req() req: Request) {
@@ -58,5 +69,15 @@ export class UsersController {
   @Roles("ADMIN_SYSTEM")
   importCsv(@Body() body: { rows: any[] }, @Req() req: Request) {
     return this.users.importCsv(body.rows, (req as any).user?.sub);
+  }
+
+  /**
+   * Jalankan rekonsiliasi kelompok per-periode sekarang (dipakai tombol
+   * "Segarkan status periode" di halaman pengguna dan setelah uji manual).
+   */
+  @Post("periode-sync")
+  @Roles("ADMIN_SYSTEM")
+  syncPeriode(@Req() req: Request) {
+    return this.usersSync.sinkronSemuaPeriode("manual");
   }
 }

@@ -7,7 +7,8 @@ test.describe("Tema SIOLIK", () => {
 
     await expect(page.getByText("SIOLIK").first()).toBeVisible();
     await expect(page.locator('img[src*="siolik-full"]')).toHaveCount(0);
-    await expect(page.locator('img[src*="siolik-icon"]')).toBeVisible();
+    // Logo SIOLIK dipakai di navigasi dan footer.
+    await expect(page.locator('img[src*="siolik-icon"]').first()).toBeVisible();
     await expect(page.getByText("LabOps", { exact: true })).toHaveCount(0);
     await assertNoHorizontalOverflow(page);
   });
@@ -16,7 +17,7 @@ test.describe("Tema SIOLIK", () => {
     await page.goto("/login");
 
     await expect(page.getByRole("heading", { name: "Masuk ke SIOLIK" })).toBeVisible();
-    await expect(page.locator(".brand-full-login img")).toBeVisible();
+    await expect(page.locator(".login-card-symbol img")).toBeVisible();
     await expect(page.getByText("LabOps", { exact: true })).toHaveCount(0);
     await assertNoHorizontalOverflow(page);
   });

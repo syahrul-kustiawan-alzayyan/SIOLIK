@@ -30,7 +30,15 @@ export class JadwalTambahanService {
       where.instrukturId = actor.sub;
     }
     if (q.status) where.status = q.status;
-    if (q.periodeId) where.periodeId = q.periodeId;
+    if (q.periodeId) {
+      // Ajuan lama (periodeId null) tetap terlihat untuk peninjau agar tidak
+      // hilang dari daftar hanya karena dibuat sebelum pemilihan periode.
+      if (actor.role === "ADMIN_SYSTEM" || actor.role === "COORDINATOR") {
+        where.OR = [...(where.OR || []), { periodeId: q.periodeId }, { periodeId: null }];
+      } else {
+        where.periodeId = q.periodeId;
+      }
+    }
 
     return this.prisma.jadwalTambahan.findMany({
       where,

@@ -10,6 +10,15 @@ export interface SessionUser {
   email: string;
   role: string;
   subRoles: string[];
+  scope?: "TETAP" | "PER_PERIODE";
+  periode?: {
+    id: string;
+    nama: string;
+    kode: string;
+    status: string;
+    isCurrent: boolean;
+    tanggalSelesai: Date | null;
+  } | null;
   prodiId?: string;
 }
 
@@ -21,8 +30,35 @@ export class AuthService {
     private config: ConfigService,
   ) {}
 
-  private toSessionUser(user: { id: string; nama: string; email: string; role: string; subRoles: string[]; prodiId?: string }): SessionUser {
-    return { id: user.id, nama: user.nama, email: user.email, role: user.role, subRoles: user.subRoles, prodiId: user.prodiId };
+  private toSessionUser(user: {
+    id: string;
+    nama: string;
+    email: string;
+    role: string;
+    subRoles: string[];
+    prodiId?: string | null;
+    scope?: string | null;
+    periode?: any;
+  }): SessionUser {
+    return {
+      id: user.id,
+      nama: user.nama,
+      email: user.email,
+      role: user.role,
+      subRoles: user.subRoles,
+      scope: (user.scope as "TETAP" | "PER_PERIODE") || "TETAP",
+      periode: user.periode
+        ? {
+            id: user.periode.id,
+            nama: user.periode.nama,
+            kode: user.periode.kode,
+            status: user.periode.status,
+            isCurrent: user.periode.isCurrent,
+            tanggalSelesai: user.periode.tanggalSelesai,
+          }
+        : null,
+      prodiId: user.prodiId ?? undefined,
+    };
   }
 
   /**
@@ -39,7 +75,7 @@ export class AuthService {
 
   async validateUser(email: string, password: string) {
     const emailAddress = this.normalizeIdentifier(email);
-    const user = await this.prisma.user.findUnique({ where: { email: emailAddress }, select: { id: true, nama: true, email: true, passwordHash: true, role: true, subRoles: true, prodiId: true, status: true, deletedAt: true } });
+    const user = await this.prisma.user.findUnique({ where: { email: emailAddress }, select: { id: true, nama: true, email: true, passwordHash: true, role: true, subRoles: true, prodiId: true, scope: true, periode: { select: { id: true, nama: true, kode: true, status: true, isCurrent: true, tanggalSelesai: true } }, status: true, deletedAt: true } });
     if (!user || user.deletedAt || user.status !== "ACTIVE") throw new UnauthorizedException("Email atau kata sandi salah");
     const ok = await bcrypt.compare(password, user.passwordHash);
     if (!ok) throw new UnauthorizedException("Email atau kata sandi salah");
@@ -61,7 +97,18 @@ export class AuthService {
   async me(userId: string): Promise<SessionUser> {
     const user = await this.prisma.user.findUnique({
       where: { id: userId },
-      select: { id: true, nama: true, email: true, role: true, subRoles: true, prodiId: true, status: true, deletedAt: true },
+      select: {
+        id: true,
+        nama: true,
+        email: true,
+        role: true,
+        subRoles: true,
+        prodiId: true,
+        scope: true,
+        periode: { select: { id: true, nama: true, kode: true, status: true, isCurrent: true, tanggalSelesai: true } },
+        status: true,
+        deletedAt: true,
+      },
     });
     if (!user || user.deletedAt || user.status !== "ACTIVE") throw new UnauthorizedException("Akun tidak aktif");
     return this.toSessionUser(user);

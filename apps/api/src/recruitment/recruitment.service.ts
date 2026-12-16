@@ -3,6 +3,7 @@ import * as bcrypt from "bcrypt";
 import { PrismaService } from "../prisma/prisma.service";
 import { AuditService } from "../audit/audit.service";
 import { NotificationsService } from "../notifications/notifications.service";
+import { scopeFromRole, isPerPeriodeRole, periodeBerjalan } from "../common/user-scope";
 
 function positionLabel(tipe: string) {
   return tipe === "INSTRUKTUR" ? "Instruktur" : "Asisten Dosen";
@@ -276,7 +277,7 @@ export class RecruitmentService {
         } else {
           const passwordHash = await bcrypt.hash("Labops123", 10);
           const created = await this.prisma.user.create({
-            data: { nama, email, passwordHash, role: role as any, subRoles: [role as any] },
+            data: { nama, email, passwordHash, role: role as any, subRoles: [role as any], scope: scopeFromRole(role) },
           });
           userId = created.id;
           await this.notif.create(userId, "AKUN_DIBUAT", "Akun Anda dibuat otomatis dari hasil rekrutmen. Kata sandi awal: Labops123");
@@ -287,11 +288,23 @@ export class RecruitmentService {
       if (userId) {
         const user = await this.prisma.user.findUnique({ where: { id: userId } });
         if (user) {
+          // Akun per-periode (instruktur/asisten dosen) dikaitkan ke periode
+          // rekrutmennya supaya ikut nonaktif otomatis saat periode berakhir.
+          const periodeRekrutmen = app.period?.periodeId ?? user.periodeId ?? null;
+          let periodeId: string | null = null;
+          if (isPerPeriodeRole(role) && periodeRekrutmen) {
+            const periode = await this.prisma.periode.findUnique({ where: { id: periodeRekrutmen } });
+            if (periode && periodeBerjalan({ status: periode.status, tanggalSelesai: periode.tanggalSelesai })) {
+              periodeId = periode.id;
+            }
+          }
           await this.prisma.user.update({
             where: { id: userId },
             data: {
               // Instruktur/asisten dosen kini menjadi peran langsung.
               role: role as any,
+              scope: scopeFromRole(role),
+              periodeId,
               ...(user.subRoles.includes(role as any)
                 ? {}
                 : { subRoles: { push: role as any } }),

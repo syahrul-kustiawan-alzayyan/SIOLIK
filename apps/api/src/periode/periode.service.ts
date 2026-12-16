@@ -1,12 +1,17 @@
 import { Injectable, BadRequestException, NotFoundException } from "@nestjs/common";
 import { PrismaService } from "../prisma/prisma.service";
 import { AuditService } from "../audit/audit.service";
+import { UsersPeriodeSyncService } from "../users/users-periode-sync.service";
 
 type Actor = { id: string; role: string };
 
 @Injectable()
 export class PeriodeService {
-  constructor(private prisma: PrismaService, private audit: AuditService) {}
+  constructor(
+    private prisma: PrismaService,
+    private audit: AuditService,
+    private usersSync: UsersPeriodeSyncService,
+  ) {}
 
   /** Semua periode yang belum dihapus, diurutkan status lalu nama. */
   async findAll() {
@@ -93,6 +98,15 @@ export class PeriodeService {
       return tx.periode.update({ where: { id }, data: updateData });
     });
     if (actor?.id) await this.audit.log({ actorId: actor.id, action: "UPDATE_PERIODE", objectType: "Periode", objectId: id, oldValue: before, newValue: periode });
+    // Perubahan status/tanggal dapat membuat periode berakhir atau berjalan
+    // kembali: sesuaikan akun per-periode miliknya.
+    if (
+      data.status !== undefined ||
+      data.tanggalSelesai !== undefined ||
+      data.isCurrent === true
+    ) {
+      await this.usersSync.sinkronPeriode(id, "update-periode");
+    }
     return periode;
   }
 
@@ -131,6 +145,8 @@ export class PeriodeService {
     }
     await this.prisma.periode.update({ where: { id }, data: { deletedAt: new Date(), status: "NONAKTIF", isCurrent: false } });
     if (actor?.id) await this.audit.log({ actorId: actor.id, action: "DELETE_PERIODE", objectType: "Periode", objectId: id, oldValue: before });
+    // Periode yang dihapus otomatis membuat akun per-periodenya nonaktif.
+    await this.usersSync.sinkronPeriode(id, "hapus-periode");
     return { ok: true };
   }
 
@@ -142,6 +158,9 @@ export class PeriodeService {
       return tx.periode.update({ where: { id }, data: { isCurrent: true, status: "AKTIF" } });
     });
     if (actor?.id) await this.audit.log({ actorId: actor.id, action: "SET_CURRENT_PERIODE", objectType: "Periode", objectId: id, newValue: { isCurrent: true } });
+    // Periode yang dijadikan aktif berjalan kembali: aktifkan akun
+    // per-periodenya yang sempat nonaktif otomatis.
+    await this.usersSync.sinkronPeriode(id, "set-current-periode");
     return updated;
   }
 }

@@ -3,6 +3,7 @@ import * as bcrypt from "bcrypt";
 import { PrismaService } from "../prisma/prisma.service";
 import { AuditService } from "../audit/audit.service";
 import { startOfJakartaDay } from "../common/time";
+import { scopeFromRole, isPerPeriodeRole, periodeBerjalan } from "../common/user-scope";
 import { daysOverlap, findScheduleConflict, timeOverlap, timeToMin } from "../common/schedule-conflict";
 
 const PERSONEL_SELECT = { id: true, nama: true, email: true } as const;
@@ -369,8 +370,9 @@ export class CoursesService {
         // dan asisten dosen kini memakai peran langsung.
         role: tipe === "DOSEN" ? "USER" : tipe,
         subRoles: [tipe],
+        scope: scopeFromRole(tipe === "DOSEN" ? "USER" : tipe),
       },
-      select: { id: true, nama: true, email: true, role: true, subRoles: true, status: true },
+      select: { id: true, nama: true, email: true, role: true, subRoles: true, status: true, scope: true },
     });
     if (actorId) {
       await this.audit.log({
