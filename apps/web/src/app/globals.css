@@ -14887,6 +14887,281 @@ a.instr-row-title:hover {
     line-height: 24px;
   }
 }
+/* Layar desktop lebar: layout melebar dan skala tipografi/kartu naik
+   agar tidak menyisakan ruang kosong besar di kiri-kanan. */
+@media (min-width: 1180px) {
+  .landing {
+    --pub-max: 1680px;
+    --pub-gutter: clamp(32px, 4.8vw, 96px);
+    font-size: 15px;
+  }
+  .landing .landing-nav {
+    height: 76px;
+  }
+  .landing .landing-nav-links-desktop {
+    gap: 26px;
+  }
+  .landing .landing-nav-link {
+    gap: 7px;
+    font-size: 12px;
+  }
+  .landing .landing-nav-link svg {
+    width: 14px;
+    height: 14px;
+  }
+  .landing .landing-nav .btn {
+    min-height: 33px;
+    height: 33px;
+    padding: 0 13px;
+    border-radius: 9px;
+    font-size: 12px;
+  }
+  .landing .landing-nav .btn svg {
+    width: 14px;
+    height: 14px;
+  }
+
+  .landing .hero-home {
+    min-height: clamp(378px, 29.4vw, 484px);
+  }
+  .landing .hero-copy {
+    max-width: 665px;
+    padding-top: clamp(32px, 3vw, 46px);
+  }
+  .landing .hero-eyebrow {
+    height: 30px;
+    padding: 0 13px 0 7px;
+    font-size: 11.5px;
+  }
+  .landing .hero-eyebrow svg {
+    width: 15px;
+    height: 15px;
+  }
+  .landing .hero-title {
+    font-size: clamp(40px, 3vw, 46px);
+    margin-top: 15px;
+  }
+  .landing .hero-lead {
+    max-width: 505px;
+    margin-top: 12px;
+    font-size: 15.5px;
+    line-height: 25px;
+  }
+  .landing .hero-actions {
+    gap: 14px;
+    margin-top: 16px;
+  }
+  .landing .hero-actions .btn {
+    min-height: 38px;
+    height: 38px;
+    padding: 0 17px;
+    border-radius: 11px;
+    font-size: 12.5px;
+    gap: 7px;
+  }
+  .landing .hero-actions .btn svg {
+    width: 15px;
+    height: 15px;
+  }
+  .landing .hero-stats {
+    gap: 12px;
+    margin-top: clamp(28px, 2.6vw, 40px);
+    max-width: clamp(512px, 34vw, 560px);
+  }
+  .landing .hero-stats > div.hero-stat {
+    flex: 1 1 0;
+    min-width: 0;
+    max-width: 210px;
+    min-height: 62px;
+    padding: 11px 16px 11px 11px;
+    gap: 10px;
+  }
+  .landing .hero-stat-icon {
+    width: 31px;
+    height: 31px;
+  }
+  .landing .hero-stat-icon svg {
+    width: 18px;
+    height: 18px;
+  }
+  .landing .hero-stats .hero-stat-body strong {
+    font-size: 21px;
+  }
+  .landing .hero-stats .hero-stat-body span {
+    font-size: 10.5px;
+  }
+  .landing .hero-visual {
+    top: 8px;
+    width: 55%;
+    height: clamp(357px, 30vw, 468px);
+  }
+
+  .landing .section-head {
+    margin-bottom: 22px;
+  }
+  .landing .section-title {
+    gap: 14px;
+    font-size: clamp(19px, 1.4vw, 23px);
+    line-height: 1.15;
+  }
+  .landing .section-title::before {
+    width: 26px;
+    height: 8px;
+  }
+  .landing .section-note {
+    font-size: 12.5px;
+    line-height: 18px;
+  }
+  .landing .section-link {
+    height: 34px;
+    padding: 0 16px;
+    font-size: 11.5px;
+  }
+
+  .landing .about-split {
+    gap: clamp(28px, 2.4vw, 44px);
+    margin-top: 24px;
+    align-items: center;
+  }
+  .landing .about-copy {
+    max-width: 560px;
+    padding-top: 0;
+  }
+  .landing .section-eyebrow {
+    font-size: 11px;
+  }
+  .landing .about-title {
+    font-size: clamp(24px, 1.7vw, 29px);
+    line-height: 1.16;
+  }
+  .landing .about-note {
+    max-width: 520px;
+    font-size: 15px;
+    line-height: 22px;
+  }
+  .landing .feature-list {
+    margin-top: 12px;
+    gap: 5px;
+  }
+  .landing .feature-list li {
+    min-height: 20px;
+    font-size: 13.5px;
+    line-height: 20px;
+  }
+  .landing .feature-icon {
+    width: 26px;
+    height: 26px;
+  }
+  .landing .feature-icon svg {
+    width: 14px;
+    height: 14px;
+  }
+
+  .landing .facility-grid {
+    gap: 14px;
+  }
+  .landing .facility-card {
+    grid-template-columns: 38px minmax(0, 1fr) 26px;
+    gap: 14px;
+    min-height: 82px;
+    padding: 10px 14px 10px 10px;
+    border-radius: 15px;
+  }
+  .landing .facility-icon {
+    width: 38px;
+    height: 38px;
+  }
+  .landing .facility-icon svg {
+    width: 19px;
+    height: 19px;
+  }
+  .landing .facility-name {
+    font-size: 13px;
+    line-height: 15px;
+  }
+  .landing .facility-code {
+    font-size: 11px;
+  }
+  .landing .facility-arrow {
+    width: 26px;
+    height: 26px;
+  }
+  .landing .facility-arrow svg {
+    width: 12px;
+    height: 12px;
+  }
+
+  .landing .gallery-grid {
+    gap: 14px;
+  }
+  .landing .gallery-item {
+    border-radius: 14px;
+  }
+
+  .landing .menu-grid {
+    gap: 14px;
+  }
+  .landing .menu-card {
+    grid-template-columns: 34px minmax(0, 1fr);
+    gap: 12px;
+    min-height: 66px;
+    padding: 9px 32px 9px 11px;
+    border-radius: 15px;
+  }
+  .landing .menu-icon {
+    width: 34px;
+    height: 34px;
+  }
+  .landing .menu-icon svg {
+    width: 17px;
+    height: 17px;
+  }
+  .landing .menu-copy strong {
+    font-size: 13px;
+    line-height: 16px;
+  }
+  .landing .menu-copy span {
+    font-size: 9.5px;
+    line-height: 12px;
+  }
+  .landing .menu-arrow {
+    right: 13px;
+  }
+
+  .landing .landing-foot {
+    margin-top: 58px;
+    padding: 36px 0 32px;
+  }
+  .landing .foot-brand img {
+    width: 48px !important;
+    height: 48px !important;
+  }
+  .landing .foot-brand-name {
+    font-size: 22px;
+  }
+  .landing .foot-brand-sub {
+    font-size: 10.5px;
+  }
+  .landing .foot-col-title {
+    font-size: 10.5px;
+  }
+  .landing .foot-col-value {
+    font-size: 13.5px;
+  }
+  .landing .foot-social a {
+    width: 30px;
+    height: 30px;
+  }
+  .landing .foot-bottom {
+    margin-top: 30px;
+    padding-top: 16px;
+  }
+  .landing .foot-note,
+  .landing .foot-tagline {
+    font-size: 11.5px;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .landing .gallery-image,
   .landing .gallery-page-item img,
