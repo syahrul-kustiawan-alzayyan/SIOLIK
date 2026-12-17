@@ -6,6 +6,7 @@ import { api } from "@/lib/api";
 import { Icon } from "@/components/Icon";
 import { Modal } from "@/components/Modal";
 import { PublicShell } from "@/components/PublicShell";
+import { PublicPageHero } from "@/components/PublicPageHero";
 import { CopyCode } from "@/components/CopyCode";
 import { labDisplayName, labRoom } from "@/lib/lab-label";
 import { usePageCopy } from "@/lib/use-page-copy";
@@ -185,31 +186,18 @@ export default function PeminjamanInfoPage() {
 
   return (
     <PublicShell>
-      <section className="feature-band" style={{ paddingTop: 32 }}>
-        <Link href="/" className="back-link">
-          ← Kembali ke informasi laboratorium
-        </Link>
+      <PublicPageHero eyebrow={copy.eyebrow} title={copy.title} note={copy.note}>
+        <button
+          type="button"
+          className="btn btn-secondary"
+          onClick={() => setStatusOpen(true)}
+          aria-haspopup="dialog"
+        >
+          <Icon name="search" size={15} /> Cek status pengajuan
+        </button>
+      </PublicPageHero>
 
-        <div className="section-head" style={{ marginTop: 12 }}>
-          <div>
-            <p className="hero-eyebrow" style={{ marginBottom: 8 }}>
-              {copy.eyebrow}
-            </p>
-            <h1 className="page-title" style={{ margin: 0 }}>
-              {copy.title}
-            </h1>
-            <p className="section-note">{copy.note}</p>
-          </div>
-          <button
-            type="button"
-            className="btn btn-secondary"
-            onClick={() => setStatusOpen(true)}
-            aria-haspopup="dialog"
-          >
-            <Icon name="search" size={15} /> Cek status pengajuan
-          </button>
-        </div>
-
+      <section className="feature-band info-body">
         {created && (
           <div className="card" style={{ marginBottom: 18, borderColor: "var(--ok-050)" }}>
             <div className="card-head" style={{ marginBottom: 10 }}>

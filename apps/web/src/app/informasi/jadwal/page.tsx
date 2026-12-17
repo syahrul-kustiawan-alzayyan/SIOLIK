@@ -5,6 +5,7 @@ import Link from "next/link";
 import { api } from "@/lib/api";
 import { Icon } from "@/components/Icon";
 import { PublicShell } from "@/components/PublicShell";
+import { PublicPageHero } from "@/components/PublicPageHero";
 import { ScheduleGrid, hourRangeFor } from "@/components/ScheduleGrid";
 import { ScheduleDetailModal } from "@/components/ScheduleDetailModal";
 import { usePageCopy } from "@/lib/use-page-copy";
@@ -37,35 +38,22 @@ export default function JadwalPage() {
 
   return (
     <PublicShell>
-      <section className="feature-band" style={{ paddingTop: 32 }}>
-        <Link href="/" className="back-link">
-          ← Kembali ke informasi laboratorium
-        </Link>
-
-        <div className="section-head" style={{ marginTop: 12 }}>
-          <div>
-            <p className="hero-eyebrow" style={{ marginBottom: 8 }}>
-              {copy.eyebrow}
-            </p>
-            <h1 className="page-title" style={{ margin: 0 }}>
-              {copy.title}
-            </h1>
-            <p className="section-note">{copy.note}</p>
-          </div>
-          <div className="field" style={{ minWidth: 240, maxWidth: 320, flex: "0 1 320px" }}>
-            <label htmlFor="landing-lab">Filter lab</label>
-            <select id="landing-lab" value={filterLab} onChange={(e) => setFilterLab(e.target.value)}>
-              <option value="">Semua lab</option>
-              {labs.map((l) => (
-                <option key={l.id} value={l.id}>
-                  {l.kode} - {l.nama}
-                </option>
-              ))}
-            </select>
-          </div>
+      <PublicPageHero eyebrow={copy.eyebrow} title={copy.title} note={copy.note}>
+        <div className="field" style={{ minWidth: 240, maxWidth: 320, flex: "0 1 320px" }}>
+          <label htmlFor="landing-lab">Filter lab</label>
+          <select id="landing-lab" value={filterLab} onChange={(e) => setFilterLab(e.target.value)}>
+            <option value="">Semua lab</option>
+            {labs.map((l) => (
+              <option key={l.id} value={l.id}>
+                {l.kode} - {l.nama}
+              </option>
+            ))}
+          </select>
         </div>
+      </PublicPageHero>
 
-        <div className="chip-row" style={{ marginBottom: 14 }}>
+      <section className="feature-band info-body">
+        <div className="chip-row day-chip-row" style={{ marginBottom: 14 }}>
           {HARI.map((h, i) => (
             <button key={h} type="button" className={`chip ${day === i ? "is-active" : ""}`} onClick={() => setDay(i)}>
               {h}

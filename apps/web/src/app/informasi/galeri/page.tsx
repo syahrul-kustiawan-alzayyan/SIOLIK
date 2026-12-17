@@ -1,5 +1,5 @@
-import Link from "next/link";
 import { PublicShell } from "@/components/PublicShell";
+import { PublicPageHero } from "@/components/PublicPageHero";
 
 const PHOTOS = [
   {
@@ -27,26 +27,13 @@ const PHOTOS = [
 export default function GaleriPage() {
   return (
     <PublicShell>
-      <section className="feature-band" style={{ paddingTop: 32 }}>
-        <Link href="/" className="back-link">
-          ← Kembali ke informasi laboratorium
-        </Link>
+      <PublicPageHero
+        eyebrow="Dokumentasi laboratorium"
+        title="Galeri laboratorium"
+        note="Suasana ruang praktikum dan fasilitas Laboratorium Ilmu Komputer Institut Teknologi Garut."
+      />
 
-        <div className="section-head" style={{ marginTop: 12 }}>
-          <div>
-            <p className="hero-eyebrow" style={{ marginBottom: 8 }}>
-              Dokumentasi laboratorium
-            </p>
-            <h1 className="page-title" style={{ margin: 0 }}>
-              Galeri laboratorium
-            </h1>
-            <p className="section-note">
-              Suasana ruang praktikum dan fasilitas Laboratorium Ilmu Komputer
-              Institut Teknologi Garut.
-            </p>
-          </div>
-        </div>
-
+      <section className="feature-band info-body">
         <div className="gallery-page-grid">
           {PHOTOS.map((photo, index) => (
             <figure key={`${photo.src}-${index}`} className="gallery-page-item">

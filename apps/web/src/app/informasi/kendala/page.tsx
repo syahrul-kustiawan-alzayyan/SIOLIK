@@ -5,6 +5,7 @@ import Link from "next/link";
 import { api, uploadPublicFile } from "@/lib/api";
 import { Icon } from "@/components/Icon";
 import { PublicShell } from "@/components/PublicShell";
+import { PublicPageHero } from "@/components/PublicPageHero";
 import { CopyCode } from "@/components/CopyCode";
 import { Modal } from "@/components/Modal";
 import { labDisplayName } from "@/lib/lab-label";
@@ -160,31 +161,18 @@ export default function KendalaInfoPage() {
 
   return (
     <PublicShell>
-      <section className="feature-band" style={{ paddingTop: 32 }}>
-        <Link href="/" className="back-link">
-          ← Kembali ke informasi laboratorium
-        </Link>
+      <PublicPageHero eyebrow={copy.eyebrow} title={copy.title} note={copy.note}>
+        <button
+          type="button"
+          className="btn btn-secondary"
+          onClick={() => setStatusOpen(true)}
+          aria-haspopup="dialog"
+        >
+          <Icon name="search" size={15} /> Cek status kendala
+        </button>
+      </PublicPageHero>
 
-        <div className="section-head" style={{ marginTop: 12 }}>
-          <div>
-            <p className="hero-eyebrow" style={{ marginBottom: 8 }}>
-              {copy.eyebrow}
-            </p>
-            <h1 className="page-title" style={{ margin: 0 }}>
-              {copy.title}
-            </h1>
-            <p className="section-note">{copy.note}</p>
-          </div>
-          <button
-            type="button"
-            className="btn btn-secondary"
-            onClick={() => setStatusOpen(true)}
-            aria-haspopup="dialog"
-          >
-            <Icon name="search" size={15} /> Cek status kendala
-          </button>
-        </div>
-
+      <section className="feature-band info-body">
         {created && (
           <Modal
             open

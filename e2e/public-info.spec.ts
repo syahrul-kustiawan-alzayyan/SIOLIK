@@ -100,24 +100,27 @@ test.describe("Halaman informasi publik", () => {
     await expect(row).toContainText("081234567890");
   });
 
-  test("kartu fasilitas membuka halaman jadwal laboratorium", async ({ page }) => {
+  test("kartu lab membuka detail beserta galeri foto", async ({ page }) => {
     await page.goto("/");
 
-    const cards = page.locator(".facility-card");
-    await expect(cards).toHaveCount(8);
-    const firstCard = cards.first();
-    await expect(firstCard).toBeVisible();
-
+    const firstCard = page.locator(".lab-card-public").first();
+    await expect(firstCard).toBeVisible({ timeout: 15_000 });
     await firstCard.click();
-    await expect(page).toHaveURL(/\/informasi\/jadwal/);
-    await expect(page.locator("#landing-lab")).toBeVisible();
+
+    const dialog = page.getByRole("dialog");
+    await expect(dialog).toBeVisible();
+    await expect(dialog.locator(".ui-modal-title")).not.toBeEmpty();
+    await expect(dialog.locator(".lab-detail-fact")).toHaveCount(4);
+    await expect(dialog.locator(".lab-detail-photo").first()).toBeVisible();
+    const photoCount = await dialog.locator(".lab-detail-photo").count();
+    expect(photoCount).toBeGreaterThanOrEqual(3);
+
+    await page.keyboard.press("Escape");
+    await expect(dialog).toHaveCount(0);
   });
 
-  test("tombol galeri membuka halaman galeri laboratorium", async ({ page }) => {
-    await page.goto("/");
-
-    await page.getByRole("link", { name: /Lihat Galeri/i }).click();
-    await expect(page).toHaveURL(/\/informasi\/galeri/);
+  test("halaman galeri menampilkan dokumentasi laboratorium", async ({ page }) => {
+    await page.goto("/informasi/galeri");
     await expect(page.getByRole("heading", { name: /Galeri laboratorium/i })).toBeVisible();
     await expect(page.locator(".gallery-page-item")).toHaveCount(4);
     await assertNoHorizontalOverflow(page);
@@ -132,9 +135,9 @@ test.describe("Halaman informasi publik", () => {
     await expect(page.locator("#landing-nav-links")).toBeHidden();
 
     await toggle.click();
-    await expect(page.locator("#landing-nav-dropdown")).toBeVisible();
+    await expect(page.locator("#landing-nav-links")).toBeVisible();
     await expect(
-      page.locator("#landing-nav-dropdown").getByRole("link", { name: "Jadwal Lab" }),
+      page.locator("#landing-nav-links").getByRole("link", { name: "Jadwal Lab" }),
     ).toBeVisible();
     await assertNoHorizontalOverflow(page);
   });

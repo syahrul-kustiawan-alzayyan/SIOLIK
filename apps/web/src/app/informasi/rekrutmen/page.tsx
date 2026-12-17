@@ -1,11 +1,11 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import Link from "next/link";
 import { api, fileUrl, uploadPublicFile } from "@/lib/api";
 import { Icon } from "@/components/Icon";
 import { Modal } from "@/components/Modal";
 import { PublicShell } from "@/components/PublicShell";
+import { PublicPageHero } from "@/components/PublicPageHero";
 import { usePageCopy } from "@/lib/use-page-copy";
 
 type OpenPeriod = {
@@ -230,31 +230,23 @@ export default function RekrutmenInfoPage() {
 
   return (
     <PublicShell>
-      <section id="rekrutmen" className="feature-band" style={{ paddingTop: 32 }}>
-        <Link href="/" className="back-link">
-          ← Kembali ke informasi laboratorium
-        </Link>
+      <PublicPageHero
+        id="rekrutmen"
+        eyebrow={copy.eyebrow}
+        title={copy.title}
+        note={copy.note}
+      >
+        <button
+          type="button"
+          className="btn btn-secondary"
+          onClick={() => setStatusOpen(true)}
+          aria-haspopup="dialog"
+        >
+          <Icon name="search" size={15} /> Cek status lamaran
+        </button>
+      </PublicPageHero>
 
-        <div className="section-head" style={{ marginTop: 12 }}>
-          <div>
-            <p className="hero-eyebrow" style={{ marginBottom: 8 }}>
-              {copy.eyebrow}
-            </p>
-            <h1 className="page-title" style={{ margin: 0 }}>
-              {copy.title}
-            </h1>
-            <p className="section-note">{copy.note}</p>
-          </div>
-          <button
-            type="button"
-            className="btn btn-secondary"
-            onClick={() => setStatusOpen(true)}
-            aria-haspopup="dialog"
-          >
-            <Icon name="search" size={15} /> Cek status lamaran
-          </button>
-        </div>
-
+      <section className="feature-band info-body">
         {successMsg && (
           <div className="alert alert-success" role="status" style={{ marginBottom: 16 }}>
             {successMsg}
