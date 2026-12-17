@@ -504,7 +504,7 @@ export default function PeminjamanInfoPage() {
         <div className="feature-grid cols-4" style={{ marginTop: 22, marginBottom: 18 }}>
           {STEPS.map((step) => (
             <article className="feature" key={step.n}>
-              <div style={{ fontFamily: "var(--font-mono)", fontSize: 13.5, color: "var(--petrol-600)", marginBottom: 8 }}>
+              <div style={{ fontFamily: "var(--font-mono)", fontSize: 13.5, color: "var(--petrol)", marginBottom: 8 }}>
                 {step.n}
               </div>
               <h3>{step.title}</h3>

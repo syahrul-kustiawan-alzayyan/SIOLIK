@@ -5601,11 +5601,9 @@ button.tt-block:focus-visible {
   --lab-navy: #02173f;
   --lab-navy-800: #04204f;
   --lab-navy-700: #062b63;
-  --lab-cyan: #1fd3e8;
-  --lab-cyan-soft: #63e6f4;
-  --lab-ink-light: #e8f2ff;
-  --lab-muted: #a9c6ea;
-  --lab-line: rgba(31, 211, 232, 0.24);
+  --lab-ink-light: #eef2f8;
+  --lab-muted: #c2cddd;
+  --lab-line: rgba(255, 255, 255, 0.16);
   overflow-x: clip;
   background-color: var(--paper);
   background-image:
@@ -5613,13 +5611,23 @@ button.tt-block:focus-visible {
     linear-gradient(90deg, rgba(11, 99, 214, 0.045) 1px, transparent 1px);
   background-size: 32px 32px;
 }
+.landing .hero-eyebrow {
+  color: var(--lab-navy);
+}
+.landing .lab-card-cue {
+  color: var(--lab-navy);
+}
+.landing .tt-block {
+  background: linear-gradient(160deg, #0a3474 0%, #071f4d 100%);
+  border-left-color: #041633;
+}
 
 /* --- bilah navigasi atas ------------------------------------ */
 .landing-topbar {
   position: sticky;
   top: 0;
   z-index: 70;
-  background: rgba(2, 23, 63, 0.9);
+  background: rgba(2, 23, 63, 0.92);
   border-bottom: 1px solid var(--lab-line);
   backdrop-filter: blur(14px) saturate(130%);
 }
@@ -5653,37 +5661,37 @@ button.tt-block:focus-visible {
   min-height: 38px;
   padding: 0 14px;
   border-radius: 999px;
-  color: #c6dcf5;
+  color: #d9e2ee;
   font-size: 15px;
   font-weight: 500;
   transition: color 150ms ease, background 150ms ease;
 }
 .landing .landing-nav-link:hover {
   color: #fff;
-  background: rgba(31, 211, 232, 0.12);
+  background: rgba(255, 255, 255, 0.1);
   text-decoration: none;
 }
 .landing .landing-nav-link.is-active {
   color: var(--lab-navy);
-  background: var(--lab-cyan);
+  background: #fff;
   font-weight: 700;
 }
 .landing .landing-nav-links .btn {
   min-height: 38px;
   padding: 0 16px;
   border-radius: 999px;
-  border: 1px solid rgba(31, 211, 232, 0.5);
-  background: rgba(31, 211, 232, 0.12);
-  color: #eafcff;
+  border: 1px solid rgba(255, 255, 255, 0.45);
+  background: rgba(255, 255, 255, 0.08);
+  color: #fff;
   font-size: 14.5px;
   font-weight: 600;
   transition: background 150ms ease, color 150ms ease, border-color 150ms ease, box-shadow 150ms ease;
 }
 .landing .landing-nav-links .btn:hover {
-  background: var(--lab-cyan);
-  border-color: var(--lab-cyan);
+  background: #fff;
+  border-color: #fff;
   color: var(--lab-navy);
-  box-shadow: 0 0 22px rgba(31, 211, 232, 0.4);
+  box-shadow: 0 0 22px rgba(255, 255, 255, 0.22);
   text-decoration: none;
 }
 .landing .landing-nav-toggle {
@@ -5693,8 +5701,8 @@ button.tt-block:focus-visible {
 }
 .landing .landing-nav-toggle:hover {
   color: #fff;
-  border-color: var(--lab-cyan);
-  background: rgba(31, 211, 232, 0.14);
+  border-color: #fff;
+  background: rgba(255, 255, 255, 0.14);
 }
 
 /* --- hero beranda ------------------------------------------- */
@@ -5716,7 +5724,7 @@ button.tt-block:focus-visible {
   z-index: -2;
   pointer-events: none;
   background:
-    linear-gradient(to top, rgba(31, 211, 232, 0.5) 0, rgba(31, 211, 232, 0.5) 1px, transparent 1px),
+    linear-gradient(to top, rgba(255, 255, 255, 0.14) 0, rgba(255, 255, 255, 0.14) 1px, transparent 1px),
     linear-gradient(90deg, rgba(1, 13, 40, 0.92) 0%, rgba(1, 17, 48, 0.78) 34%, rgba(2, 22, 60, 0.45) 62%, rgba(2, 20, 55, 0.15) 100%),
     linear-gradient(180deg, rgba(1, 13, 38, 0.55) 0%, rgba(1, 13, 38, 0) 30%, rgba(1, 12, 34, 0.5) 100%),
     url("/newbackgroundlogindesktop.png") center / cover no-repeat,
@@ -5725,8 +5733,8 @@ button.tt-block:focus-visible {
 .landing .hero-home::before {
   inset: 0;
   background-image:
-    linear-gradient(rgba(31, 211, 232, 0.09) 1px, transparent 1px),
-    linear-gradient(90deg, rgba(31, 211, 232, 0.09) 1px, transparent 1px);
+    linear-gradient(rgba(255, 255, 255, 0.07) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(255, 255, 255, 0.07) 1px, transparent 1px);
   background-size: 32px 32px;
   mask-image: linear-gradient(90deg, #000 0%, rgba(0, 0, 0, 0.35) 48%, transparent 82%);
 }
@@ -5736,10 +5744,10 @@ button.tt-block:focus-visible {
   gap: 8px;
   margin-bottom: 20px;
   padding: 7px 14px;
-  border: 1px solid rgba(31, 211, 232, 0.36);
+  border: 1px solid rgba(255, 255, 255, 0.34);
   border-radius: 999px;
   background: rgba(2, 23, 63, 0.55);
-  color: var(--lab-cyan-soft);
+  color: #fff;
   font-family: var(--font-mono);
   font-size: 13.5px;
   letter-spacing: 0.02em;
@@ -5756,7 +5764,7 @@ button.tt-block:focus-visible {
   text-wrap: balance;
 }
 .landing .hero-home .hero-lead {
-  color: #c7dcf6;
+  color: #dbe3ef;
   font-size: 17.5px;
   line-height: 1.7;
 }
@@ -5768,15 +5776,15 @@ button.tt-block:focus-visible {
   padding: 11px 22px;
   border-radius: 10px;
   border-color: transparent;
-  background: linear-gradient(140deg, #1fb9e8 0%, #0b63d6 100%);
-  color: #fff;
-  font-weight: 600;
-  box-shadow: 0 14px 30px -14px rgba(31, 185, 232, 0.75);
-  transition: transform 150ms ease, box-shadow 150ms ease, filter 150ms ease;
+  background: #fff;
+  color: var(--lab-navy);
+  font-weight: 700;
+  box-shadow: 0 14px 30px -14px rgba(0, 0, 0, 0.55);
+  transition: transform 150ms ease, box-shadow 150ms ease, background 150ms ease;
 }
 .landing .hero-home .btn:hover {
-  filter: brightness(1.08);
-  box-shadow: 0 18px 36px -14px rgba(31, 185, 232, 0.85);
+  background: #eef2f8;
+  box-shadow: 0 18px 36px -14px rgba(0, 0, 0, 0.6);
   transform: translateY(-1px);
   text-decoration: none;
 }
@@ -5815,18 +5823,19 @@ button.tt-block:focus-visible {
   font-size: 13.5px;
 }
 .landing .hero-home .hero-visual {
-  border: 1px solid rgba(31, 211, 232, 0.32);
+  border: 1px solid rgba(255, 255, 255, 0.28);
   border-radius: 18px;
-  box-shadow:
-    0 40px 90px -40px rgba(0, 8, 26, 0.9),
-    0 0 60px -24px rgba(31, 211, 232, 0.45);
+  box-shadow: 0 40px 90px -40px rgba(0, 8, 26, 0.9);
 }
 .landing .hero-home .hero-visual-caption {
-  border: 1px solid rgba(31, 211, 232, 0.25);
+  border: 1px solid rgba(255, 255, 255, 0.22);
 }
 .landing .hero-home .hero-visual-caption .badge {
-  background: rgba(31, 211, 232, 0.2);
-  color: #b8f6ff;
+  background: rgba(255, 255, 255, 0.16);
+  color: #fff;
+}
+.landing .hero-home .hero-visual-caption > span:last-child {
+  color: #dbe3ef;
 }
 
 /* --- pita identitas ----------------------------------------- */
@@ -5839,7 +5848,7 @@ button.tt-block:focus-visible {
   border: 1px solid var(--lab-line);
   border-radius: 16px;
   background:
-    radial-gradient(120% 180% at 0% 0%, rgba(31, 211, 232, 0.16) 0%, transparent 48%),
+    radial-gradient(120% 180% at 0% 0%, rgba(255, 255, 255, 0.09) 0%, transparent 48%),
     linear-gradient(120deg, #04204f 0%, #071f4d 55%, #0b2a61 100%);
   box-shadow: 0 26px 60px -34px rgba(2, 23, 63, 0.8);
 }
@@ -5847,7 +5856,7 @@ button.tt-block:focus-visible {
   border-left-color: rgba(255, 255, 255, 0.14);
 }
 .landing .identity-item span {
-  color: var(--lab-cyan-soft);
+  color: #cfd9e6;
 }
 .landing .identity-item strong {
   color: #fff;
@@ -5869,9 +5878,9 @@ button.tt-block:focus-visible {
   font-weight: 500;
 }
 .landing .info-icon {
-  background: linear-gradient(145deg, #1fb9e8 0%, #0b4fa3 100%);
+  background: linear-gradient(145deg, #1b4f9c 0%, #08285c 100%);
   color: #fff;
-  box-shadow: 0 10px 20px -12px rgba(31, 185, 232, 0.8);
+  box-shadow: 0 10px 20px -12px rgba(2, 23, 63, 0.55);
 }
 .landing .info-card {
   border-color: #d5e3f5;
@@ -5879,7 +5888,7 @@ button.tt-block:focus-visible {
   box-shadow: 0 18px 38px -32px rgba(16, 42, 84, 0.42);
 }
 .landing .lab-card-public:hover {
-  border-color: var(--lab-cyan);
+  border-color: #0b3f8f;
   box-shadow: 0 24px 50px -28px rgba(6, 60, 120, 0.45);
 }
 .landing .feature-grid {
@@ -5901,11 +5910,11 @@ button.tt-block:focus-visible {
   position: relative;
   gap: 16px;
   padding: 20px 22px;
-  border: 1px solid rgba(31, 211, 232, 0.22);
+  border: 1px solid rgba(255, 255, 255, 0.16);
   border-radius: 16px;
   background:
-    linear-gradient(140deg, rgba(31, 211, 232, 0.12) 0%, transparent 42%),
-    linear-gradient(140deg, #062b63 0%, #041b46 100%);
+    linear-gradient(140deg, rgba(255, 255, 255, 0.08) 0%, transparent 42%),
+    linear-gradient(140deg, #0b2a5e 0%, #041b46 100%);
   color: #fff;
   box-shadow: 0 22px 46px -34px rgba(2, 23, 63, 0.9);
   transition: transform 160ms ease, border-color 160ms ease, box-shadow 160ms ease, background 160ms ease;
@@ -5928,15 +5937,15 @@ button.tt-block:focus-visible {
   font-size: 14px;
 }
 .landing .menu-card > svg:last-child {
-  color: var(--lab-cyan-soft);
+  color: #dbe3ef;
   transition: transform 160ms ease;
 }
 .landing .menu-card:hover {
-  border-color: rgba(31, 211, 232, 0.7);
+  border-color: rgba(255, 255, 255, 0.42);
   background:
-    linear-gradient(140deg, rgba(31, 211, 232, 0.2) 0%, transparent 48%),
+    linear-gradient(140deg, rgba(255, 255, 255, 0.12) 0%, transparent 48%),
     linear-gradient(140deg, #0a3474 0%, #052352 100%);
-  box-shadow: 0 26px 54px -30px rgba(2, 23, 63, 0.95), 0 0 30px -16px rgba(31, 211, 232, 0.6);
+  box-shadow: 0 26px 54px -30px rgba(2, 23, 63, 0.95), 0 0 30px -16px rgba(255, 255, 255, 0.18);
   transform: translateY(-2px);
 }
 .landing .menu-card:hover > svg:last-child {
@@ -5949,8 +5958,8 @@ button.tt-block:focus-visible {
   border-radius: 16px;
   padding: 26px 28px;
   background:
-    radial-gradient(90% 140% at 100% 0%, rgba(31, 211, 232, 0.16) 0%, transparent 55%),
-    linear-gradient(140deg, #062b63 0%, #03183e 100%);
+    radial-gradient(90% 140% at 100% 0%, rgba(255, 255, 255, 0.08) 0%, transparent 55%),
+    linear-gradient(140deg, #0b2a5e 0%, #03183e 100%);
   box-shadow: 0 26px 60px -36px rgba(2, 23, 63, 0.85);
 }
 .landing .contact-card .info-icon {
@@ -5960,25 +5969,35 @@ button.tt-block:focus-visible {
   color: #fff;
 }
 .landing .contact-card p {
-  color: #c7dcf6;
+  color: #dbe3ef;
 }
 .landing .contact-card .info-hint {
   color: var(--lab-muted);
   opacity: 1;
 }
 .landing .contact-card .back-link {
-  color: var(--lab-cyan-soft);
+  color: #fff;
 }
 .landing .contact-card .back-link:hover {
-  color: #fff;
+  color: #dbe3ef;
+  text-decoration: underline;
 }
 
 /* --- kaki halaman ------------------------------------------- */
 .landing .landing-foot {
   border-top: 1px solid var(--lab-line);
   background:
-    radial-gradient(80% 120% at 0% 0%, rgba(31, 211, 232, 0.12) 0%, transparent 45%),
+    radial-gradient(80% 120% at 0% 0%, rgba(255, 255, 255, 0.06) 0%, transparent 45%),
     var(--lab-navy-800);
+}
+.landing .landing-foot .foot-contact-item svg {
+  color: #fff;
+}
+.landing .landing-foot .foot-contact-label {
+  color: #cfd9e6;
+}
+.landing .landing-foot .foot-copy {
+  color: #cfd9e6;
 }
 
 /* --- kepala halaman informasi (subhalaman) ------------------ */
@@ -6008,8 +6027,8 @@ button.tt-block:focus-visible {
   z-index: -1;
   pointer-events: none;
   background-image:
-    linear-gradient(rgba(31, 211, 232, 0.09) 1px, transparent 1px),
-    linear-gradient(90deg, rgba(31, 211, 232, 0.09) 1px, transparent 1px);
+    linear-gradient(rgba(255, 255, 255, 0.07) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(255, 255, 255, 0.07) 1px, transparent 1px);
   background-size: 32px 32px;
   mask-image: linear-gradient(90deg, #000 0%, rgba(0, 0, 0, 0.3) 55%, transparent 88%);
 }
@@ -6023,13 +6042,13 @@ button.tt-block:focus-visible {
   align-items: center;
   gap: 6px;
   margin-bottom: 24px;
-  color: #a9c6ea;
+  color: #d7e0ec;
   font-size: 14.5px;
   font-weight: 500;
 }
 .info-hero .info-hero-back:hover {
-  color: var(--lab-cyan-soft);
-  text-decoration: none;
+  color: #fff;
+  text-decoration: underline;
 }
 .info-hero-head {
   display: flex;
@@ -6045,7 +6064,7 @@ button.tt-block:focus-visible {
 .info-hero .hero-eyebrow {
   display: inline-block;
   margin: 0 0 12px;
-  color: var(--lab-cyan-soft);
+  color: #fff;
   font-family: var(--font-mono);
   font-size: 14px;
   font-weight: 500;
@@ -6064,7 +6083,7 @@ button.tt-block:focus-visible {
 .info-hero .section-note {
   margin: 14px 0 0;
   max-width: 64ch;
-  color: #c7dcf6;
+  color: #dbe3ef;
   font-size: 17px;
   line-height: 1.65;
 }
@@ -6075,7 +6094,7 @@ button.tt-block:focus-visible {
   flex-wrap: wrap;
 }
 .info-hero .field label {
-  color: #bcd6f5;
+  color: #e2e8f2;
 }
 .info-hero select,
 .info-hero .input {
@@ -6087,17 +6106,17 @@ button.tt-block:focus-visible {
 .info-hero .btn-secondary {
   min-height: 44px;
   padding: 10px 18px;
-  border: 1px solid rgba(31, 211, 232, 0.55);
+  border: 1px solid rgba(255, 255, 255, 0.55);
   border-radius: 10px;
-  background: rgba(2, 23, 63, 0.5);
-  color: #eafcff;
+  background: rgba(255, 255, 255, 0.08);
+  color: #fff;
   font-weight: 600;
   backdrop-filter: blur(6px);
   transition: background 150ms ease, color 150ms ease, border-color 150ms ease;
 }
 .info-hero .btn-secondary:hover {
-  background: var(--lab-cyan);
-  border-color: var(--lab-cyan);
+  background: #fff;
+  border-color: #fff;
   color: var(--lab-navy);
 }
 .landing .info-body {
@@ -6113,14 +6132,14 @@ button.tt-block:focus-visible {
   transition: background 140ms ease, color 140ms ease, border-color 140ms ease;
 }
 .landing .day-chip-row .chip:hover {
-  border-color: var(--petrol-600);
-  color: var(--petrol-600);
+  border-color: #0b3f8f;
+  color: #0b3f8f;
 }
 .landing .day-chip-row .chip.is-active {
-  border-color: #0b4fa3;
-  background: linear-gradient(140deg, #1272e0 0%, #07387c 100%);
+  border-color: #0b3f8f;
+  background: linear-gradient(140deg, #0b3f8f 0%, #06275c 100%);
   color: #fff;
-  box-shadow: 0 10px 20px -12px rgba(11, 99, 214, 0.7);
+  box-shadow: 0 10px 20px -12px rgba(2, 23, 63, 0.55);
 }
 
 /* --- galeri halaman ----------------------------------------- */
@@ -6185,7 +6204,7 @@ button.tt-block:focus-visible {
     align-items: stretch;
     gap: 4px;
     padding: 12px;
-    border: 1px solid rgba(31, 211, 232, 0.28);
+    border: 1px solid rgba(255, 255, 255, 0.2);
     border-radius: 14px;
     background: #04204f;
     box-shadow: 0 24px 60px -20px rgba(0, 10, 30, 0.85);
