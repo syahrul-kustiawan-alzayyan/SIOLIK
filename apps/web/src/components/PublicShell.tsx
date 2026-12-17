@@ -6,7 +6,6 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { api } from "@/lib/api";
 import { getSiteContent, getSiteSettings } from "@/lib/site";
-import { BrandIcon } from "./Brand";
 import { Icon } from "./Icon";
 
 const LINKS = [
@@ -52,13 +51,14 @@ export function PublicShell({ children }: { children: ReactNode }) {
       <header className="landing-topbar">
         <nav className="landing-nav" aria-label="Navigasi informasi">
           <Link href="/" className="brand-inline" aria-label="SIOLIK - Beranda informasi">
-            <span className="rail-mark rail-mark-image" aria-hidden="true">
-              <BrandIcon size={32} priority />
-            </span>
-            <span>
-              <span className="brand-name">SIOLIK</span>
-              <span className="brand-sub">Ilkom ITG</span>
-            </span>
+            <img
+              src="/brand/SIOLIK%20Digital%20Orbit%20Logo.png"
+              alt=""
+              className="brand-logo"
+              width={2172}
+              height={724}
+              decoding="async"
+            />
           </Link>
 
           <button
@@ -107,13 +107,15 @@ export function PublicShell({ children }: { children: ReactNode }) {
       <footer className="landing-foot">
         <div className="landing-foot-inner">
           <div className="foot-identity">
-            <span className="rail-mark rail-mark-image" aria-hidden="true">
-              <BrandIcon size={30} priority />
-            </span>
-            <span>
-              <span className="foot-brand-name">SIOLIK</span>
-              <span className="foot-brand-sub">Institut Teknologi Garut</span>
-            </span>
+            <img
+              src="/brand/SIOLIK%20Digital%20Orbit%20Logo.png"
+              alt="SIOLIK - Sistem Informasi Operasional Laboratorium Ilmu Komputer"
+              className="foot-logo"
+              width={2172}
+              height={724}
+              loading="lazy"
+              decoding="async"
+            />
           </div>
 
           <div className="foot-contact">
