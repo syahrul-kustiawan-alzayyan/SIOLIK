@@ -104,29 +104,69 @@ export function fileUrl(path?: string | null) {
   return path.startsWith("http") ? path : `${API_BASE}${path}`;
 }
 
-/** Kunci localStorage untuk pilihan periode, difilter per peran agar pilihan
- * periode pada satu peran (mis. koordinator) tidak menimpa pilihan peran lain
- * (mis. kaprodi) yang berbagi perangkat yang sama. */
+const PERIOD_BY_ROLE_KEY = "labops.periodeByRole";
+
+function readPeriodByRole(): Record<string, string> {
+  if (typeof window === "undefined") return {};
+  try {
+    const raw = localStorage.getItem(PERIOD_BY_ROLE_KEY);
+    return raw ? JSON.parse(raw) : {};
+  } catch {
+    return {};
+  }
+}
+
+function writePeriodByRole(map: Record<string, string>) {
+  if (typeof window === "undefined") return;
+  try {
+    localStorage.setItem(PERIOD_BY_ROLE_KEY, JSON.stringify(map));
+  } catch {
+    /* abaikan jika localStorage tidak tersedia */
+  }
+}
+
+/** Kunci localStorage untuk pilihan periode per role. Pilihan periode
+ * disimpan sebagai objek `{ role: periodeId }` di satu kunci localStorage,
+ * sehingga pilihan periode pada satu peran (mis. koordinator) tidak
+ * menimpa pilihan peran lain (mis. kaprodi). */
 export function periodeStorageKey(role?: string): string {
   const r = (role || "").trim();
   return r ? `labops.selectedPeriodeId:${r}` : "labops.selectedPeriodeId";
 }
 
-/** Mengembalikan ID periode yang dipilih pengguna dari localStorage.
- * Pilihan periode difilter per peran (berdasarkan `labops.userRole` bila
- * role tidak disertakan), sehingga setiap peran memiliki pilihan periode sendiri. */
+/** Mengembalikan ID periode yang dipilih untuk sebuah role dari localStorage.
+ * Jika role tidak disertakan, dibaca dari `labops.userRole` (yang diset saat
+ * login). Setiap role memiliki pilihan periode sendiri yang tidak saling
+ * mempengaruhi role lain. */
 export function getSelectedPeriodeId(role?: string): string | null {
   if (typeof window === "undefined") return null;
   try {
     const resolvedRole = role || localStorage.getItem("labops.userRole") || "";
-    return localStorage.getItem(periodeStorageKey(resolvedRole)) || null;
+    if (!resolvedRole) return null;
+    return readPeriodByRole()[resolvedRole] || null;
   } catch {
     return null;
   }
 }
 
+/** Menyimpan pilihan periode untuk sebuah role ke localStorage. */
+export function setSelectedPeriodeId(role: string, periodeId: string): void {
+  if (typeof window === "undefined") return;
+  const map = readPeriodByRole();
+  map[role] = periodeId;
+  writePeriodByRole(map);
+}
+
+/** Menghapus pilihan periode untuk sebuah role dari localStorage. */
+export function removeSelectedPeriodeId(role: string): void {
+  if (typeof window === "undefined") return;
+  const map = readPeriodByRole();
+  delete map[role];
+  writePeriodByRole(map);
+}
+
 /** Menambahkan parameter periodeId ke URL query jika ada periode yang dipilih.
- * Pilihan periode difilter per peran melalui getSelectedPeriodeId. */
+ * Pilihan periode difilter per role melalui getSelectedPeriodeId. */
 export function withPeriode(params: Record<string, string | undefined>): Record<string, string | undefined> {
   const periodeId = getSelectedPeriodeId();
   if (periodeId) params.periodeId = periodeId;
