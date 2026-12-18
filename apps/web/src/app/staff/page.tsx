@@ -175,7 +175,6 @@ export default function StaffPage() {
   const uniqueInstruktur = new Set(flatRows.filter((r) => r.instrukturId !== UNASSIGNED).map((r) => r.instrukturId)).size;
   const totalSesi = flatRows.length;
   const totalAsisten = new Set(flatRows.flatMap((r) => r.asisten.map((a) => a.nama))).size;
-  const totalDosen = new Set(flatRows.flatMap((r) => (r.dosenNama ? [r.dosenNama] : []))).size;
   const unassigned = flatRows.filter((r) => r.instrukturId === UNASSIGNED).length;
   const staffItems = useMemo<CourseStaffItem[]>(
     () =>
@@ -315,13 +314,6 @@ export default function StaffPage() {
       </div>
 
       <div className="ops-strip reveal reveal-2">
-        <div className="ops-stat">
-          <span className="ops-stat-label">
-            <Icon name="book" size={14} /> Dosen pengampu
-          </span>
-          <span className="ops-stat-value">{totalDosen}</span>
-          <span className="ops-stat-note">tercatat pada mata kuliah</span>
-        </div>
         <div className="ops-stat">
           <span className="ops-stat-label">
             <Icon name="staff" size={14} /> Instruktur
