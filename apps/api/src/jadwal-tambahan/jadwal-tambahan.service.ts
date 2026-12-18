@@ -31,10 +31,11 @@ export class JadwalTambahanService {
     }
     if (q.status) where.status = q.status;
     if (q.periodeId) {
-      // Ajuan lama (periodeId null) tetap terlihat untuk peninjau agar tidak
-      // hilang dari daftar hanya karena dibuat sebelum pemilihan periode.
+      // Saat periode dipilih, tampilkan hanya ajuan dari periode tersebut.
+      // Ajuan tanpa periode (legacy) tidak ditampilkan di tampilan periode
+      // tertentu agar tidak muncul di setiap semester.
       if (actor.role === "ADMIN_SYSTEM" || actor.role === "COORDINATOR") {
-        where.OR = [...(where.OR || []), { periodeId: q.periodeId }, { periodeId: null }];
+        where.periodeId = q.periodeId;
       } else {
         where.periodeId = q.periodeId;
       }
