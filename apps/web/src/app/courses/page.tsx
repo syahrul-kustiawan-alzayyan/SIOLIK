@@ -208,9 +208,14 @@ export default function CoursesPage() {
   }, [courses]);
 
   function teamFrom(source: any): Team {
-    const asisten = Array.isArray(source.asistenNama)
-      ? source.asistenNama
-      : (source.asisten || []).map((a: any) => a?.nama).filter(Boolean);
+    let asisten: string[];
+    if (Array.isArray(source.asistenNama)) {
+      asisten = source.asistenNama;
+    } else if (typeof source.asistenNama === "string") {
+      asisten = splitNames(source.asistenNama);
+    } else {
+      asisten = (source.asisten || []).map((a: any) => a?.nama).filter(Boolean);
+    }
     return {
       dosenNama: source.dosenNama || "",
       instrukturId: source.instrukturId || "",
