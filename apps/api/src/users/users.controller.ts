@@ -25,9 +25,9 @@ export class UsersController {
   // Rute statis harus dideklarasikan sebelum ":id" agar tidak tertangkap sebagai id.
   @Get("dosen")
   @Roles("ADMIN_SYSTEM", "COORDINATOR", "KAPRODI")
-  findDosen(@Req() req: Request) {
+  findDosen(@Query() q: any, @Req() req: Request) {
     const user = (req as any).user;
-    return this.users.findDosen({ id: user.sub, role: user.role, prodiId: user.prodiId });
+    return this.users.findDosen(q, { id: user.sub, role: user.role, prodiId: user.prodiId });
   }
 
   @Get(":id")

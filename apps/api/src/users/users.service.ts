@@ -172,63 +172,87 @@ export class UsersService {
   }
 
   /**
-   * Daftar instruktur (pengguna berperan INSTRUKTUR) beserta prodi dan mata
-   * kuliah yang diampu. Dosen dan asisten dosen bukan akun pengguna sehingga
-   * tidak muncul di sini; datanya tersimpan sebagai teks pada mata kuliah.
+   * Daftar dosen pengampu yang dihimpun dari data teks `MataKuliah.dosenNama`.
+   * Dosen bukan akun pengguna sehingga tidak punya email/status akun; data yang
+   * dikembalikan berupa nama, prodi, mata kuliah yang diampu, dan daftar asisten.
+   * Kaprodi otomatis dibatasi ke mata kuliah prodinya.
    */
-  async findDosen(actor?: Actor) {
+  async findDosen(q: { periodeId?: string } = {}, actor?: Actor) {
     const scopeProdiId = actor?.role === "KAPRODI" ? actor.prodiId : null;
     if (actor?.role === "KAPRODI" && !scopeProdiId) {
       throw new ForbiddenException("Akun kaprodi belum terhubung dengan prodi");
     }
 
-    const instruktur = await this.prisma.user.findMany({
-      where: { deletedAt: null, role: "INSTRUKTUR" },
+    const courses = await this.prisma.mataKuliah.findMany({
+      where: {
+        deletedAt: null,
+        dosenNama: { not: null },
+        ...(scopeProdiId ? { prodiId: scopeProdiId } : {}),
+        ...(q.periodeId ? { periodeId: q.periodeId } : {}),
+      },
       select: {
         id: true,
+        kode: true,
         nama: true,
-        email: true,
-        nim: true,
-        role: true,
-        subRoles: true,
+        sks: true,
+        semester: true,
         status: true,
+        dosenNama: true,
+        asistenNama: true,
         prodiId: true,
-        createdAt: true,
         prodi: { select: { id: true, kode: true, nama: true } },
-        mataKuliahInstruktur: {
-          where: { deletedAt: null },
-          select: {
-            id: true,
-            kode: true,
-            nama: true,
-            sks: true,
-            semester: true,
-            status: true,
-            prodiId: true,
-            prodi: { select: { id: true, kode: true, nama: true } },
-            periode: { select: { id: true, nama: true } },
-          },
-          orderBy: { kode: "asc" },
-        },
+        periode: { select: { id: true, nama: true } },
       },
-      orderBy: { nama: "asc" },
+      orderBy: { kode: "asc" },
     });
 
-    const items = instruktur
-      .map((d) => {
-        const courses = scopeProdiId
-          ? d.mataKuliahInstruktur.filter((c) => c.prodiId === scopeProdiId)
-          : d.mataKuliahInstruktur;
-        const prodiMap = new Map<string, { id: string; kode: string; nama: string }>();
-        if (d.prodi && (!scopeProdiId || d.prodi.id === scopeProdiId)) {
-          prodiMap.set(d.prodi.id, d.prodi);
-        }
-        for (const c of courses) {
-          if (c.prodi) prodiMap.set(c.prodi.id, c.prodi);
-        }
-        return { ...d, mataKuliahInstruktur: courses, prodiList: [...prodiMap.values()] };
+    type ProdiRef = { id: string; kode: string; nama: string };
+    type DosenCourse = (typeof courses)[number] & { dosenNama: string };
+    type DosenAgg = {
+      id: string;
+      nama: string;
+      prodiMap: Map<string, ProdiRef>;
+      mataKuliah: DosenCourse[];
+      asistenSet: Set<string>;
+    };
+
+    const grouped = new Map<string, DosenAgg>();
+    for (const course of courses) {
+      const nama = String(course.dosenNama || "").trim();
+      if (!nama) continue;
+      let row = grouped.get(nama);
+      if (!row) {
+        row = {
+          id: nama,
+          nama,
+          prodiMap: new Map<string, ProdiRef>(),
+          mataKuliah: [],
+          asistenSet: new Set<string>(),
+        };
+        grouped.set(nama, row);
+      }
+      row.mataKuliah.push({ ...course, dosenNama: nama });
+      if (course.prodi) row.prodiMap.set(course.prodi.id, course.prodi);
+      for (const asisten of course.asistenNama || []) {
+        const namaAsisten = String(asisten || "").trim();
+        if (namaAsisten) row.asistenSet.add(namaAsisten);
+      }
+    }
+
+    const items = [...grouped.values()]
+      .map((row) => {
+        const prodiList = [...row.prodiMap.values()].sort((a, b) => a.nama.localeCompare(b.nama));
+        const asistenList = [...row.asistenSet].sort((a, b) => a.localeCompare(b));
+        return {
+          id: row.id,
+          nama: row.nama,
+          prodiList,
+          mataKuliah: row.mataKuliah,
+          asistenList,
+          totalSks: row.mataKuliah.reduce((total, c) => total + (c.sks || 0), 0),
+        };
       })
-      .filter((d) => !scopeProdiId || d.prodiList.some((p) => p.id === scopeProdiId));
+      .sort((a, b) => a.nama.localeCompare(b.nama));
 
     const scopeProdi = scopeProdiId
       ? await this.prisma.prodi.findUnique({

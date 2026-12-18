@@ -180,7 +180,7 @@ rekrutmen/insentif, bukan sebagai `User.role`.
 | `/attendance/validate` | semua peran | Hanya dibuka dari QR KM kelas; tanpa menu |
 | `/inventory` | admin, koordinator | Aset, kondisi, mutasi |
 | `/staff` | admin, koordinator, kaprodi | Instruktur, asisten & dosen pengampu |
-| `/dosen` | admin, koordinator, kaprodi | Daftar instruktur, prodi, dan mata kuliah |
+| `/dosen` | admin, koordinator, kaprodi | Daftar dosen pengampu, prodi, dan mata kuliah |
 | `/recruitment` | admin, koordinator, kaprodi | Periode & lamaran asisten |
 | `/notifications` | semua peran | Daftar notifikasi |
 | `/courses` | admin, koordinator, kaprodi | Manajemen mata kuliah & kelas |
@@ -205,7 +205,7 @@ Endpoint di bawah `/public/*` tidak memakai guard.
 
 ### Users
 - `GET  /users?search=&role=&status=&page=&pageSize=`
-- `GET  /users/dosen` — daftar instruktur + prodi & mata kuliah (kaprodi otomatis dibatasi ke prodinya)
+- `GET  /users/dosen` — daftar dosen (data teks mata kuliah) + prodi & mata kuliah yang diampu (kaprodi otomatis dibatasi ke prodinya)
 - `GET  /users/:id`
 - `POST /users` `{ nama, email, password, role?, periodeId? }`
 - `PUT  /users/:id`
@@ -251,7 +251,7 @@ Endpoint di bawah `/public/*` tidak memakai guard.
 - `GET  /courses`
 - `GET  /courses/:id`
 - `POST /courses`
-- `POST /courses/personel` — tambah pengajar (dosen/instruktur/asdos)
+- `POST /courses/personel` — buat akun pengajar instruktur (dosen/asisten dosen berupa data teks)
 - `PUT  /courses/:id`
 - `DELETE /courses/:id`
 - `POST /courses/:id/kelas`

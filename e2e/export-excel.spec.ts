@@ -26,11 +26,11 @@ const KASUS: KasusEkspor[] = [
     kolom: "Email",
   },
   {
-    nama: "instruktur",
+    nama: "dosen",
     path: "/dosen",
     tombol: /export excel/i,
-    berkas: /^instruktur-lab\.xlsx$/,
-    judul: "Daftar Instruktur dan Mata Kuliah",
+    berkas: /^dosen-lab\.xlsx$/,
+    judul: "Daftar Dosen dan Mata Kuliah",
     kolom: "Program Studi",
   },
   {

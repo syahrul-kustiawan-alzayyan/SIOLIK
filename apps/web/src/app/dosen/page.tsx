@@ -1,15 +1,14 @@
 ﻿"use client";
 
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { api } from "@/lib/api";
+import { api, getSelectedPeriodeId, withPeriode } from "@/lib/api";
 import { Icon } from "@/components/Icon";
 import { Modal } from "@/components/Modal";
 import { downloadExcel } from "@/lib/export";
-import { roleLabel } from "@/lib/roles";
 
 type ProdiRef = { id: string; kode: string; nama: string };
 
-type CourseRef = {
+type DosenCourse = {
   id: string;
   kode: string;
   nama: string;
@@ -19,32 +18,21 @@ type CourseRef = {
   prodiId: string | null;
   prodi: ProdiRef | null;
   periode: { id: string; nama: string } | null;
+  asistenNama: string[];
 };
 
 type DosenRow = {
   id: string;
   nama: string;
-  email: string;
-  nim: string | null;
-  role: string;
-  subRoles: string[];
-  status: string;
-  prodiId: string | null;
-  prodi: ProdiRef | null;
   prodiList: ProdiRef[];
-  mataKuliahInstruktur: CourseRef[];
+  mataKuliah: DosenCourse[];
+  asistenList: string[];
+  totalSks: number;
 };
 
 type DosenResponse = {
   items: DosenRow[];
   scope: { prodi: ProdiRef | null };
-};
-
-const ROLE_BADGE: Record<string, string> = {
-  KAPRODI: "badge-info",
-  INSTRUKTUR: "badge-info",
-  ADMIN_SYSTEM: "badge-danger",
-  COORDINATOR: "badge-info",
 };
 
 function initials(name?: string) {
@@ -80,7 +68,6 @@ export default function DosenPage() {
   const [msg, setMsg] = useState<{ type: string; text: string } | null>(null);
   const [search, setSearch] = useState("");
   const [filterProdi, setFilterProdi] = useState("");
-  const [filterStatus, setFilterStatus] = useState("");
   const [detail, setDetail] = useState<DosenRow | null>(null);
 
   const isKaprodi = me?.role === "KAPRODI";
@@ -90,22 +77,31 @@ export default function DosenPage() {
     setLoading(true);
     setMsg(null);
     try {
+      const qs = new URLSearchParams(
+        withPeriode({}) as Record<string, string>,
+      ).toString();
       const [meRes, data] = await Promise.all([
         api<{ user: any }>("/auth/me"),
-        api<DosenResponse>("/users/dosen"),
+        api<DosenResponse>("/users/dosen" + (qs ? `?${qs}` : "")),
       ]);
       setMe(meRes.user);
       setDosen(Array.isArray(data?.items) ? data.items : []);
       setScopeProdi(data?.scope?.prodi || null);
     } catch (e: any) {
-      setMsg({ type: "danger", text: e?.message || "Tidak dapat memuat data instruktur." });
+      setMsg({ type: "danger", text: e?.message || "Tidak dapat memuat data dosen." });
     } finally {
       setLoading(false);
     }
-  }, []);
+  }, [getSelectedPeriodeId()]);
 
   useEffect(() => {
     load();
+  }, [load]);
+
+  useEffect(() => {
+    const handler = () => load();
+    window.addEventListener("labops:periode-changed", handler);
+    return () => window.removeEventListener("labops:periode-changed", handler);
   }, [load]);
 
   const prodiOptions = useMemo(() => {
@@ -119,33 +115,36 @@ export default function DosenPage() {
   const stats = useMemo(() => {
     const prodiSet = new Set<string>();
     const courseSet = new Set<string>();
+    let totalSks = 0;
     for (const d of dosen) {
       for (const p of d.prodiList) prodiSet.add(p.id);
-      for (const c of d.mataKuliahInstruktur) courseSet.add(c.id);
+      for (const c of d.mataKuliah) {
+        if (courseSet.has(c.id)) continue;
+        courseSet.add(c.id);
+        totalSks += c.sks || 0;
+      }
     }
     return {
       total: dosen.length,
-      aktif: dosen.filter((d) => d.status === "ACTIVE").length,
       prodi: prodiSet.size,
       mataKuliah: courseSet.size,
+      totalSks,
     };
   }, [dosen]);
 
   const filtered = useMemo(() => {
     const q = search.trim().toLowerCase();
     return dosen.filter((d) => {
-      if (filterStatus && d.status !== filterStatus) return false;
       if (filterProdi && !d.prodiList.some((p) => p.id === filterProdi)) return false;
       if (!q) return true;
       const haystack = [
         d.nama,
-        d.email,
         ...d.prodiList.map((p) => `${p.kode} ${p.nama}`),
-        ...d.mataKuliahInstruktur.flatMap((c) => [c.kode, c.nama]),
+        ...d.mataKuliah.flatMap((c) => [c.kode, c.nama, ...(c.asistenNama || [])]),
       ];
       return haystack.some((value) => String(value || "").toLowerCase().includes(q));
     });
-  }, [dosen, search, filterProdi, filterStatus]);
+  }, [dosen, search, filterProdi]);
 
   function exportData() {
     if (filtered.length === 0) return;
@@ -153,54 +152,57 @@ export default function DosenPage() {
     for (const d of filtered) {
       const base = {
         Nama: d.nama,
-        Email: d.email,
-        Peran: roleLabel(d.role),
         Prodi: d.prodiList.map((p) => p.nama).join("; "),
-        Status: d.status === "ACTIVE" ? "Aktif" : "Nonaktif",
       };
-      if (d.mataKuliahInstruktur.length === 0) {
-        rows.push({ ...base, "Mata Kuliah": "", "Kode MK": "", SKS: "", Semester: "" });
+      if (d.mataKuliah.length === 0) {
+        rows.push({
+          ...base,
+          "Mata Kuliah": "",
+          "Kode MK": "",
+          SKS: "",
+          Semester: "",
+          Asisten: "",
+        });
         continue;
       }
-      for (const c of d.mataKuliahInstruktur) {
+      for (const c of d.mataKuliah) {
         rows.push({
           ...base,
           "Mata Kuliah": c.nama,
           "Kode MK": c.kode,
           SKS: c.sks,
           Semester: c.semester,
+          Asisten: (c.asistenNama || []).join("; "),
         });
       }
     }
-    void downloadExcel("instruktur-lab.xlsx", rows, {
-      title: "Daftar Instruktur dan Mata Kuliah",
+    void downloadExcel("dosen-lab.xlsx", rows, {
+      title: "Daftar Dosen dan Mata Kuliah",
       columns: [
         { key: "Nama", header: "Nama", width: 28 },
-        { key: "Email", header: "Email", width: 32 },
-        { key: "Peran", header: "Peran", width: 16 },
         { key: "Prodi", header: "Program Studi", width: 28 },
-        { key: "Status", header: "Status", width: 12 },
-        { key: "Mata Kuliah", header: "Mata Kuliah", width: 32 },
+        { key: "Mata Kuliah", header: "Mata Kuliah", width: 36 },
         { key: "Kode MK", header: "Kode MK", width: 12 },
         { key: "SKS", header: "SKS", width: 8 },
         { key: "Semester", header: "Semester", width: 12 },
+        { key: "Asisten", header: "Asisten Dosen", width: 36 },
       ],
     });
-    setMsg({ type: "success", text: `${filtered.length} instruktur diekspor ke Excel.` });
+    setMsg({ type: "success", text: `${filtered.length} dosen diekspor ke Excel.` });
   }
-
-  const detailProdi = detail ? pickProdi(detail, preferredProdiId) : null;
 
   return (
     <>
       <div className="page-header">
         <div>
           <p className="hero-eyebrow" style={{ marginBottom: 6 }}>
-            Manajemen data Â· Sumber daya manusia
+            Manajemen data - Sumber daya manusia
           </p>
-          <h1 className="page-title">Instruktur</h1>
+          <h1 className="page-title">Dosen</h1>
           <p className="page-subtitle">
-            Daftar instruktur beserta prodi dan mata kuliah yang diampu, lengkap dengan status akun. Data dosen dan asisten dosen tersimpan sebagai data mata kuliah.
+            Daftar dosen pengampu beserta prodi dan mata kuliah yang diampu. Dosen merupakan data
+            teks pada mata kuliah, bukan akun pengguna; data instruktur dan asisten dosen ada pada
+            menu Instruktur &amp; Asisten.
           </p>
         </div>
         <div className="page-actions">
@@ -224,24 +226,17 @@ export default function DosenPage() {
       {isKaprodi && (
         <div className="alert alert-info" role="note">
           Lingkup prodi: <strong>{scopeProdi?.nama || "prodi Anda"}</strong>. Daftar hanya mencakup
-          instruktur yang mengampu mata kuliah prodi ini.
+          dosen yang mengampu mata kuliah prodi ini.
         </div>
       )}
 
       <div className="ops-strip reveal">
         <div className="ops-stat">
           <span className="ops-stat-label">
-            <Icon name="users" size={14} /> Total instruktur
+            <Icon name="users" size={14} /> Total dosen
           </span>
           <span className="ops-stat-value">{stats.total}</span>
-          <span className="ops-stat-note">akun instruktur</span>
-        </div>
-        <div className="ops-stat">
-          <span className="ops-stat-label">
-            <Icon name="check" size={14} /> Akun aktif
-          </span>
-          <span className="ops-stat-value">{stats.aktif}</span>
-          <span className="ops-stat-note">{stats.total - stats.aktif} nonaktif</span>
+          <span className="ops-stat-note">dosen pengampu tercatat</span>
         </div>
         <div className="ops-stat">
           <span className="ops-stat-label">
@@ -255,7 +250,14 @@ export default function DosenPage() {
             <Icon name="book" size={14} /> Mata kuliah
           </span>
           <span className="ops-stat-value">{stats.mataKuliah}</span>
-          <span className="ops-stat-note">diampu seluruh instruktur</span>
+          <span className="ops-stat-note">diampu seluruh dosen</span>
+        </div>
+        <div className="ops-stat">
+          <span className="ops-stat-label">
+            <Icon name="check" size={14} /> Total SKS
+          </span>
+          <span className="ops-stat-value">{stats.totalSks}</span>
+          <span className="ops-stat-note">beban mata kuliah diampu</span>
         </div>
       </div>
 
@@ -263,11 +265,11 @@ export default function DosenPage() {
         <div className="staff-section-head">
           <div>
             <h2 className="staff-section-title" id="dosen-list-title">
-              Daftar instruktur
+              Daftar dosen
             </h2>
             <p className="staff-section-note">
-              Cari berdasarkan nama, email, prodi, atau mata kuliah. Buka Detail untuk melihat
-              seluruh mata kuliah yang diampu.
+              Cari berdasarkan nama dosen, prodi, mata kuliah, atau asisten. Buka Detail untuk
+              melihat seluruh mata kuliah yang diampu.
             </p>
           </div>
         </div>
@@ -282,7 +284,7 @@ export default function DosenPage() {
               <input
                 id="dosen-search"
                 className="input staff-search-input"
-                placeholder="Nama, email, prodi, atau mata kuliahâ€¦"
+                placeholder="Nama dosen, prodi, mata kuliah, atau asisten..."
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
               />
@@ -307,22 +309,8 @@ export default function DosenPage() {
               </select>
             </div>
           )}
-          <div className="staff-filter-field">
-            <label className="staff-filter-label" htmlFor="dosen-filter-status">
-              Status
-            </label>
-            <select
-              id="dosen-filter-status"
-              value={filterStatus}
-              onChange={(e) => setFilterStatus(e.target.value)}
-            >
-              <option value="">Semua status</option>
-              <option value="ACTIVE">Aktif</option>
-              <option value="INACTIVE">Nonaktif</option>
-            </select>
-          </div>
           <span className="staff-result-count" aria-live="polite">
-            {filtered.length} instruktur
+            {filtered.length} dosen
           </span>
         </div>
 
@@ -331,11 +319,11 @@ export default function DosenPage() {
         ) : filtered.length === 0 ? (
           <div className="empty">
             <Icon name="users" size={24} />
-            <p className="empty-title">Tidak ada instruktur pada filter ini</p>
+            <p className="empty-title">Tidak ada dosen pada filter ini</p>
             <p className="empty-text">
               {dosen.length === 0
-                ? "Belum ada akun instruktur pada lingkup Anda."
-                : "Ubah kata kunci atau filter prodi/status."}
+                ? "Belum ada data dosen pada lingkup Anda."
+                : "Ubah kata kunci atau filter prodi."}
             </p>
           </div>
         ) : (
@@ -343,10 +331,10 @@ export default function DosenPage() {
             <table className="table dosen-table">
               <thead>
                 <tr>
-                  <th>Instruktur</th>
+                  <th>Dosen</th>
                   <th>Program studi</th>
                   <th>Mata kuliah diampu</th>
-                  <th>Status</th>
+                  <th>Asisten dosen</th>
                   <th>
                     <span className="sr-only">Aksi</span>
                   </th>
@@ -357,7 +345,7 @@ export default function DosenPage() {
                   const prodi = pickProdi(d, preferredProdiId);
                   return (
                     <tr key={d.id}>
-                      <td data-label="Instruktur">
+                      <td data-label="Dosen">
                         <div className="dosen-person">
                           <span className="dosen-avatar" aria-hidden="true">
                             {initials(d.nama)}
@@ -365,11 +353,11 @@ export default function DosenPage() {
                           <div className="dosen-person-body">
                             <span className="dosen-name">
                               {d.nama}
-                              <span className={`badge ${ROLE_BADGE[d.role] || "badge-plain"} dosen-role-badge`}>
-                                {roleLabel(d.role)}
-                              </span>
+                              <span className="badge badge-info dosen-role-badge">Dosen</span>
                             </span>
-                            <span className="dosen-mail">{d.email}</span>
+                            <span className="dosen-mail">
+                              {d.mataKuliah.length} mata kuliah · {d.totalSks} SKS
+                            </span>
                           </div>
                         </div>
                       </td>
@@ -381,27 +369,30 @@ export default function DosenPage() {
                         )}
                       </td>
                       <td data-label="Mata kuliah diampu">
-                        {d.mataKuliahInstruktur.length === 0 ? (
+                        {d.mataKuliah.length === 0 ? (
                           <span className="dosen-muted">Belum ada mata kuliah</span>
                         ) : (
                           <div className="dosen-course-list">
-                            {d.mataKuliahInstruktur.map((c) => (
+                            {d.mataKuliah.map((c) => (
                               <div key={c.id} className="dosen-course">
                                 <span className="dosen-course-name">{c.nama}</span>
                                 <span className="dosen-course-meta">
                                   <span className="dosen-course-code">{c.kode}</span>
                                   <span>{c.sks} SKS</span>
                                   <span>Semester {c.semester}</span>
+                                  {c.prodi && <span>{c.prodi.nama}</span>}
                                 </span>
                               </div>
                             ))}
                           </div>
                         )}
                       </td>
-                      <td data-label="Status">
-                        <span className={`dosen-status${d.status === "ACTIVE" ? "" : " is-inactive"}`}>
-                          {d.status === "ACTIVE" ? "Aktif" : "Nonaktif"}
-                        </span>
+                      <td data-label="Asisten dosen">
+                        {d.asistenList.length === 0 ? (
+                          <span className="dosen-muted">Belum ada</span>
+                        ) : (
+                          <span className="dosen-status">{d.asistenList.length} asisten</span>
+                        )}
                       </td>
                       <td data-label="Aksi" className="dosen-action-cell">
                         <button
@@ -427,8 +418,8 @@ export default function DosenPage() {
           open
           onClose={() => setDetail(null)}
           title={detail.nama}
-          eyebrow="Profil instruktur"
-          subtitle={detail.email}
+          eyebrow="Profil dosen"
+          subtitle={`${detail.mataKuliah.length} mata kuliah diampu · ${detail.totalSks} SKS`}
           size="lg"
           footer={
             <button type="button" className="btn" onClick={() => setDetail(null)}>
@@ -438,26 +429,25 @@ export default function DosenPage() {
         >
           <div className="dosen-detail-grid">
             <div className="dosen-detail-item">
-              <span className="dosen-detail-label">Peran</span>
-              <span className="dosen-detail-value">{roleLabel(detail.role)}</span>
-            </div>
-            <div className="dosen-detail-item">
-              <span className="dosen-detail-label">Prodi</span>
+              <span className="dosen-detail-label">Program studi</span>
               <span className="dosen-detail-value">
-                {detailProdi?.nama || "Belum terhubung"}
-              </span>
-            </div>
-            <div className="dosen-detail-item">
-              <span className="dosen-detail-label">Status akun</span>
-              <span className={`dosen-status${detail.status === "ACTIVE" ? "" : " is-inactive"}`}>
-                {detail.status === "ACTIVE" ? "Aktif" : "Nonaktif"}
+                {detail.prodiList.map((p) => p.nama).join(", ") || "Belum terhubung"}
               </span>
             </div>
             <div className="dosen-detail-item">
               <span className="dosen-detail-label">Beban mengajar</span>
               <span className="dosen-detail-value">
-                {detail.mataKuliahInstruktur.length} mata kuliah Â·{" "}
-                {detail.mataKuliahInstruktur.reduce((total, c) => total + (c.sks || 0), 0)} SKS
+                {detail.mataKuliah.length} mata kuliah · {detail.totalSks} SKS
+              </span>
+            </div>
+            <div className="dosen-detail-item">
+              <span className="dosen-detail-label">Asisten dosen</span>
+              <span className="dosen-detail-value">{detail.asistenList.length} orang</span>
+            </div>
+            <div className="dosen-detail-item">
+              <span className="dosen-detail-label">Mata kuliah aktif</span>
+              <span className="dosen-detail-value">
+                {detail.mataKuliah.filter((c) => c.status === "AKTIF").length} mata kuliah
               </span>
             </div>
           </div>
@@ -465,17 +455,17 @@ export default function DosenPage() {
           <div className="ui-modal-section">
             <div className="dosen-detail-section-head">
               <span className="ui-modal-section-title">Mata kuliah yang diampu</span>
-              {detail.mataKuliahInstruktur.length > 0 && (
+              {detail.mataKuliah.length > 0 && (
                 <span className="dosen-detail-section-note">
-                  {detail.mataKuliahInstruktur.length} mata kuliah
+                  {detail.mataKuliah.length} mata kuliah
                 </span>
               )}
             </div>
-            {detail.mataKuliahInstruktur.length === 0 ? (
-              <p className="dosen-muted">Belum ada mata kuliah yang tercatat untuk instruktur ini.</p>
+            {detail.mataKuliah.length === 0 ? (
+              <p className="dosen-muted">Belum ada mata kuliah yang tercatat untuk dosen ini.</p>
             ) : (
               <div className="dosen-detail-courses">
-                {detail.mataKuliahInstruktur.map((c, index) => (
+                {detail.mataKuliah.map((c, index) => (
                   <div key={c.id} className="dosen-detail-course">
                     <span className="dosen-detail-course-index" aria-hidden="true">
                       {String(index + 1).padStart(2, "0")}
@@ -489,8 +479,15 @@ export default function DosenPage() {
                         {c.prodi && <span>{c.prodi.nama}</span>}
                         {c.periode && <span>{c.periode.nama}</span>}
                       </span>
+                      {c.asistenNama?.length > 0 && (
+                        <span className="dosen-detail-course-meta">
+                          <span>Asisten: {c.asistenNama.join(", ")}</span>
+                        </span>
+                      )}
                     </div>
-                    <span className={`badge ${c.status === "AKTIF" ? "badge-success" : "badge-muted"}`}>
+                    <span
+                      className={`badge ${c.status === "AKTIF" ? "badge-success" : "badge-muted"}`}
+                    >
                       {c.status === "AKTIF" ? "Aktif" : "Nonaktif"}
                     </span>
                   </div>
@@ -503,4 +500,3 @@ export default function DosenPage() {
     </>
   );
 }
-
