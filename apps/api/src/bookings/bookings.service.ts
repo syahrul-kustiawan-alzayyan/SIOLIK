@@ -53,7 +53,7 @@ export class BookingsService {
 
   async findAll(q: { peminjamId?: string; labId?: string; status?: string; from?: string; to?: string; page?: string | number; limit?: string | number; periodeId?: string }, actor?: { sub: string; role: string }) {
     const where: any = { deletedAt: null };
-    if (actor?.role === "USER" && actor.sub) where.peminjamId = actor.sub;
+    if (actor?.role === "INSTRUKTUR" && actor.sub) where.peminjamId = actor.sub;
     else if (q.peminjamId) where.peminjamId = q.peminjamId;
     if (q.labId) where.labId = q.labId;
     if (q.status) where.status = q.status;
@@ -88,7 +88,7 @@ export class BookingsService {
       },
     });
     if (!booking || booking.deletedAt) throw new NotFoundException("Peminjaman tidak ditemukan");
-    if (actor && actor.role === "USER" && booking.peminjamId !== actor.sub) {
+    if (actor?.role === "INSTRUKTUR" && actor.sub && booking.peminjamId !== actor.sub) {
       throw new ForbiddenException("Tidak berhak melihat peminjaman ini");
     }
     return booking;

@@ -54,12 +54,8 @@ export class JadwalTambahanService {
   }
 
   async create(dto: CreateJadwalTambahanDto, actor: Actor, periodeId: string | undefined) {
-    if (
-      actor.role !== "ADMIN_SYSTEM" &&
-      actor.role !== "INSTRUKTUR" &&
-      actor.role !== "ASISTEN_DOSEN"
-    ) {
-      throw new ForbiddenException("Hanya instruktur atau asisten dosen yang dapat mengajukan jadwal tambahan.");
+    if (actor?.role !== "ADMIN_SYSTEM" && actor?.role !== "INSTRUKTUR") {
+      throw new ForbiddenException("Hanya instruktur yang dapat mengajukan jadwal tambahan.");
     }
 
     // Tanggal wajib dan tidak boleh di masa lalu.
@@ -82,13 +78,12 @@ export class JadwalTambahanService {
     if (dto.mataKuliahId) {
       const course = await this.prisma.mataKuliah.findFirst({
         where: { id: dto.mataKuliahId, deletedAt: null, status: "AKTIF" },
-        select: { id: true, nama: true, instrukturId: true, asistenIds: true },
+        select: { id: true, nama: true, instrukturId: true, asistenNama: true },
       });
       if (!course) throw new NotFoundException("Mata kuliah tidak ditemukan.");
       const milik =
         actor.role === "ADMIN_SYSTEM" ||
-        course.instrukturId === actor.sub ||
-        course.asistenIds.includes(actor.sub);
+        course.instrukturId === actor.sub;
       if (!milik) {
         throw new ForbiddenException("Mata kuliah ini bukan milik Anda.");
       }
@@ -203,11 +198,11 @@ export class JadwalTambahanService {
     const course = existing.mataKuliahId
       ? await this.prisma.mataKuliah.findFirst({
           where: { id: existing.mataKuliahId, deletedAt: null },
-          select: { id: true, asistenIds: true },
+          select: { id: true, asistenNama: true },
         })
       : await this.prisma.mataKuliah.findFirst({
           where: { deletedAt: null, nama: existing.mataKuliah },
-          select: { id: true, asistenIds: true },
+          select: { id: true, asistenNama: true },
         });
 
     const jadwal = await this.prisma.schedule.create({
@@ -216,8 +211,8 @@ export class JadwalTambahanService {
         mataKuliahId: course?.id ?? existing.mataKuliahId ?? null,
         mataKuliah: existing.mataKuliah,
         kelas: existing.kelas,
-        pengampuId: existing.instrukturId,
-        asistenIds: course?.asistenIds ?? [],
+        pengampuNama: existing.instruktur?.nama ?? null,
+        asistenNama: course?.asistenNama ?? [],
         hari,
         jamMulai: existing.jamMulai,
         jamSelesai: existing.jamSelesai,

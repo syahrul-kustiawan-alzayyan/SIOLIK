@@ -20,7 +20,7 @@ export class ReportsService {
       this.prisma.issue.count({ where: { deletedAt: null, status: { notIn: ["SELESAI", "DITOLAK"] }, dueAt: { lt: today }, ...perFilter } }),
       this.prisma.schedule.findMany({
         where: { hari, deletedAt: null, status: "AKTIF", tanggalMulai: { lte: today }, tanggalSelesai: { gte: today }, ...perFilter },
-        include: { lab: { select: { kode: true, nama: true } }, pengampu: { select: { nama: true } } },
+        include: { lab: { select: { kode: true, nama: true } } },
         orderBy: { jamMulai: "asc" },
       }),
       this.prisma.attendance.count({ where: { scannedAt: { gte: today, lt: tomorrow }, deletedAt: null, ...perFilter } }),

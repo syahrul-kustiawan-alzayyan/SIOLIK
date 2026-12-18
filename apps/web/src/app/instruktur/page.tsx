@@ -26,7 +26,6 @@ type Course = {
   kode: string;
   nama: string;
   instrukturId: string | null;
-  asistenIds: string[];
   kelas: string[];
   jadwalHariIni: Array<{
     kelas: string;
@@ -38,8 +37,8 @@ type Course = {
   team: Array<{
     id: string;
     nama: string;
-    email: string;
-    subRoles: string[];
+    email?: string | null;
+    subRoles?: string[];
     peran: string;
   }>;
 };
@@ -74,8 +73,16 @@ type ScheduleItem = {
   tanggalMulai: string;
   tanggalSelesai: string;
   lab?: { kode?: string; nama?: string } | null;
+  pengampuNama?: string | null;
   pengampu?: { nama?: string } | null;
-  course?: { id?: string; kode?: string; nama?: string } | null;
+  course?: {
+    id?: string;
+    kode?: string;
+    nama?: string;
+    dosenNama?: string | null;
+    instruktur?: { nama?: string } | null;
+  } | null;
+  asistenNama?: string[] | null;
   asisten?: Array<{ id: string; nama: string }>;
 };
 
@@ -211,8 +218,6 @@ export default function InstrukturDashboardPage() {
     () => courses.filter((c) => me?.id && c.instrukturId === me.id).length,
     [courses, me],
   );
-  const asAsisten = Math.max(0, courses.length - asInstruktur);
-  const isAsdos = me?.role === "ASISTEN_DOSEN";
   const greeting = me?.nama ? me.nama.split(" ")[0] : "Rekan";
   const activeLabs = new Set(todaySchedules.map((s) => s.labId)).size;
 
@@ -242,7 +247,7 @@ export default function InstrukturDashboardPage() {
       <div className="page-header">
         <div>
           <p className="hero-eyebrow" style={{ marginBottom: 6 }}>
-            Panel {isAsdos ? "asisten dosen" : "instruktur"} · {HARI[todayDow]}, {fmtDate(todayIso)}
+            Panel instruktur · {HARI[todayDow]}, {fmtDate(todayIso)}
           </p>
           <h1 className="page-title">Selamat datang, {greeting}</h1>
           <p className="page-subtitle">
@@ -250,10 +255,8 @@ export default function InstrukturDashboardPage() {
             mahasiswa dalam satu papan kerja.
           </p>
           <div style={{ display: "flex", alignItems: "center", gap: 10, flexWrap: "wrap" }}>
-            <span className={`badge ${isAsdos ? "badge-muted" : "badge-info"}`}>
-              {isAsdos ? "Asisten dosen" : "Instruktur"}
-            </span>
-            <span style={{ color: "var(--ink-soft)", fontSize: 12 }}>{asInstruktur} instruktur · {asAsisten} asisten</span>
+            <span className="badge badge-info">Instruktur</span>
+            <span style={{ color: "var(--ink-soft)", fontSize: 12 }}>{asInstruktur} mata kuliah diampu</span>
           </div>
         </div>
         <div className="page-actions">
@@ -292,9 +295,7 @@ export default function InstrukturDashboardPage() {
                 <Icon name="book" size={14} /> Mata kuliah
               </span>
               <span className="ops-stat-value">{courses.length}</span>
-              <span className="ops-stat-note">
-                {asInstruktur} instruktur · {asAsisten} asisten
-              </span>
+              <span className="ops-stat-note">{asInstruktur} mata kuliah diampu</span>
             </div>
             <div className={`ops-stat ${todaySchedules.length ? "is-alert" : ""}`}>
               <span className="ops-stat-label">
@@ -349,7 +350,7 @@ export default function InstrukturDashboardPage() {
                   <p className="instr-focus-meta">
                     Kelas {focusSession.kelas || "-"} ·{" "}
                     {focusSession.lab?.kode || "Lab belum ditentukan"} ·{" "}
-                    {focusSession.pengampu?.nama || "Belum ada pengampu"}
+                    {focusSession.pengampuNama || focusSession.course?.instruktur?.nama || "Belum ada pengampu"}
                   </p>
                 </>
               ) : (
@@ -477,7 +478,7 @@ export default function InstrukturDashboardPage() {
                           <div className="instr-timeline-title">{s.mataKuliah}</div>
                           <div className="instr-timeline-meta">
                             {s.kelas || "-"} · {s.lab?.kode || "Lab belum ditentukan"} ·{" "}
-                            {s.pengampu?.nama || "Belum ada pengampu"}
+                            {s.pengampuNama || s.course?.instruktur?.nama || "Belum ada pengampu"}
                           </div>
                         </div>
                         <div className="instr-timeline-act">
@@ -541,7 +542,7 @@ export default function InstrukturDashboardPage() {
                   <Icon name="book" size={22} />
                   <p className="empty-title">Belum ada mata kuliah</p>
                   <p className="empty-text">
-                    Anda belum tercatat sebagai instruktur atau asisten dosen pada mata kuliah aktif.
+                    Anda belum tercatat sebagai instruktur pada mata kuliah aktif.
                   </p>
                 </div>
               ) : (
@@ -558,7 +559,7 @@ export default function InstrukturDashboardPage() {
                     {courses.map((c) => {
                       const stats = courseStats.get(c.id);
                       const pct = stats?.total ? Math.round((stats.hadir / stats.total) * 100) : 0;
-                      const peran = c.instrukturId === me?.id ? "INSTRUKTUR" : "ASISTEN_DOSEN";
+                      const peran = "INSTRUKTUR";
                       return (
                         <tr key={c.id}>
                           <td>

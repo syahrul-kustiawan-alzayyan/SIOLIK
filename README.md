@@ -90,11 +90,11 @@ Buka http://localhost:3000. Halaman publik menampilkan jadwal; login untuk menge
 
 `pnpm db:seed` menjalankan `prisma/seed_all.js`, yang mengurutkan seluruh tahapan:
 
-1. `seed_full.js` — lab, dosen, jadwal, mahasiswa, enrollment, inventaris, peminjaman, kendala, rekrutmen
+1. `seed_full.js` — lab, dosen, jadwal, inventaris, peminjaman, kendala, rekrutmen
 2. `backfill_mata_kuliah.js` — data MataKuliah yang diturunkan dari jadwal
 3. `seed.prodi-periode.js` — prodi, periode akademik, akun kaprodi
-4. `seed_personel.js` — 10 instruktur, 20 asisten dosen, dan penugasan ke mata kuliah
-5. `seed_demo_attendance.js` — absensi demo pertemuan 1–8 untuk instruktur dan asisten dosen
+4. `seed_personel.js` — 10 akun instruktur, data teks dosen/asisten, dan penugasan ke mata kuliah
+5. `seed_demo_attendance.js` — absensi demo pertemuan 1–8 untuk instruktur
 
 Tahap 2 wajib setelah tahap 1 (MataKuliah berasal dari Schedule), tahap 4
 wajib setelah tahap 2 (penugasan personel menunjuk MataKuliah), dan tahap 5
@@ -128,17 +128,14 @@ Seluruh akun di bawah dibuat oleh `pnpm db:seed`.
 | --- | --- | --- |
 | Admin sistem | `admin@labops.local` | `admin123` |
 | Koordinator lab | `koordinator@labops.local` | `koord123` |
-| Pimpinan (LEADER) | `prodi@labops.local` | `prodi123` |
 | Kaprodi TIF | `kaprodi-tif@labops.local` | `kaprodi123` |
 | Kaprodi SIS | `kaprodi-sis@labops.local` | `kaprodi123` |
 | Instruktur (10) | `gilang.ramadhan@labops.local` … `daffa.aldyananta@labops.local` | `instruktur123` |
-| Dosen (contoh) | `drdedekurniadimkom@labops.local` | `dosen123` |
-| Mahasiswa (contoh) | `mhs01@labops.local` | `mhs123` |
 
-Dosen lain memakai pola `<slug nama>@labops.local` dengan kata sandi `dosen123`.
-Mahasiswa `mhs01`–`mhs12` memakai `mhs123`. Asisten dosen mengikuti
-`prisma/seed_personel.js` (20 akun berbasis nama, mis.
-`tabina.athifa@labops.local`) dengan kata sandi `asisten123`.
+Dosen dan asisten dosen bukan akun pengguna: nama keduanya disimpan sebagai
+data teks pada `MataKuliah.dosenNama`, `MataKuliah.asistenNama`,
+`Schedule.pengampuNama`, dan `Schedule.asistenNama`, lalu ditampilkan di UI
+(halaman Mata Kuliah, Instruktur & Asisten, dan Jadwal).
 
 Instruktur mengikuti data personel terbaru di `prisma/seed_personel.js`; daftar
 lengkap email dan kata sandinya tersedia di halaman `/login`.
@@ -148,15 +145,18 @@ instruktur baru memakai email lengkap, mis. `gilang.ramadhan@labops.local`.
 
 ## Peran
 
+Sistem hanya memiliki 4 peran pengguna:
+
 | Peran | Keterangan |
 | --- | --- |
 | `ADMIN_SYSTEM` | Admin sistem, akses penuh |
 | `COORDINATOR` | Koordinator lab, 6 menu utama |
-| `LEADER` | Pimpinan, monitoring laporan dan rekap absensi |
 | `KAPRODI` | Kepala program studi, menu prodi miliknya |
 | `INSTRUKTUR` | Pengajar praktikum, dasbor sendiri |
-| `ASISTEN_DOSEN` | Assistantstructor, dasbor sendiri |
-| `USER` | Dosen dan mahasiswa (dibedakan lewat `subRoles`) |
+
+Dosen dan asisten dosen bukan peran akun; keduanya adalah data teks pada mata
+kuliah dan jadwal. Label `ASISTEN_DOSEN` hanya dipakai sebagai tipe data
+rekrutmen/insentif, bukan sebagai `User.role`.
 
 ## Halaman web
 
@@ -168,26 +168,26 @@ instruktur baru memakai email lengkap, mis. `gilang.ramadhan@labops.local`.
 | `/informasi/peminjaman` | publik | Pengajuan peminjaman tanpa login |
 | `/informasi/kendala` | publik | Pelaporan kendala tanpa login |
 | `/informasi/rekrutmen` | publik | Lowongan & lamaran instruktur/asdos |
-| `/dashboard` | admin, user,_leader | Papan kerja hari ini |
+| `/dashboard` | admin, koordinator | Papan kerja hari ini |
 | `/koordinator` | admin, koordinator | Dasbor khusus koordinator |
-| `/kaprodi` | admin, leader, kaprodi | Dasbor program studi |
-| `/instruktur` | instruktur, asdos | Dasbor pengajar |
+| `/kaprodi` | admin, kaprodi | Dasbor program studi |
+| `/instruktur` | instruktur | Dasbor pengajar |
 | `/schedules` | semua peran | Jadwal lab, filter, detail sesi |
-| `/bookings` | admin, koordinator, user, leader | Pengajuan & persetujuan peminjaman |
-| `/issues` | admin, koordinator, user, leader | Tiket kendala, triage, riwayat |
-| `/attendance` | admin, user, leader, instruktur, asdos | Scan QR sesi, rekap |
-| `/attendance/admin` | admin, leader | Statistik & rekap absensi |
-| `/attendance/validate` | admin, koordinator, user, leader, instruktur, asdos | Hanya dibuka dari QR KM kelas; tanpa menu |
-| `/inventory` | admin, koordinator, user, leader, instruktur, asdos | Aset, kondisi, mutasi |
-| `/staff` | admin, koordinator, user, leader, instruktur, asdos | Instruktur & asisten dosen |
-| `/dosen` | admin, koordinator, kaprodi | Daftar dosen, prodi, dan mata kuliah |
-| `/recruitment` | semua peran | Periode & lamaran asisten |
+| `/bookings` | admin, koordinator, instruktur | Pengajuan & persetujuan peminjaman |
+| `/issues` | admin, koordinator, kaprodi | Tiket kendala, triage, riwayat |
+| `/attendance` | admin, kaprodi, instruktur | Scan QR sesi, rekap |
+| `/attendance/admin` | admin | Statistik & rekap absensi |
+| `/attendance/validate` | semua peran | Hanya dibuka dari QR KM kelas; tanpa menu |
+| `/inventory` | admin, koordinator | Aset, kondisi, mutasi |
+| `/staff` | admin, koordinator, kaprodi | Instruktur, asisten & dosen pengampu |
+| `/dosen` | admin, koordinator, kaprodi | Daftar instruktur, prodi, dan mata kuliah |
+| `/recruitment` | admin, koordinator, kaprodi | Periode & lamaran asisten |
 | `/notifications` | semua peran | Daftar notifikasi |
-| `/courses` | admin, koordinator | Manajemen mata kuliah & kelas |
+| `/courses` | admin, koordinator, kaprodi | Manajemen mata kuliah & kelas |
 | `/labs` | admin, koordinator | Manajemen lab & token QR |
-| `/reports` | admin, leader | Laporan & analitik |
-| `/prodi` | admin, leader, kaprodi | Rekap per program studi |
-| `/insentif` | admin, leader, kaprodi, instruktur, asdos | Rekap insentif, tarif, ekspor Excel |
+| `/reports` | admin | Laporan & analitik |
+| `/prodi` | admin | Rekap per program studi |
+| `/insentif` | admin, kaprodi, instruktur | Rekap insentif, tarif, ekspor Excel |
 | `/audit` | admin | Jejak audit |
 | `/users` | admin | Manajemen pengguna |
 
@@ -205,9 +205,9 @@ Endpoint di bawah `/public/*` tidak memakai guard.
 
 ### Users
 - `GET  /users?search=&role=&status=&page=&pageSize=`
-- `GET  /users/dosen` — daftar dosen + prodi & mata kuliah (kaprodi otomatis dibatasi ke prodinya)
+- `GET  /users/dosen` — daftar instruktur + prodi & mata kuliah (kaprodi otomatis dibatasi ke prodinya)
 - `GET  /users/:id`
-- `POST /users` `{ nama, email, password, role?, subRoles? }`
+- `POST /users` `{ nama, email, password, role?, periodeId? }`
 - `PUT  /users/:id`
 - `PATCH /users/:id/deactivate`
 - `PATCH /users/:id/reset-password` `{ password }`
@@ -382,9 +382,10 @@ Laporan HTML tersimpan di `playwright-report/`, artefak kegagalan di `test-resul
   bersama ada di `apps/api/src/common/time.ts`.
 - Autentikasi memakai JWT access/refresh di cookie httpOnly; middleware web
   melindungi rute berdasarkan peran, API memvalidasi ulang lewat guard.
-- Instruktur dan asisten dosen memakai `role` langsung, bukan sub-peran.
-  Klasifikasi peran pengajar di modul absensi menyduh `role` lebih dulu dan
-  memakai `subRoles` sebagai penanda akun lama.
+- Pengguna hanya memiliki empat peran: `ADMIN_SYSTEM`, `COORDINATOR`, `KAPRODI`,
+  dan `INSTRUKTUR`. Instruktur adalah peran per-periode. Dosen dan asisten dosen
+  bukan akun pengguna; nama keduanya disimpan sebagai data teks pada mata kuliah
+  dan jadwal, lalu ditampilkan di UI.
 - Persetujuan peminjaman berjalan dalam transaksi dan memeriksa konflik jadwal.
 - Penyimpanan berkas memakai driver lokal (`./uploads`) dengan whitelist tipe
   MIME dan ekstensi.

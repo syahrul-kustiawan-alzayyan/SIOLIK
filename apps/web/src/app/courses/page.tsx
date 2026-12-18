@@ -20,7 +20,7 @@ type KelasForm = {
   semester: string;
 };
 
-type Team = { dosenId: string; instrukturId: string; asistenIds: string[] };
+type Team = { dosenNama: string; instrukturId: string; asistenNama: string };
 
 function currentTerm() {
   const now = new Date();
@@ -71,9 +71,9 @@ const EMPTY_FORM = {
   semester: 1,
   deskripsi: "",
   prodiId: "",
-  dosenId: "",
+  dosenNama: "",
   instrukturId: "",
-  asistenIds: [] as string[],
+  asistenNama: "",
 };
 
 /** Halaman manajemen mata kuliah: CRUD, tim pengajar, dan tugas prodi. */
@@ -177,7 +177,7 @@ export default function CoursesPage() {
       return (
         c.kode?.toLowerCase().includes(q) ||
         c.nama?.toLowerCase().includes(q) ||
-        c.dosen?.nama?.toLowerCase().includes(q) ||
+        c.dosenNama?.toLowerCase().includes(q) ||
         c.instruktur?.nama?.toLowerCase().includes(q) ||
         c.prodi?.nama?.toLowerCase().includes(q) ||
         c.prodi?.kode?.toLowerCase().includes(q) ||
@@ -200,7 +200,7 @@ export default function CoursesPage() {
   const stats = useMemo(() => {
     const totalKelas = courses.reduce((sum, c) => sum + (c.kelas?.length || 0), 0);
     const lengkap = courses.filter(
-      (c) => c.dosen && c.instruktur && (c.asisten?.length || 0) > 0 && (c.kelas?.length || 0) > 0,
+      (c) => c.dosenNama && c.instruktur && (c.asisten?.length || 0) > 0 && (c.kelas?.length || 0) > 0,
     ).length;
     const labIds = new Set<string>();
     for (const c of courses) for (const k of c.kelas || []) if (k.labId) labIds.add(k.labId);
@@ -208,11 +208,21 @@ export default function CoursesPage() {
   }, [courses]);
 
   function teamFrom(source: any): Team {
+    const asisten = Array.isArray(source.asistenNama)
+      ? source.asistenNama
+      : (source.asisten || []).map((a: any) => a?.nama).filter(Boolean);
     return {
-      dosenId: source.dosenId || "",
+      dosenNama: source.dosenNama || "",
       instrukturId: source.instrukturId || "",
-      asistenIds: source.asistenIds || [],
+      asistenNama: asisten.join(", "),
     };
+  }
+
+  function splitNames(value: string): string[] {
+    return String(value || "")
+      .split(",")
+      .map((s) => s.trim())
+      .filter(Boolean);
   }
 
   async function create(e: React.FormEvent) {
@@ -224,6 +234,8 @@ export default function CoursesPage() {
         method: "POST",
         body: {
           ...form,
+          dosenNama: form.dosenNama || undefined,
+          asistenNama: splitNames(form.asistenNama),
           prodiId: form.prodiId || undefined,
           sks: Number(form.sks),
           semester: Number(form.semester),
@@ -269,6 +281,8 @@ export default function CoursesPage() {
         method: "PUT",
         body: {
           ...editForm,
+          dosenNama: editForm.dosenNama || undefined,
+          asistenNama: splitNames(editForm.asistenNama),
           prodiId: editForm.prodiId || undefined,
           sks: Number(editForm.sks),
           semester: Number(editForm.semester),
@@ -751,7 +765,7 @@ export default function CoursesPage() {
           <div className="course-grid" style={{ marginTop: 16 }}>
             {visible.map((course, idx) => {
               const asistenCount = (course.asisten || []).length;
-              const dosenNama = course.dosen?.nama || "Belum ditentukan";
+              const dosenNama = course.dosenNama || "Belum ditentukan";
               const instrukturNama = course.instruktur?.nama || "Belum ditentukan";
               const isAktif = course.status === "AKTIF";
               const kelasCount = (course.kelas?.length || 0);
@@ -937,12 +951,12 @@ export default function CoursesPage() {
                   <div className="mk-section-body">
                     <div className="mk-team-grid">
                       <div className="mk-team-card">
-                        <div className="mk-team-avatar petrol" aria-label={`Dosen: ${detailCourse.dosen?.nama || "Belum ditentukan"}`}>
-                          {initials(detailCourse.dosen?.nama)}
+                        <div className="mk-team-avatar petrol" aria-label={`Dosen: ${detailCourse.dosenNama || "Belum ditentukan"}`}>
+                          {initials(detailCourse.dosenNama)}
                         </div>
                         <div className="mk-team-info">
                           <div className="mk-team-label">Dosen pengampu</div>
-                          <div className="mk-team-value">{detailCourse.dosen?.nama || "Belum ditentukan"}</div>
+                          <div className="mk-team-value">{detailCourse.dosenNama || "Belum ditentukan"}</div>
                         </div>
                       </div>
                       <div className="mk-team-card">
@@ -960,14 +974,14 @@ export default function CoursesPage() {
                         <div className="mk-team-label mk-sub-label">Asisten dosen</div>
                         <div className="mk-chip-row">
                           {(detailCourse.asisten || []).map((a: any) => (
-                            <span key={a.id} className="mk-chip">
-                              {a.nim ? `${a.nim} - ` : ""}{a.nama}
+                            <span key={a.nama} className="mk-chip">
+                              {a.nama}
                             </span>
                           ))}
                         </div>
                       </div>
                     )}
-                    {!detailCourse.dosen?.nama && !detailCourse.instruktur?.nama && (detailCourse.asisten || []).length === 0 && (
+                    {!detailCourse.dosenNama && !detailCourse.instruktur?.nama && (detailCourse.asisten || []).length === 0 && (
                       <div className="mk-empty-team">
                         <span className="mk-empty-team-icon" aria-hidden="true">
                           <Icon name="alert" size={12} />
@@ -1205,30 +1219,13 @@ function TeamFields({
   onUsersChange: (next: any[]) => void;
 }) {
   const [open, setOpen] = useState(false);
-  const [tipe, setTipe] = useState("DOSEN");
   const [nama, setNama] = useState("");
   const [email, setEmail] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [note, setNote] = useState<string | null>(null);
 
-  const dosen = users.filter(
-    (u) => u.subRoles?.includes("DOSEN") || ["COORDINATOR", "ADMIN_SYSTEM"].includes(u.role),
-  );
-  const instruktur = users.filter(
-    (u) => u.role === "INSTRUKTUR" || u.subRoles?.includes("INSTRUKTUR"),
-  );
-  const asisten = users.filter(
-    (u) => u.role === "ASISTEN_DOSEN" || u.subRoles?.includes("ASISTEN_DOSEN"),
-  );
-
-  function toggleAsisten(id: string) {
-    onChange({
-      asistenIds: team.asistenIds.includes(id)
-        ? team.asistenIds.filter((x) => x !== id)
-        : [...team.asistenIds, id],
-    });
-  }
+  const instruktur = users.filter((u) => u.role === "INSTRUKTUR");
 
   async function addPersonel(e: React.FormEvent) {
     e.preventDefault();
@@ -1238,15 +1235,13 @@ function TeamFields({
     try {
       const user = await api<any>("/courses/personel", {
         method: "POST",
-        body: { nama, email, tipe },
+        body: { nama, email, tipe: "INSTRUKTUR" },
       });
       onUsersChange([user, ...users]);
-      if (tipe === "DOSEN") onChange({ dosenId: user.id });
-      else if (tipe === "INSTRUKTUR") onChange({ instrukturId: user.id });
-      else onChange({ asistenIds: [...team.asistenIds, user.id] });
+      onChange({ instrukturId: user.id });
       setNama("");
       setEmail("");
-      setNote(`${user.nama} ditambahkan dengan kata sandi awal Labops123.`);
+      setNote(`${user.nama} ditambahkan sebagai akun instruktur dengan kata sandi awal Labops123.`);
     } catch (err: any) {
       setError(err.message);
     } finally {
@@ -1259,14 +1254,13 @@ function TeamFields({
       <div className="form-row" style={{ marginTop: 16 }}>
         <div className="field">
           <label className="field-label">Dosen pengampu</label>
-          <select className="input" value={team.dosenId} onChange={(e) => onChange({ dosenId: e.target.value })}>
-            <option value="">Belum ditentukan</option>
-            {dosen.map((u) => (
-              <option key={u.id} value={u.id}>
-                {u.nama}
-              </option>
-            ))}
-          </select>
+          <input
+            className="input"
+            placeholder="Nama dosen pengampu"
+            value={team.dosenNama}
+            onChange={(e) => onChange({ dosenNama: e.target.value })}
+          />
+          <span className="field-hint">Data teks, bukan akun pengguna.</span>
         </div>
         <div className="field">
           <label className="field-label">Instruktur</label>
@@ -1288,39 +1282,21 @@ function TeamFields({
 
       <div className="field" style={{ marginTop: 16 }}>
         <label className="field-label">Asisten dosen</label>
-        {asisten.length === 0 ? (
-          <span className="field-hint">Belum ada asisten dosen terdaftar.</span>
-        ) : (
-          <div className="chip-row">
-            {asisten.map((u) => (
-              <button
-                type="button"
-                key={u.id}
-                className={`chip ${team.asistenIds.includes(u.id) ? "is-active" : ""}`}
-                onClick={() => toggleAsisten(u.id)}
-                aria-pressed={team.asistenIds.includes(u.id)}
-              >
-                {u.nama}
-              </button>
-            ))}
-          </div>
-        )}
+        <input
+          className="input"
+          placeholder="Pisahkan dengan koma, mis. Nama A, Nama B"
+          value={team.asistenNama}
+          onChange={(e) => onChange({ asistenNama: e.target.value })}
+        />
+        <span className="field-hint">Data teks (nama asisten), bukan akun pengguna.</span>
       </div>
 
       <div className="personel-box">
         <button type="button" className="btn btn-secondary btn-sm" onClick={() => setOpen((v) => !v)}>
-          <Icon name={open ? "close" : "plus"} size={14} /> {open ? "Tutup personel baru" : "Tambah personel baru"}
+          <Icon name={open ? "close" : "plus"} size={14} /> {open ? "Tutup instruktur baru" : "Tambah instruktur baru"}
         </button>
         {open && (
           <form className="personel-form" onSubmit={addPersonel}>
-            <div className="field">
-              <label className="field-label">Tipe</label>
-              <select className="input" value={tipe} onChange={(e) => setTipe(e.target.value)}>
-                <option value="DOSEN">Dosen</option>
-                <option value="INSTRUKTUR">Instruktur</option>
-                <option value="ASISTEN_DOSEN">Asisten dosen</option>
-              </select>
-            </div>
             <div className="field">
               <label className="field-label">Nama</label>
               <input
@@ -1342,13 +1318,13 @@ function TeamFields({
             </div>
             <div className="field" style={{ marginTop: 8 }}>
               <button className="btn btn-primary" type="submit" disabled={busy}>
-                {busy ? "Menyimpan..." : "Simpan personel"}
+                {busy ? "Menyimpan..." : "Simpan instruktur"}
               </button>
             </div>
           </form>
         )}
         <p className="field-hint">
-          Personel baru dibuat sebagai akun pengguna dengan sub-peran sesuai tipe dan kata sandi awal Labops123.
+          Instruktur baru dibuat sebagai akun pengguna berperan INSTRUKTUR dengan kata sandi awal Labops123.
         </p>
         {note && <p className="field-hint">{note}</p>}
         {error && <p className="field-error">{error}</p>}

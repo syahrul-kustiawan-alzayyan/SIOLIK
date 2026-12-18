@@ -7,7 +7,8 @@ import { scopeFromRole, isPerPeriodeRole, periodeBerjalan } from "../common/user
 import { daysOverlap, findScheduleConflict, timeOverlap, timeToMin } from "../common/schedule-conflict";
 
 const PERSONEL_SELECT = { id: true, nama: true, email: true } as const;
-const PERSONEL_ROLES = ["DOSEN", "INSTRUKTUR", "ASISTEN_DOSEN"] as const;
+/** Hanya instruktur yang merupakan akun pengguna; dosen & asisten berupa data teks. */
+const PERSONEL_ROLES = ["INSTRUKTUR"] as const;
 type PersonelRole = (typeof PERSONEL_ROLES)[number];
 
 type KelasInput = {
@@ -67,7 +68,6 @@ export class CoursesService {
     const courses = await this.prisma.mataKuliah.findMany({
       where,
       include: {
-        dosen: { select: PERSONEL_SELECT },
         instruktur: { select: PERSONEL_SELECT },
         prodi: { select: { id: true, kode: true, nama: true, status: true } },
         schedules: {
@@ -86,7 +86,6 @@ export class CoursesService {
     const course = await this.prisma.mataKuliah.findFirst({
       where: { id, deletedAt: null, ...(scopedProdiId ? { prodiId: scopedProdiId } : {}) },
       include: {
-        dosen: { select: PERSONEL_SELECT },
         instruktur: { select: PERSONEL_SELECT },
         prodi: { select: { id: true, kode: true, nama: true, status: true } },
         schedules: {
@@ -112,16 +111,17 @@ export class CoursesService {
 
     const sks = this.intInRange(data?.sks, 3, 1, 12, "SKS");
     const semester = this.intInRange(data?.semester, 1, 1, 14, "Semester");
-    const dosenId = data?.dosenId || null;
+    const dosenNama = data?.dosenNama || null;
     const instrukturId = data?.instrukturId || null;
-    const asistenIds = this.cleanIds(data?.asistenIds);
-    await this.validatePersonel({ dosenId, instrukturId, asistenIds });
+    const asistenNama = this.cleanIds(data?.asistenNama);
+    await this.validatePersonel({ dosenNama, instrukturId, asistenNama });
 
     const kelas = await this.normalizeKelas(Array.isArray(data?.kelas) ? data.kelas : []);
     for (const k of kelas) await this.assertNoConflict(k);
 
     const periodeId = data?.periodeId || (await this.currentPeriodeId());
     const prodiId = data?.prodiId || null;
+    const instrukturNama = await this.instrukturName(instrukturId);
 
     const id = await this.prisma.$transaction(async (tx) => {
       const course = await tx.mataKuliah.create({
@@ -130,16 +130,16 @@ export class CoursesService {
           nama,
           sks,
           semester,
-          dosenId,
+          dosenNama,
           instrukturId,
-          asistenIds,
+          asistenNama,
           prodiId,
           deskripsi: data?.deskripsi ? String(data.deskripsi) : null,
           periodeId,
         },
       });
       for (const k of kelas) {
-        await tx.schedule.create({ data: this.toSchedule(course, k, periodeId) });
+        await tx.schedule.create({ data: this.toSchedule(course, k, periodeId, instrukturNama) });
       }
       return course.id;
     });
@@ -150,7 +150,7 @@ export class CoursesService {
         action: "CREATE_MATA_KULIAH",
         objectType: "MataKuliah",
         objectId: id,
-        newValue: { kode, nama, dosenId, instrukturId, asistenIds, kelas: kelas.map((k) => k.nama) },
+        newValue: { kode, nama, dosenNama, instrukturId, asistenNama, kelas: kelas.map((k) => k.nama) },
       });
     }
     return this.findOne(id);
@@ -172,14 +172,15 @@ export class CoursesService {
     const sks = data?.sks !== undefined ? this.intInRange(data.sks, existing.sks, 1, 12, "SKS") : existing.sks;
     const semester =
       data?.semester !== undefined ? this.intInRange(data.semester, existing.semester, 1, 14, "Semester") : existing.semester;
-    const dosenId = data?.dosenId !== undefined ? data.dosenId || null : existing.dosenId;
+    const dosenNama = data?.dosenNama !== undefined ? data.dosenNama || null : existing.dosenNama;
     const instrukturId = data?.instrukturId !== undefined ? data.instrukturId || null : existing.instrukturId;
-    const asistenIds = data?.asistenIds !== undefined ? this.cleanIds(data.asistenIds) : existing.asistenIds;
+    const asistenNama = data?.asistenNama !== undefined ? this.cleanIds(data.asistenNama) : existing.asistenNama;
     const status = data?.status !== undefined ? data.status : existing.status;
     if (!["AKTIF", "NONAKTIF"].includes(status)) throw new BadRequestException("Status mata kuliah tidak valid");
     const prodiId = data?.prodiId !== undefined ? data.prodiId || null : existing.prodiId;
-    await this.validatePersonel({ dosenId, instrukturId, asistenIds });
+    await this.validatePersonel({ dosenNama, instrukturId, asistenNama });
 
+    const instrukturNama = await this.instrukturName(instrukturId);
     await this.prisma.$transaction(async (tx) => {
       await tx.mataKuliah.update({
         where: { id },
@@ -188,9 +189,9 @@ export class CoursesService {
           nama,
           sks,
           semester,
-          dosenId,
+          dosenNama,
           instrukturId,
-          asistenIds,
+          asistenNama,
           prodiId,
           status,
           deskripsi: data?.deskripsi !== undefined ? data.deskripsi || null : existing.deskripsi,
@@ -203,8 +204,8 @@ export class CoursesService {
         where: { mataKuliahId: id, deletedAt: null },
         data: {
           mataKuliah: nama,
-          pengampuId: instrukturId ?? dosenId,
-          asistenIds,
+          pengampuNama: instrukturNama ?? dosenNama ?? null,
+          asistenNama,
           status: status === "NONAKTIF" ? "DIBATALKAN" : "AKTIF",
         },
       });
@@ -217,7 +218,7 @@ export class CoursesService {
         objectType: "MataKuliah",
         objectId: id,
         oldValue: existing,
-        newValue: { kode, nama, sks, semester, dosenId, instrukturId, asistenIds, status },
+        newValue: { kode, nama, sks, semester, dosenNama, instrukturId, asistenNama, status },
       });
     }
     return this.findOne(id);
@@ -259,8 +260,14 @@ export class CoursesService {
     await this.assertKelasNameFree(courseId, kelas.nama);
     await this.assertNoConflict(kelas);
 
+    const instrukturNama = await this.instrukturName((course as any).instrukturId);
     const created = await this.prisma.schedule.create({
-      data: this.toSchedule(course, kelas, (course as any).periodeId || (await this.currentPeriodeId())),
+      data: this.toSchedule(
+        course,
+        kelas,
+        (course as any).periodeId || (await this.currentPeriodeId()),
+        instrukturNama,
+      ),
     });
     if (actorId) {
       await this.audit.log({
@@ -345,14 +352,16 @@ export class CoursesService {
 
   // ---------------------------------------------------------- personel
 
-  /** Tambah personel pengajar langsung dari form mata kuliah. */
+  /** Tambah akun instruktur langsung dari form mata kuliah. Dosen & asisten bukan akun. */
   async createPersonel(data: any, actorId?: string) {
     const nama = String(data?.nama || "").trim();
     const email = String(data?.email || "").trim().toLowerCase();
     const tipe = String(data?.tipe || "").trim() as PersonelRole;
     if (!nama) throw new BadRequestException("Nama personel wajib diisi");
     if (!email) throw new BadRequestException("Email personel wajib diisi");
-    if (!PERSONEL_ROLES.includes(tipe)) throw new BadRequestException("Tipe personel tidak valid");
+    if (!PERSONEL_ROLES.includes(tipe)) {
+      throw new BadRequestException("Hanya instruktur yang dapat dibuat sebagai akun pengguna");
+    }
 
     const duplicate = await this.prisma.user.findUnique({ where: { email } });
     if (duplicate) throw new BadRequestException("Email sudah terdaftar");
@@ -361,18 +370,23 @@ export class CoursesService {
     if (password.length < 6) throw new BadRequestException("Kata sandi minimal 6 karakter");
     const passwordHash = await bcrypt.hash(password, 10);
 
+    const role = "INSTRUKTUR";
+    const periodeId = isPerPeriodeRole(role) ? await this.currentPeriodeId() : null;
+    if (isPerPeriodeRole(role) && !periodeId) {
+      throw new BadRequestException("Belum ada periode akademik yang sedang berjalan");
+    }
+
     const user = await this.prisma.user.create({
       data: {
         nama,
         email,
         passwordHash,
-        // Dosen tetap pengguna biasa (sub-peran DOSEN), sedangkan instruktur
-        // dan asisten dosen kini memakai peran langsung.
-        role: tipe === "DOSEN" ? "USER" : tipe,
-        subRoles: [tipe],
-        scope: scopeFromRole(tipe === "DOSEN" ? "USER" : tipe),
+        role,
+        subRoles: [],
+        scope: scopeFromRole(role),
+        periodeId,
       },
-      select: { id: true, nama: true, email: true, role: true, subRoles: true, status: true, scope: true },
+      select: { id: true, nama: true, email: true, role: true, subRoles: true, status: true, scope: true, periodeId: true },
     });
     if (actorId) {
       await this.audit.log({
@@ -380,7 +394,7 @@ export class CoursesService {
         action: "CREATE_USER",
         objectType: "User",
         objectId: user.id,
-        newValue: { nama, email, subRoles: [tipe], sumber: "mata kuliah" },
+        newValue: { nama, email, role, sumber: "mata kuliah" },
       });
     }
     return user;
@@ -395,22 +409,16 @@ export class CoursesService {
   }
 
   private async attachAsisten(courses: any[]) {
-    const ids = Array.from(new Set(courses.flatMap((c) => c.asistenIds || [])));
-    // asistenIds sekarang berisi NIM string (bukan user ID), karena akun asisten dihapus
-    const users = ids.length
-      ? await this.prisma.user.findMany({ where: { id: { in: ids } }, select: { id: true, nama: true, email: true, nim: true } })
-      : [];
-    const map = Object.fromEntries(users.map((u) => [u.id, u]));
+    const names = Array.from(new Set(courses.flatMap((c) => c.asistenNama || [])));
     return courses.map((course) => {
       const { schedules, ...rest } = course;
       return {
         ...rest,
-        asisten: (course.asistenIds || []).map((id: string) => {
-          // Jika id adalah NIM (tidak ditemukan di user table), buat object dummy
-          const found = map[id];
-          if (found) return found;
-          return { id, nama: id, email: null, nim: id };
-        }).filter(Boolean),
+        asisten: (course.asistenNama || []).map((nama: string) => ({
+          nama,
+          email: null,
+          nim: null,
+        })),
         // Urutkan kelas A, B, C, ... agar tampilan konsisten
         kelas: [...(schedules || [])].sort((a: any, b: any) =>
           String(a.kelas || "").localeCompare(String(b.kelas || ""), "id", {
@@ -436,12 +444,11 @@ export class CoursesService {
     return n;
   }
 
-  private async validatePersonel(params: { dosenId?: string | null; instrukturId?: string | null; asistenIds?: string[] }) {
+  private async validatePersonel(params: { dosenNama?: string | null; instrukturId?: string | null; asistenNama?: string[] }) {
     const checks: { label: string; id?: string | null }[] = [
-      { label: "Dosen pengampu", id: params.dosenId },
       { label: "Instruktur", id: params.instrukturId },
     ];
-    // asistenIds sekarang berisi NIM string (bukan user ID), skip validasi user
+    // dosenNama & asistenNama adalah teks data (bukan User), skip validasi user
     for (const { label, id } of checks) {
       if (!id) continue;
       const user = await this.prisma.user.findFirst({ where: { id, deletedAt: null }, select: { id: true } });
@@ -536,18 +543,19 @@ export class CoursesService {
   }
 
   private toSchedule(
-    course: { id: string; nama: string; dosenId: string | null; instrukturId: string | null; asistenIds: string[] },
+    course: { id: string; nama: string; dosenNama: string | null; instrukturId: string | null; asistenNama: string[] },
     kelas: NormalizedKelas,
     periodeId?: string | null,
+    instrukturNama?: string | null,
   ) {
     return {
       labId: kelas.labId,
       mataKuliahId: course.id,
       mataKuliah: course.nama,
       kelas: kelas.nama,
-      // Instruktur adalah pengampu sesi praktikum; dosen menjadi cadangan.
-      pengampuId: course.instrukturId ?? course.dosenId,
-      asistenIds: course.asistenIds || [],
+      // Pengampu sesi praktikum berupa nama instruktur (fallback dosen pengampu).
+      pengampuNama: instrukturNama ?? course.dosenNama ?? null,
+      asistenNama: course.asistenNama || [],
       hari: kelas.hari,
       jamMulai: kelas.jamMulai,
       jamSelesai: kelas.jamSelesai,
@@ -560,9 +568,26 @@ export class CoursesService {
     };
   }
 
-  /** ID periode akademik aktif, dipakai sebagai default data baru. */
+  /** Nama instruktur (akun pengguna) berdasarkan ID, atau null. */
+  private async instrukturName(id?: string | null): Promise<string | null> {
+    if (!id) return null;
+    const user = await this.prisma.user.findFirst({
+      where: { id, deletedAt: null },
+      select: { nama: true },
+    });
+    return user?.nama ?? null;
+  }
+
+  /** ID periode akademik yang sedang berjalan, dipakai sebagai default data baru. */
   private async currentPeriodeId(): Promise<string | null> {
-    const current = await this.prisma.periode.findFirst({ where: { isCurrent: true, deletedAt: null }, select: { id: true } });
-    return current?.id ?? null;
+    const candidates = await this.prisma.periode.findMany({
+      where: { status: "AKTIF", deletedAt: null },
+      orderBy: [{ isCurrent: "desc" }, { createdAt: "desc" }],
+      select: { id: true, status: true, tanggalSelesai: true, deletedAt: true },
+    });
+    return (
+      candidates.find((p) => periodeBerjalan(p))?.id ??
+      null
+    );
   }
 }

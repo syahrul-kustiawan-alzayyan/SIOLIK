@@ -31,7 +31,7 @@ type CourseOption = {
   team: Array<{
     id: string;
     nama: string;
-    email: string;
+    email?: string | null;
     peran: "INSTRUKTUR" | "ASISTEN_DOSEN";
   }>;
 };
@@ -39,7 +39,7 @@ type CourseOption = {
 type Member = {
   id: string;
   nama: string;
-  email: string;
+  email?: string | null;
   peran: "INSTRUKTUR" | "ASISTEN_DOSEN";
 };
 
@@ -106,9 +106,7 @@ export default function InstrukturSessionNew({
   const baseHref = `/attendance/class/${courseId}/${encodeURIComponent(kelas)}`;
   const course = courses.find((c) => c.id === courseId) ?? null;
   const canCreate =
-    me?.role === "INSTRUKTUR" ||
-    me?.role === "ADMIN_SYSTEM" ||
-    !!me?.subRoles?.includes("INSTRUKTUR");
+    me?.role === "INSTRUKTUR" || me?.role === "ADMIN_SYSTEM";
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -137,7 +135,7 @@ export default function InstrukturSessionNew({
   }, [load]);
 
   useEffect(() => {
-    if (me && !["INSTRUKTUR", "ASISTEN_DOSEN", "ADMIN_SYSTEM"].includes(me?.role)) {
+    if (me && !["INSTRUKTUR", "ADMIN_SYSTEM"].includes(me?.role)) {
       const role = me?.role;
       router.replace(role === "KAPRODI" ? "/kaprodi?denied=1" : "/dashboard?denied=1");
     }
@@ -194,10 +192,14 @@ export default function InstrukturSessionNew({
     setSaving(true);
     setMsg(null);
     try {
-      const records = members.map((m) => ({
-        userId: m.id,
-        status: drafts[m.id] || "HADIR",
-      }));
+      // Asisten dosen adalah data teks (bukan akun pengguna), jadi yang
+      // dicatat sebagai catatan absensi hanya akun instruktur.
+      const records = members
+        .filter((m) => m.peran === "INSTRUKTUR")
+        .map((m) => ({
+          userId: m.id,
+          status: drafts[m.id] || "HADIR",
+        }));
       const data = await api<CreateResult>("/attendance/instruktur/session", {
         method: "POST",
         body: {

@@ -35,15 +35,8 @@ export default function AttendancePage() {
   const [loading, setLoading] = useState(true);
 
   const isCoord = me && ["ADMIN_SYSTEM", "COORDINATOR"].includes(me?.role);
-  const isInstruktur = me && ["INSTRUKTUR", "ASISTEN_DOSEN"].includes(me?.role);
+  const isInstruktur = me && me?.role === "INSTRUKTUR";
   const isKaprodi = me && me?.role === "KAPRODI";
-
-  // Mahasiswa (USER tanpa role INSTRUKTUR/ASISTEN_DOSEN) tidak boleh mengakses halaman ini.
-  useEffect(() => {
-    if (me && me?.role === "USER" && !isInstruktur) {
-      router.replace("/dashboard?denied=1");
-    }
-  }, [me, isInstruktur, router]);
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -63,7 +56,7 @@ export default function AttendancePage() {
           : "");
       const history = await api<any[]>(attUrl);
       setList(history);
-      if (["ADMIN_SYSTEM", "COORDINATOR", "LEADER"].includes(m?.user?.role)) {
+      if (["ADMIN_SYSTEM", "COORDINATOR"].includes(m?.user?.role)) {
         api<any>("/reports/today").then(setToday).catch(() => {});
       }
       if (["ADMIN_SYSTEM", "COORDINATOR"].includes(m?.user?.role)) {
@@ -310,7 +303,7 @@ export default function AttendancePage() {
               <h3 className="panel-title" style={{ margin: 0 }}>
                 Peserta · {enrollSesi.mataKuliah} ({enrollSesi.kelas})
               </h3>
-              <p className="card-note">{enrollments.length} mahasiswa terdaftar. Hanya mereka yang dapat absen.</p>
+              <p className="card-note">{enrollments.length} peserta terdaftar. Hanya mereka yang dapat absen.</p>
             </div>
             <button className="icon-btn" onClick={() => setEnrollSesi(null)} aria-label="Tutup">
               <Icon name="close" size={16} />
@@ -319,7 +312,7 @@ export default function AttendancePage() {
 
           <div style={{ display: "flex", gap: 8, flexWrap: "wrap", marginBottom: 12 }}>
             <select className="input" style={{ maxWidth: 320 }} value={pickUser} onChange={(e) => setPickUser(e.target.value)}>
-              <option value="">Pilih mahasiswa…</option>
+              <option value="">Pilih peserta…</option>
               {users
                 .filter((u) => !enrollments.some((e) => e.user?.id === u.id))
                 .map((u) => (

@@ -14,8 +14,8 @@ test.describe("Autentikasi", () => {
     await expect(page).toHaveURL(/\/login/);
   });
 
-  test("mahasiswa masuk dan melihat menu operasional", async ({ page }) => {
-    await login(page, "mahasiswa");
+  test("kaprodi masuk dan melihat menu operasional", async ({ page }) => {
+    await login(page, "kaprodiTif");
     await expect(page.locator(".topbar-title")).toBeVisible();
     await expect(page.locator(".rail")).toContainText("Jadwal");
     await expect(page.locator(".rail")).toContainText("Absensi");

@@ -18,7 +18,7 @@ test.describe("Tampilan responsif", () => {
   });
 
   test("navigasi ponsel memakai tombol menu tanpa menu bawah", async ({ page }) => {
-    await login(page, "mahasiswa");
+    await login(page, "koordinator");
     // Menu bawah sudah dihapus: navigasi ponsel hanya lewat drawer sidebar.
     await expect(page.locator(".mobile-nav")).toHaveCount(0);
     const rail = page.locator(".rail");
@@ -30,7 +30,7 @@ test.describe("Tampilan responsif", () => {
     await expect(menuBtn).toBeVisible();
     await menuBtn.click();
     await expect(rail).toHaveClass(/is-mobile-open/);
-    await rail.getByRole("link", { name: "Jadwal" }).click();
+    await rail.getByRole("link", { name: "Jadwal", exact: true }).click();
     await expect(page).toHaveURL(/\/schedules/);
     await expect(page.locator("h1.page-title")).toBeVisible();
     await assertNoHorizontalOverflow(page);

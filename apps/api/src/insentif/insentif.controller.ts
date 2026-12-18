@@ -29,13 +29,13 @@ export class InsentifController {
   }
 
   @Get("rekap")
-  @Roles("KAPRODI", "ADMIN_SYSTEM", "LEADER", "INSTRUKTUR", "ASISTEN_DOSEN")
+  @Roles("KAPRODI", "ADMIN_SYSTEM", "INSTRUKTUR")
   rekap(@Query() q: any, @Req() req: Request) {
     return this.svc.rekap((req as any).user, q);
   }
 
   @Get("export")
-  @Roles("KAPRODI", "ADMIN_SYSTEM", "LEADER", "INSTRUKTUR", "ASISTEN_DOSEN")
+  @Roles("KAPRODI", "ADMIN_SYSTEM", "INSTRUKTUR")
   async exportXlsx(@Query() q: any, @Req() req: Request, @Res() res: Response) {
     const { buffer, filename } = await this.svc.exportXlsx((req as any).user, q);
     const asciiName = filename.replace(/[^\x20-\x7E]/g, "_");

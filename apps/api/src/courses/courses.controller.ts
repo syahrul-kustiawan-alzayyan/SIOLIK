@@ -11,14 +11,14 @@ export class CoursesController {
   constructor(private svc: CoursesService) {}
 
   @Get()
-  @Roles("ADMIN_SYSTEM", "COORDINATOR", "LEADER", "KAPRODI")
+  @Roles("ADMIN_SYSTEM", "COORDINATOR", "KAPRODI")
   findAll(@Query() q: any, @Req() req: Request) {
     const user = (req as any).user;
     return this.svc.findAll(q, { role: user.role, prodiId: user.prodiId });
   }
 
   @Get(":id")
-  @Roles("ADMIN_SYSTEM", "COORDINATOR", "LEADER", "KAPRODI")
+  @Roles("ADMIN_SYSTEM", "COORDINATOR", "KAPRODI")
   findOne(@Param("id") id: string, @Req() req: Request) {
     const user = (req as any).user;
     return this.svc.findOne(id, { role: user.role, prodiId: user.prodiId });

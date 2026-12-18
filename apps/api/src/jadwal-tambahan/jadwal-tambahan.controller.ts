@@ -26,7 +26,7 @@ export class JadwalTambahanController {
   constructor(private svc: JadwalTambahanService) {}
 
   @Get()
-  @Roles("ADMIN_SYSTEM", "COORDINATOR", "INSTRUKTUR", "ASISTEN_DOSEN")
+  @Roles("ADMIN_SYSTEM", "COORDINATOR", "INSTRUKTUR")
   findAll(@Query() q: any, @Req() req: Request) {
     const user = (req as any).user;
     return this.svc.findAll(q, {
@@ -37,7 +37,7 @@ export class JadwalTambahanController {
   }
 
   @Post()
-  @Roles("ADMIN_SYSTEM", "INSTRUKTUR", "ASISTEN_DOSEN")
+  @Roles("ADMIN_SYSTEM", "INSTRUKTUR")
   create(@Body() body: CreateJadwalTambahanDto, @Query() q: any, @Req() req: Request) {
     const user = (req as any).user;
     return this.svc.create(

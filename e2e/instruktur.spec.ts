@@ -1,4 +1,4 @@
-import { expect, test } from "@playwright/test";
+﻿import { expect, test } from "@playwright/test";
 import { assertNoHorizontalOverflow, login, logout } from "./helpers";
 
 test.describe("Dasbor instruktur", () => {
@@ -15,11 +15,12 @@ test.describe("Dasbor instruktur", () => {
     await expect(page.locator(".ops-strip .ops-stat")).toHaveCount(4);
     await expect(page.getByRole("heading", { name: "Fokus mengajar hari ini" })).toBeVisible();
     // Sidebar instruktur dibagi per section navigasi.
-    await expect(page.locator(".rail-section")).toHaveCount(4);
+    await expect(page.locator(".rail-section")).toHaveCount(5);
     await expect(page.locator(".rail-section").first()).toContainText("Dasbor");
     await expect(page.locator(".rail-section").nth(1)).toContainText("Jadwal & Kelas");
     await expect(page.locator(".rail-section").nth(2)).toContainText("Absensi");
-    await expect(page.locator(".rail-section").last()).toContainText("Mata Kuliah");
+    await expect(page.locator(".rail-section").nth(3)).toContainText("Mata Kuliah");
+    await expect(page.locator(".rail-section").last()).toContainText("Menu Instruktur");
     // Pemilih periode disembunyikan untuk instruktur; periode mengikuti server.
     await expect(page.locator(".rail-period")).toHaveCount(0);
 
@@ -76,10 +77,10 @@ test.describe("Dasbor instruktur", () => {
     await logout(page);
   });
 
-  test("instruktur dialihkan dari peminjaman, kendala, dan dasbor umum", async ({ page }) => {
+  test("instruktur dialihkan dari kendala dan dasbor umum", async ({ page }) => {
     await login(page, "instruktur");
 
-    for (const path of ["/bookings", "/issues", "/dashboard"]) {
+    for (const path of ["/issues", "/dashboard"]) {
       await page.goto(path);
       await expect(page).toHaveURL(/\/instruktur\?denied=1/);
     }
@@ -88,9 +89,10 @@ test.describe("Dasbor instruktur", () => {
   });
 
   test("pengguna non-instruktur dialihkan dari dasbor instruktur", async ({ page }) => {
-    await login(page, "mahasiswa");
+    await login(page, "admin");
     await page.goto("/instruktur");
     await expect(page).toHaveURL(/\/dashboard\?denied=1/);
     await logout(page);
   });
 });
+

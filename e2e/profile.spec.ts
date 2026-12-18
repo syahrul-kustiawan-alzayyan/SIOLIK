@@ -22,7 +22,7 @@ async function createTempUser(request: APIRequestContext) {
   });
   expect(auth.ok()).toBeTruthy();
   const created = await request.post(`${API_URL}/users`, {
-    data: { nama: TEMP.nama, email: TEMP.email, password: TEMP.password, role: "USER", subRoles: ["MAHASISWA"] },
+    data: { nama: TEMP.nama, email: TEMP.email, password: TEMP.password, role: "ADMIN_SYSTEM" },
   });
   if (!created.ok()) {
     // Akun bisa sudah ada dari run sebelumnya yang gagal di tengah jalan.
@@ -67,8 +67,8 @@ test.describe("Halaman profil", () => {
     await expect(page.getByText("Data profil")).toBeVisible();
     await expect(page.locator(`input[value="${TEMP.email}"]`).first()).toBeVisible();
     await expect(page.locator('input[value="Akun Uji Profil"]').first()).toBeVisible();
-    await expect(page.locator('input[value="Mahasiswa"]').first()).toBeVisible();
-    await expect(page.locator(".badge-info")).toHaveText("Pengguna");
+    await expect(page.locator('input[value="Admin sistem"]').first()).toBeVisible();
+    await expect(page.locator(".badge-info")).toHaveText("Admin sistem");
 
     // Ubah nama tampilan: langsung terlihat di sidebar tanpa muat ulang.
     const namaBaru = "Akun Uji Profil Diubah";

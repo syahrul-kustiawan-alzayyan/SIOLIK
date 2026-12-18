@@ -107,7 +107,7 @@ export default function KaprodiPage() {
     [courses],
   );
   const asistens = useMemo(
-    () => new Set(courses.flatMap((c: any) => (c.asisten || []).map((a: any) => a.id))).size,
+    () => new Set(courses.flatMap((c: any) => (c.asisten || []).map((a: any) => a.id ?? a.nama))).size,
     [courses],
   );
 

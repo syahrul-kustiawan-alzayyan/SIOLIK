@@ -2,12 +2,12 @@
  * Orkestrator seed data LabOps.
  *
  * Menjalankan seluruh tahapan secara berurutan dalam satu perintah:
- *   1. seed_full.js           — lab, dosen, jadwal, mahasiswa, enrollment,
- *                                inventaris, peminjaman, kendala, rekrutmen
+ *   1. seed_full.js           — lab, dosen, jadwal, inventaris, peminjaman,
+ *                                kendala, rekrutmen
  *   2. backfill_mata_kuliah.js — turunan tabel MataKuliah dari jadwal
  *   3. seed.prodi-periode.js   — prodi, periode akademik, akun kaprodi
- *   4. seed_personel.js        — instruktur, asisten dosen, penugasan mata kuliah
- *   5. seed_demo_attendance.js — absensi demo pertemuan 1–8 untuk tim pengajar
+ *   4. seed_personel.js        — instruktur, data teks asisten, penugasan mata kuliah
+ *   5. seed_demo_attendance.js — absensi demo pertemuan 1–8 untuk instruktur
  *
  * Tahapan 2 wajib setelah tahap 1 karena MataKuliah diturunkan dari Schedule.
  * Tahapan 4 wajib setelah tahap 2 karena penugasan personel menunjuk MataKuliah.
@@ -19,10 +19,10 @@ const { execFileSync } = require("child_process");
 const path = require("path");
 
 const STEPS = [
-  { file: "seed_full.js", label: "Data inti (lab, jadwal, mahasiswa, inventaris)" },
+  { file: "seed_full.js", label: "Data inti (lab, jadwal, inventaris)" },
   { file: "backfill_mata_kuliah.js", label: "Mata kuliah dari jadwal" },
   { file: "seed.prodi-periode.js", label: "Prodi, periode akademik, akun kaprodi" },
-  { file: "seed_personel.js", label: "Instruktur, asisten dosen, penugasan" },
+  { file: "seed_personel.js", label: "Instruktur & data asisten dosen" },
   { file: "seed_demo_attendance.js", label: "Absensi demo pertemuan 1–8" },
 ];
 
@@ -45,7 +45,7 @@ function main() {
       process.exit(1);
     }
   }
-  console.log("\nSeed selesai. Akun demo: admin/koordinator/dosen/mahasiswa/instruktur/kaprodi.");
+  console.log("\nSeed selesai. Akun demo: admin/koordinator/instruktur/kaprodi.");
 }
 
 main();

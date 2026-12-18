@@ -3,10 +3,7 @@ import { expect, type Page } from "@playwright/test";
 export const ACCOUNTS = {
   admin: { email: "admin@labops.local", password: "admin123" },
   koordinator: { email: "koordinator@labops.local", password: "koord123" },
-  dosen: { email: "drdedekurniadimkom@labops.local", password: "dosen123" },
-  mahasiswa: { email: "mhs01@labops.local", password: "mhs123" },
   instruktur: { email: "gilang.ramadhan@labops.local", password: "instruktur123" },
-  prodi: { email: "prodi@labops.local", password: "prodi123" },
   kaprodiTif: { email: "kaprodi-tif@labops.local", password: "kaprodi123" },
   kaprodiSis: { email: "kaprodi-sis@labops.local", password: "kaprodi123" },
 } as const;

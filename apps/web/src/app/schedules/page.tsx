@@ -14,7 +14,6 @@ const EMPTY_FORM = {
   mataKuliahId: "",
   mataKuliah: "",
   kelas: "",
-  pengampuId: "",
   hari: 1,
   jamMulai: "08:00",
   jamSelesai: "10:50",
@@ -51,11 +50,7 @@ export default function SchedulesPage() {
     try {
       const meRes = await api<{ user: any }>("/auth/me");
       setMe(meRes.user);
-      if (
-        !isInstruktur &&
-        (["INSTRUKTUR", "ASISTEN_DOSEN"].includes(meRes.user?.role) ||
-          meRes.user?.subRoles?.includes("INSTRUKTUR"))
-      ) {
+      if (!isInstruktur && meRes.user?.role === "INSTRUKTUR") {
         setIsInstruktur(true);
         setMyOnly(true);
       }
@@ -211,17 +206,6 @@ export default function SchedulesPage() {
               <input id="s-semester" className="input" value={form.semester} onChange={(e) => setForm({ ...form, semester: e.target.value })} required />
             </div>
             <div className="field">
-              <label htmlFor="s-pengampu">Pengampu</label>
-              <select id="s-pengampu" value={form.pengampuId} onChange={(e) => setForm({ ...form, pengampuId: e.target.value })}>
-                <option value="">Belum ditentukan</option>
-                {users.map((u) => (
-                  <option key={u.id} value={u.id}>
-                    {u.nama}
-                  </option>
-                ))}
-              </select>
-            </div>
-            <div className="field">
               <label htmlFor="s-jenis">Jenis</label>
               <select id="s-jenis" value={form.jenis} onChange={(e) => setForm({ ...form, jenis: e.target.value })}>
                 <option value="PRAKTIKUM_RUTIN">Praktikum rutin</option>
@@ -371,7 +355,7 @@ export default function SchedulesPage() {
                             <span className="schedule-time-chip">{s.jamMulai}–{s.jamSelesai}</span>
                           </td>
                           <td>
-                            {s.pengampu?.nama || (
+                            {s.pengampuNama || s.course?.instruktur?.nama || (
                               <span className="schedule-meta-none">-</span>
                             )}
                           </td>

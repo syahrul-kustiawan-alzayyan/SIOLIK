@@ -26,9 +26,8 @@ type Course = {
   kode: string;
   nama: string;
   instrukturId: string | null;
-  asistenIds: string[];
+  dosenNama?: string | null;
   kelas: string[];
-  dosen?: { nama: string } | null;
   kelasDetail: Jadwal[];
   jadwalHariIni: Array<{
     kelas: string;
@@ -40,9 +39,9 @@ type Course = {
   team: Array<{
     id: string;
     nama: string;
-    email: string;
+    email?: string | null;
     nim?: string | null;
-    subRoles: string[];
+    subRoles?: string[];
     peran: string;
   }>;
 };
@@ -137,41 +136,31 @@ export default function MatakuliahSayaPage() {
   }, [load]);
 
   const isInstruktur = me && me.role === "INSTRUKTUR";
-  const isAsdos = me && me.role === "ASISTEN_DOSEN";
   const myId = me?.id;
 
-  // Mahasiswa (USER tanpa role INSTRUKTUR/ASISTEN_DOSEN) tidak boleh mengakses halaman ini.
+  // Selain instruktur tidak boleh mengakses halaman ini.
   useEffect(() => {
-    if (me && me.role === "USER" && !isInstruktur && !isAsdos) {
+    if (me && !isInstruktur) {
       router.replace("/dashboard?denied=1");
     }
-  }, [me, isInstruktur, isAsdos, router]);
+  }, [me, isInstruktur, router]);
 
   /**
-   * Hanya tampilkan mata kuliah yang relevan dengan peran login:
-   * instruktur melihat mata kuliah yang diampu, asisten dosen yang didampingi.
-   * Mata kuliah yang punya jadwal hari ini diletakkan paling depan agar
-   * pengguna langsung melihat kelas yang harus ditangani.
+   * Hanya tampilkan mata kuliah yang diampu instruktur. Mata kuliah yang punya
+   * jadwal hari ini diletakkan paling depan agar pengguna langsung melihat
+   * kelas yang harus ditangani.
    */
   const myCourses = useMemo(() => {
-    let list: Course[] = [];
-    if (!courses) return list;
-    if (isInstruktur) list = courses.filter((c) => c.instrukturId === myId);
-    else if (isAsdos) {
-      list = courses.filter(
-        (c) =>
-          c.team.some((member) => member.peran === "ASISTEN_DOSEN" && member.id === myId) ||
-          (c.asistenIds || []).includes(myId),
-      );
-    } else {
-      list = courses;
-    }
+    if (!courses) return [] as Course[];
+    const list = isInstruktur
+      ? courses.filter((c) => c.instrukturId === myId)
+      : courses;
     return [...list].sort(
       (a, b) =>
         (b.jadwalHariIni?.length || 0) - (a.jadwalHariIni?.length || 0) ||
         (a.kode || "").localeCompare(b.kode || ""),
     );
-  }, [courses, isInstruktur, isAsdos, myId]);
+  }, [courses, isInstruktur, myId]);
 
   const sessionStats = useMemo(() => {
     const map = new Map<string, CourseStat>();
@@ -212,18 +201,16 @@ export default function MatakuliahSayaPage() {
     );
   }, [myCourses, search]);
 
-  const asInstruktur = myCourses.filter((c) => c.instrukturId === myId).length;
-  const asAsisten = Math.max(0, myCourses.length - asInstruktur);
+  const asInstruktur = myCourses.length;
+  const asAsisten = 0;
   const totalSesi = sessions.length;
   const totalHadir = sessions.reduce((sum, s) => sum + s.hadir, 0);
   const totalCatatan = sessions.reduce((sum, s) => sum + s.total, 0);
   const rataHadir = totalCatatan ? Math.round((totalHadir / totalCatatan) * 100) : 0;
 
   const peranCourse = useCallback(
-    (course: Course) =>
-      course.team.find((member) => member.id === myId)?.peran ??
-      (course.instrukturId === myId ? "INSTRUKTUR" : "ASISTEN_DOSEN"),
-    [myId],
+    (_course: Course) => "INSTRUKTUR",
+    [],
   );
 
   const detailSessions = useMemo(() => {
@@ -256,11 +243,11 @@ export default function MatakuliahSayaPage() {
       <div className="page-header instr-header">
         <div>
           <p className="hero-eyebrow" style={{ marginBottom: 6 }}>
-            Panel {isAsdos ? "asisten dosen" : "instruktur"} · Mata kuliah
+            Panel instruktur · Mata kuliah
           </p>
           <h1 className="page-title">Mata kuliah saya</h1>
           <p className="page-subtitle">
-            Kelas yang Anda ampu atau asisteni. Buka kartu untuk melihat jadwal,
+            Kelas yang Anda ampu. Buka kartu untuk melihat jadwal,
             tim pengajar, dan riwayat sesi.
           </p>
         </div>
@@ -294,7 +281,7 @@ export default function MatakuliahSayaPage() {
                 <Icon name="book" size={14} /> Mata kuliah
               </span>
               <span className="ops-stat-value">{myCourses.length}</span>
-              <span className="ops-stat-note">{asInstruktur} diampu · {asAsisten} didampingi</span>
+              <span className="ops-stat-note">{asInstruktur} diampu</span>
             </div>
             <div className="ops-stat">
               <span className="ops-stat-label">
@@ -364,7 +351,7 @@ export default function MatakuliahSayaPage() {
             <Icon name="book" size={28} />
             <p className="empty-title">Belum ada mata kuliah</p>
             <p className="empty-text">
-              Anda belum tercatat sebagai instruktur atau asisten dosen pada mata kuliah aktif.
+              Anda belum tercatat sebagai instruktur pada mata kuliah aktif.
             </p>
           </div>
         ) : visible.length === 0 ? (
@@ -414,8 +401,8 @@ export default function MatakuliahSayaPage() {
                     <span className="imk-name">{cleanText(course.nama)}</span>
                     <span className="imk-dosen">
                       <Icon name="staff" size={13} />
-                      {course.dosen?.nama
-                        ? `Dosen ${cleanText(course.dosen.nama)}`
+                      {course.dosenNama
+                        ? `Dosen ${cleanText(course.dosenNama)}`
                         : "Dosen pengampu belum ditentukan"}
                     </span>
                   </span>
@@ -509,13 +496,11 @@ export default function MatakuliahSayaPage() {
         <Modal
           open
           onClose={() => setDetailCourse(null)}
-          eyebrow={`${cleanText(detailCourse.kode)} · ${
-            peranCourse(detailCourse) === "INSTRUKTUR" ? "Anda instruktur" : "Anda asisten dosen"
-          }`}
+          eyebrow={`${cleanText(detailCourse.kode)} · Anda instruktur`}
           title={cleanText(detailCourse.nama)}
           subtitle={
-            detailCourse.dosen?.nama
-              ? `Dosen pengampu ${cleanText(detailCourse.dosen.nama)}`
+            detailCourse.dosenNama
+              ? `Dosen pengampu ${cleanText(detailCourse.dosenNama)}`
               : "Dosen pengampu belum ditentukan"
           }
           size="xl"
@@ -603,8 +588,8 @@ export default function MatakuliahSayaPage() {
                         <strong>{cleanText(member.nama)}</strong>
                         <span>
                           {member.peran === "INSTRUKTUR"
-                            ? member.email
-                            : member.nim || member.email}
+                            ? member.email || "-"
+                            : "Asisten dosen"}
                         </span>
                       </span>
                       <RoleBadge peran={member.peran} />

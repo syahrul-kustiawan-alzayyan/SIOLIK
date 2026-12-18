@@ -1,24 +1,17 @@
 /**
  * Kelompok pengguna.
  *
- * - TETAP: admin sistem, koordinator, kaprodi, pimpinan, dan akun pengguna
- *   umum (dosen/mahasiswa). Tidak terikat periode dan tidak pernah
- *   dinonaktifkan otomatis.
- * - PER_PERIODE: instruktur dan asisten dosen. Terikat pada satu periode;
- *   akunnya dinonaktifkan otomatis ketika periodenya berakhir.
+ * - TETAP: admin sistem, koordinator, dan kaprodi. Tidak terikat periode dan
+ *   tidak pernah dinonaktifkan otomatis.
+ * - PER_PERIODE: instruktur. Terikat pada satu periode; akunnya dinonaktifkan
+ *   otomatis ketika periodenya berakhir.
  */
 
-/** Peran pengajar yang terikat periode. */
-export const PER_PERIODE_ROLES = ["INSTRUKTUR", "ASISTEN_DOSEN"] as const;
+/** Peran pengguna yang terikat periode. */
+export const PER_PERIODE_ROLES = ["INSTRUKTUR"] as const;
 
 /** Peran pengguna tetap (tidak terikat periode). */
-export const PERMANENT_ROLES = [
-  "ADMIN_SYSTEM",
-  "COORDINATOR",
-  "KAPRODI",
-  "LEADER",
-  "USER",
-] as const;
+export const PERMANENT_ROLES = ["ADMIN_SYSTEM", "COORDINATOR", "KAPRODI"] as const;
 
 export type UserScopeValue = "TETAP" | "PER_PERIODE";
 
@@ -53,8 +46,10 @@ export const PERIODE_SUMMARY = {
 export function periodeBerjalan(periode?: {
   status?: string | null;
   tanggalSelesai?: Date | string | null;
+  deletedAt?: Date | string | null;
 } | null): boolean {
   if (!periode) return false;
+  if (periode.deletedAt) return false;
   if (periode.status !== "AKTIF") return false;
   if (!periode.tanggalSelesai) return true;
   const end = new Date(periode.tanggalSelesai);
@@ -65,6 +60,24 @@ export function periodeBerjalan(periode?: {
     Date.UTC(end.getUTCFullYear(), end.getUTCMonth(), end.getUTCDate() + 1),
   );
   return batas.getTime() > Date.now();
+}
+
+/**
+ * Apakah akun boleh dipakai berdasarkan periodenya?
+ *
+ * Akun per-periode hanya boleh mengakses sistem ketika periodenya masih
+ * berjalan (status AKTIF dan belum melewati tanggal selesai), sehingga
+ * penonaktifan otomatis tetap berlaku meski rekonsiliasi berkala belum jalan.
+ * Akun tetap selalu dianggap lolos pemeriksaan periode.
+ */
+export function isPeriodeAkunAktif(user: {
+  role?: string | null;
+  scope?: string | null;
+  periode?: { status?: string | null; tanggalSelesai?: Date | string | null; deletedAt?: Date | string | null } | null;
+}): boolean {
+  const terikatPeriode = user.scope === "PER_PERIODE" || isPerPeriodeRole(user.role);
+  if (!terikatPeriode) return true;
+  return periodeBerjalan(user.periode);
 }
 
 /** Label kelompok pengguna untuk tampilan. */

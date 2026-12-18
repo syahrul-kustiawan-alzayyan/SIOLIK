@@ -52,7 +52,7 @@ export class InsentifService {
       return { prodiIds: [prodi.id], prodis: [prodi], selfId: null };
     }
 
-    if (role === "INSTRUKTUR" || role === "ASISTEN_DOSEN") {
+    if (role === "INSTRUKTUR") {
       // Pengajar hanya melihat barisnya sendiri. Akun lama belum selalu memiliki
       // prodiId, sehingga cakupan prodi diambil dari seluruh prodi bila kosong.
       const prodis = actor.prodiId
@@ -68,7 +68,7 @@ export class InsentifService {
       return { prodiIds: prodis.map((p) => p.id), prodis, selfId: actor.sub || null };
     }
 
-    if (role === "ADMIN_SYSTEM" || role === "LEADER") {
+    if (role === "ADMIN_SYSTEM") {
       const prodis = await this.prisma.prodi.findMany({
         where: { deletedAt: null },
         select: { id: true, kode: true, nama: true },

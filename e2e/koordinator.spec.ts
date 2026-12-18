@@ -71,9 +71,9 @@ test.describe("Dasbor koordinator", () => {
   });
 
   test("pengguna non-koordinator dialihkan dari dasbor koordinator", async ({ page }) => {
-    await login(page, "mahasiswa");
+    await login(page, "kaprodiTif");
     await page.goto("/koordinator");
-    await expect(page).toHaveURL(/\/dashboard\?denied=1/);
+    await expect(page).toHaveURL(/\/kaprodi\?denied=1/);
     await logout(page);
   });
 });

@@ -2,10 +2,10 @@ import { expect, test } from "@playwright/test";
 import { login, logout, unique } from "./helpers";
 
 test.describe("Alur tiket kendala", () => {
-  test("mahasiswa melaporkan kendala dan mendapat nomor tiket", async ({ page }) => {
+  test("koordinator melaporkan kendala dan mendapat nomor tiket", async ({ page }) => {
     const deskripsi = unique("E2E monit flicker di PC sudut");
 
-    await login(page, "mahasiswa");
+    await login(page, "koordinator");
     await page.goto("/issues");
 
     await page.getByRole("button", { name: /lapor kendala/i }).click();
@@ -27,7 +27,7 @@ test.describe("Alur tiket kendala", () => {
   test("koordinator memverifikasi tiket dan menetapkan penanggung jawab", async ({ page }) => {
     const deskripsi = unique("E2E verifikasi tiket");
 
-    await login(page, "mahasiswa");
+    await login(page, "koordinator");
     await page.goto("/issues");
     await page.getByRole("button", { name: /lapor kendala/i }).click();
     await page.locator("#i-lab").selectOption({ index: 1 });

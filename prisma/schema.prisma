@@ -8,20 +8,10 @@ datasource db {
 }
 
 enum Role {
-  USER
-  COORDINATOR
-  LEADER
   ADMIN_SYSTEM
-  INSTRUKTUR
-  ASISTEN_DOSEN
+  COORDINATOR
   KAPRODI
-}
-
-enum SubRole {
-  DOSEN
-  MAHASISWA
   INSTRUKTUR
-  ASISTEN_DOSEN
 }
 
 enum ProdiStatus {
@@ -143,8 +133,8 @@ model User {
   email        String     @unique
   nim          String?    @unique
   passwordHash String
-  role         Role       @default(USER)
-  subRoles     SubRole[]
+  role         Role       @default(INSTRUKTUR)
+  subRoles     String[]   @default([])
   status       UserStatus @default(ACTIVE)
   /// Kelompok pengguna; instansi berubah mengikuti peran akun.
   scope        UserScope  @default(TETAP)
@@ -154,8 +144,6 @@ model User {
   createdAt    DateTime   @default(now())
   updatedAt    DateTime   @updatedAt
 
-  schedulesAsPengampu Schedule[] @relation("Pengampu")
-  mataKuliahDosen      MataKuliah[] @relation("MataKuliahDosen")
   mataKuliahInstruktur MataKuliah[] @relation("MataKuliahInstruktur")
   bookings            Booking[]  @relation("Peminjam")
   processedBookings   Booking[]  @relation("Pemroses")
@@ -259,8 +247,9 @@ model Schedule {
   mataKuliahId  String?
   mataKuliah    String
   kelas         String
-  pengampuId    String?
-  asistenIds    String[]  @default([])
+  // Pengampu dan asisten disimpan sebagai data teks (nama), bukan akun User.
+  pengampuNama  String?
+  asistenNama   String[]         @default([])
   hari          Int
   jamMulai      String
   jamSelesai    String
@@ -274,7 +263,6 @@ model Schedule {
   updatedAt     DateTime       @updatedAt
 
   lab       Lab   @relation(fields: [labId], references: [id])
-  pengampu  User? @relation("Pengampu", fields: [pengampuId], references: [id])
   course    MataKuliah? @relation(fields: [mataKuliahId], references: [id])
   prodi     Prodi?   @relation(fields: [prodiId], references: [id])
   prodiId   String?
@@ -329,16 +317,17 @@ model MataKuliah {
   nama         String
   sks          Int              @default(3)
   semester     Int              @default(1)
-  dosenId      String?
+  // Dosen dan asisten disimpan sebagai data teks (nama), bukan akun User.
+  // Sistem tidak lagi memiliki peran dosen/asisten sebagai pengguna login.
+  dosenNama    String?
   instrukturId String?
-  asistenIds   String[]         @default([])
+  asistenNama  String[]         @default([])
   deskripsi    String?
   status       MataKuliahStatus @default(AKTIF)
   deletedAt    DateTime?
   createdAt    DateTime         @default(now())
   updatedAt    DateTime         @updatedAt
 
-  dosen      User?      @relation("MataKuliahDosen", fields: [dosenId], references: [id])
   instruktur User?      @relation("MataKuliahInstruktur", fields: [instrukturId], references: [id])
   schedules  Schedule[]
   jadwalTambahan JadwalTambahan[]

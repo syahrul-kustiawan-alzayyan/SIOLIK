@@ -167,7 +167,7 @@ export default function KoordinatorPage() {
         instruktur: course.instruktur
           ? { id: course.instruktur.id, nama: course.instruktur.nama, nim: course.instruktur.nim ?? null }
           : null,
-        dosen: course.dosen ? { nama: course.dosen.nama } : null,
+        dosen: course.dosenNama ? { nama: course.dosenNama } : null,
         kelas: (course.kelas || []).map((kelas: any) => ({
           id: kelas.id,
           nama: kelas.kelas || kelas.nama || "-",
@@ -177,7 +177,7 @@ export default function KoordinatorPage() {
           lab: kelas.lab?.kode || "",
         })),
         asisten: (course.asisten || []).map((asisten: any) => ({
-          id: asisten.id,
+          id: asisten.id ?? asisten.nama,
           nama: asisten.nama,
           nim: asisten.nim ?? null,
         })),
@@ -189,7 +189,7 @@ export default function KoordinatorPage() {
     [courses],
   );
   const asistenCount = useMemo(
-    () => new Set(courses.flatMap((course) => (course.asisten || []).map((asisten: any) => asisten.id))).size,
+    () => new Set(courses.flatMap((course) => (course.asisten || []).map((asisten: any) => asisten.id ?? asisten.nama))).size,
     [courses],
   );
   const totalCourseSessions = useMemo(

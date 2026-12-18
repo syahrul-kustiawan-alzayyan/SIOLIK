@@ -16,7 +16,11 @@ export class UsersController {
 
   @Get()
   @Roles("ADMIN_SYSTEM", "COORDINATOR", "KAPRODI")
-  findAll(@Query() q: any) { return this.users.findAll(q); }
+  async findAll(@Query() q: any) {
+    // Pastikan status akun per-periode sudah sesuai periode sebelum ditampilkan.
+    await this.usersSync.sinkronOtomatis();
+    return this.users.findAll(q);
+  }
 
   // Rute statis harus dideklarasikan sebelum ":id" agar tidak tertangkap sebagai id.
   @Get("dosen")

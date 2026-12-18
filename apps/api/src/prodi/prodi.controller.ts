@@ -11,13 +11,13 @@ export class ProdiController {
   constructor(private svc: ProdiService) {}
 
   @Get()
-  @Roles("ADMIN_SYSTEM", "COORDINATOR", "LEADER", "KAPRODI")
+  @Roles("ADMIN_SYSTEM", "COORDINATOR", "KAPRODI")
   findAll(@Req() req: Request) {
     return this.svc.findAll((req as any).user);
   }
 
   @Get(":id")
-  @Roles("ADMIN_SYSTEM", "COORDINATOR", "LEADER", "KAPRODI")
+  @Roles("ADMIN_SYSTEM", "COORDINATOR", "KAPRODI")
   findOne(@Param("id") id: string, @Req() req: Request) {
     return this.svc.findOne(id, (req as any).user);
   }

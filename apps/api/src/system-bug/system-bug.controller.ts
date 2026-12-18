@@ -29,7 +29,7 @@ export class SystemBugController {
   }
 
   @Post()
-  @Roles("ADMIN_SYSTEM", "COORDINATOR", "USER", "LEADER", "INSTRUKTUR", "ASISTEN_DOSEN")
+  @Roles("ADMIN_SYSTEM", "COORDINATOR", "INSTRUKTUR")
   create(@Body() body: any, @Req() req: Request) {
     return this.svc.create(body, (req as any).user?.sub);
   }

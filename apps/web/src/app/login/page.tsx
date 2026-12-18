@@ -56,7 +56,7 @@ export default function LoginPage() {
         const me = await api<{ user: any }>("/auth/me");
         if (me?.user?.role === "COORDINATOR") fallback = "/koordinator";
         else if (me?.user?.role === "KAPRODI") fallback = "/kaprodi";
-        else if (["INSTRUKTUR", "ASISTEN_DOSEN"].includes(me?.user?.role)) fallback = "/instruktur";
+        else if (me?.user?.role === "INSTRUKTUR") fallback = "/instruktur";
       } catch {
         /* tetap arahkan ke dasbor umum bila sesi belum terbaca */
       }

@@ -47,7 +47,7 @@ export default function JadwalTambahanPage() {
 
   const isCoord = me && ["COORDINATOR", "ADMIN_SYSTEM"].includes(me.role);
   const isInstruktur =
-    me && ["INSTRUKTUR", "ASISTEN_DOSEN"].includes(me.role);
+    me && me.role === "INSTRUKTUR";
 
   const canCreate = isInstruktur && !loading;
 

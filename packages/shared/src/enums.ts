@@ -1,18 +1,14 @@
 export const Role = {
-  USER: "USER",
-  COORDINATOR: "COORDINATOR",
-  LEADER: "LEADER",
   ADMIN_SYSTEM: "ADMIN_SYSTEM",
+  COORDINATOR: "COORDINATOR",
   KAPRODI: "KAPRODI",
   INSTRUKTUR: "INSTRUKTUR",
-  ASISTEN_DOSEN: "ASISTEN_DOSEN",
 } as const;
 export type Role = (typeof Role)[keyof typeof Role];
 
+/** Dosen dan asisten dosen bukan peran pengguna (hanya data teks). */
 export const SubRole = {
   DOSEN: "DOSEN",
-  MAHASISWA: "MAHASISWA",
-  INSTRUKTUR: "INSTRUKTUR",
   ASISTEN_DOSEN: "ASISTEN_DOSEN",
 } as const;
 export type SubRole = (typeof SubRole)[keyof typeof SubRole];

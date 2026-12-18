@@ -40,7 +40,7 @@ async function main() {
 
   const schedules = await prisma.schedule.findMany({
     where: { deletedAt: null, mataKuliahId: null },
-    select: { id: true, mataKuliah: true, pengampuId: true, asistenIds: true },
+    select: { id: true, mataKuliah: true, pengampuNama: true, asistenNama: true },
   });
 
   const groups = new Map();
@@ -61,14 +61,14 @@ async function main() {
     if (!course) {
       const dosenCount = new Map();
       for (const r of rows) {
-        if (!r.pengampuId) continue;
-        dosenCount.set(r.pengampuId, (dosenCount.get(r.pengampuId) || 0) + 1);
+        if (!r.pengampuNama) continue;
+        dosenCount.set(r.pengampuNama, (dosenCount.get(r.pengampuNama) || 0) + 1);
       }
-      const dosenId = [...dosenCount.entries()].sort((a, b) => b[1] - a[1])[0]?.[0] || null;
-      const asistenIds = Array.from(new Set(rows.flatMap((r) => r.asistenIds || [])));
+      const dosenNama = [...dosenCount.entries()].sort((a, b) => b[1] - a[1])[0]?.[0] || null;
+      const asistenNama = Array.from(new Set(rows.flatMap((r) => r.asistenNama || [])));
 
       course = await prisma.mataKuliah.create({
-        data: { kode: nextCode(initials(nama)), nama, dosenId, asistenIds, semester: 1, sks: 3 },
+        data: { kode: nextCode(initials(nama)), nama, dosenNama, asistenNama, semester: 1, sks: 3 },
       });
       created += 1;
     }

@@ -65,15 +65,15 @@ async function main() {
   const hashTIF = await bcrypt.hash("kaprodi123", 10);
   const kaprodiTIF = await prisma.user.upsert({
     where: { email: "kaprodi-tif@labops.local" },
-    update: { nama: "Kaprodi Teknik Informatika", role: "KAPRODI", subRoles: ["DOSEN"], prodiId: prodiTIF.id, status: "ACTIVE", deletedAt: null },
-    create: { nama: "Kaprodi Teknik Informatika", email: "kaprodi-tif@labops.local", passwordHash: hashTIF, role: "KAPRODI", subRoles: ["DOSEN"], prodiId: prodiTIF.id, status: "ACTIVE" },
+    update: { nama: "Kaprodi Teknik Informatika", role: "KAPRODI", prodiId: prodiTIF.id, status: "ACTIVE", deletedAt: null },
+    create: { nama: "Kaprodi Teknik Informatika", email: "kaprodi-tif@labops.local", passwordHash: hashTIF, role: "KAPRODI", prodiId: prodiTIF.id, status: "ACTIVE" },
   });
 
   const hashSI = await bcrypt.hash("kaprodi123", 10);
   const kaprodiSI = await prisma.user.upsert({
     where: { email: "kaprodi-sis@labops.local" },
-    update: { nama: "Kaprodi Sistem Informasi", role: "KAPRODI", subRoles: ["DOSEN"], prodiId: prodiSI.id, status: "ACTIVE", deletedAt: null },
-    create: { nama: "Kaprodi Sistem Informasi", email: "kaprodi-sis@labops.local", passwordHash: hashSI, role: "KAPRODI", subRoles: ["DOSEN"], prodiId: prodiSI.id, status: "ACTIVE" },
+    update: { nama: "Kaprodi Sistem Informasi", role: "KAPRODI", prodiId: prodiSI.id, status: "ACTIVE", deletedAt: null },
+    create: { nama: "Kaprodi Sistem Informasi", email: "kaprodi-sis@labops.local", passwordHash: hashSI, role: "KAPRODI", prodiId: prodiSI.id, status: "ACTIVE" },
   });
 
   console.log("Kaprodi TIF:", kaprodiTIF.nama, kaprodiTIF.prodiId);
@@ -92,7 +92,6 @@ async function main() {
     ["inventoryItem", "inventaris"],
     ["booking", "peminjaman"],
     ["attendance", "absensi"],
-    ["user", "pengguna"],
   ];
   for (const [model, label] of periodScoped) {
     const res = await prisma[model].updateMany({
@@ -102,6 +101,16 @@ async function main() {
     if (res.count > 0) {
       console.log(`Backfill periode ${label}: ${res.count} -> ${periodeGanjil.nama}`);
     }
+  }
+  // Pengguna hanya yang terikat periode (instruktur & asisten dosen).
+  // Pengguna tetap (admin, koordinator, kaprodi, pimpinan, dosen) memang
+  // tidak terikat periode sehingga periodenya memang kosong.
+  const resUsers = await prisma.user.updateMany({
+    where: { scope: "PER_PERIODE", periodeId: null },
+    data: { periodeId: periodeGanjil.id },
+  });
+  if (resUsers.count > 0) {
+    console.log(`Backfill periode pengguna per-periode: ${resUsers.count} -> ${periodeGanjil.nama}`);
   }
 
   // 4. Set kaprodi di prodi

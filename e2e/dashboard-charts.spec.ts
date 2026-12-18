@@ -3,7 +3,6 @@ import { assertNoHorizontalOverflow, login, logout, type Role } from "./helpers"
 
 const CASES: Array<{ role: Role; path: RegExp; label: string; expectChart: boolean }> = [
   { role: "admin", path: /\/dashboard/, label: "admin", expectChart: false },
-  { role: "mahasiswa", path: /\/dashboard/, label: "mahasiswa", expectChart: false },
   { role: "koordinator", path: /\/koordinator/, label: "koordinator", expectChart: true },
   { role: "instruktur", path: /\/instruktur/, label: "instruktur", expectChart: true },
 ];
@@ -24,7 +23,7 @@ for (const item of CASES) {
       expect(labels.every((label) => label.trim().length > 0)).toBeTruthy();
       expect(labels.some((label) => /:/.test(label))).toBeTruthy();
     } else {
-      // Dasbor umum (admin/mahasiswa) tidak menampilkan diagram; hanya statistik dan tabel.
+      // Dasbor umum (admin) tidak menampilkan diagram; hanya statistik dan tabel.
       await expect(charts).toHaveCount(0);
     }
 

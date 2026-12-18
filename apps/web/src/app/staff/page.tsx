@@ -10,7 +10,7 @@ import { StaffRoleTables, type CourseStaffItem } from "@/components/StaffRoleTab
 
 const HARI = ["Minggu", "Senin", "Selasa", "Rabu", "Kamis", "Jumat", "Sabtu"];
 
-type Asisten = { id: string; nama: string; email: string; nim?: string | null };
+type Asisten = { nama: string };
 
 type SesiRow = {
   instrukturId: string;
@@ -49,7 +49,7 @@ export default function StaffPage() {
   const [editUserForm, setEditUserForm] = useState<{ nama: string; email: string; nim: string }>({ nama: "", email: "", nim: "" });
 
   const isCoord = !!me && ["ADMIN_SYSTEM", "COORDINATOR"].includes(me.role);
-  const isInstruktur = !!me && !isCoord && (me.role === "INSTRUKTUR" || me.subRoles?.includes("INSTRUKTUR"));
+  const isInstruktur = !!me && !isCoord && me.role === "INSTRUKTUR";
   const isKaprodi = !!me && me.role === "KAPRODI";
   const canManage = isCoord || isKaprodi;
 
@@ -101,15 +101,14 @@ export default function StaffPage() {
     const rows: SesiRow[] = [];
     for (const s of schedules) {
       const inst = s.course?.instruktur;
-      const dosen = s.course?.dosen;
       rows.push({
         instrukturId: inst?.id ?? UNASSIGNED,
         instrukturNama: inst?.nama ?? "Belum ada instruktur",
         instrukturEmail: inst?.email ?? "",
         instrukturNim: inst?.nim ?? null,
         courseId: s.course?.id ?? s.mataKuliahId ?? null,
-        dosenNama: dosen?.nama ?? (s.pengampu?.id !== inst?.id ? s.pengampu?.nama ?? "" : ""),
-        dosenEmail: dosen?.email ?? "",
+        dosenNama: s.course?.dosenNama || "",
+        dosenEmail: "",
         id: s.id,
         kode: s.course?.kode || "-",
         nama: s.course?.nama || s.mataKuliah || "-",
@@ -119,12 +118,7 @@ export default function StaffPage() {
         jamSelesai: s.jamSelesai || "--:--",
         labKode: s.lab?.kode || "-",
         labNama: s.lab?.nama ? (s.lab.nama.includes(" - ") ? s.lab.nama.split(" - ").slice(1).join(" - ") : s.lab.nama) : "",
-        asisten: (s.asisten || []).map((a: any) => ({
-          id: a.id,
-          nama: a.nama,
-          email: a.email,
-          nim: a.nim ?? null,
-        })),
+        asisten: (s.asistenNama || []).map((nama: string) => ({ nama })),
         status: s.status,
       });
     }
@@ -151,7 +145,7 @@ export default function StaffPage() {
           r.kode.toLowerCase().includes(q) ||
           r.kelas.toLowerCase().includes(q) ||
           r.labKode.toLowerCase().includes(q) ||
-          r.asisten.some((a) => a.nama.toLowerCase().includes(q) || (a.nim || "").toLowerCase().includes(q));
+          r.asisten.some((a) => a.nama.toLowerCase().includes(q));
         if (!hit) continue;
       }
       const key = r.kode;
@@ -180,7 +174,8 @@ export default function StaffPage() {
 
   const uniqueInstruktur = new Set(flatRows.filter((r) => r.instrukturId !== UNASSIGNED).map((r) => r.instrukturId)).size;
   const totalSesi = flatRows.length;
-  const totalAsisten = new Set(flatRows.flatMap((r) => r.asisten.map((a) => a.id))).size;
+  const totalAsisten = new Set(flatRows.flatMap((r) => r.asisten.map((a) => a.nama))).size;
+  const totalDosen = new Set(flatRows.flatMap((r) => (r.dosenNama ? [r.dosenNama] : []))).size;
   const unassigned = flatRows.filter((r) => r.instrukturId === UNASSIGNED).length;
   const staffItems = useMemo<CourseStaffItem[]>(
     () =>
@@ -188,7 +183,7 @@ export default function StaffPage() {
         const first = course.rows[0];
         const asistenMap = new Map<string, Asisten>();
         for (const row of course.rows) {
-          for (const asisten of row.asisten) asistenMap.set(asisten.id, asisten);
+          for (const asisten of row.asisten) asistenMap.set(asisten.nama, asisten);
         }
         return {
           id: course.id,
@@ -208,11 +203,7 @@ export default function StaffPage() {
             jamSelesai: row.jamSelesai,
             lab: row.labKode,
           })),
-          asisten: [...asistenMap.values()].map((asisten) => ({
-            id: asisten.id,
-            nama: asisten.nama,
-            nim: asisten.nim,
-          })),
+          asisten: [...asistenMap.values()],
         };
       }),
     [groups],
@@ -233,7 +224,6 @@ export default function StaffPage() {
         "Lab Kode": r.labKode,
         "Lab Nama": r.labNama || "",
         "Asisten": r.asisten.map((a) => a.nama).join(", ") || "-",
-        "NIM Asisten": r.asisten.map((a) => a.nim).filter(Boolean).join(", ") || "-",
         "Dosen Pengampu": r.dosenNama || "",
         "Status": r.status || "",
       }))
@@ -250,7 +240,6 @@ export default function StaffPage() {
           { key: "Lab Kode", header: "Lab", width: 10 },
           { key: "Lab Nama", header: "Nama Lab", width: 24 },
           { key: "Asisten", header: "Asisten", width: 30 },
-          { key: "NIM Asisten", header: "NIM Asisten", width: 22 },
           { key: "Dosen Pengampu", header: "Dosen Pengampu", width: 26 },
           { key: "Status", header: "Status", width: 12 },
         ],
@@ -274,7 +263,6 @@ export default function StaffPage() {
         body: {
           nama: editUserForm.nama || undefined,
           email: editUserForm.email || undefined,
-          nim: editUserForm.nim || null,
         },
       });
       setMsg({ type: "success", text: "Data pengguna disimpan." });
@@ -301,7 +289,7 @@ export default function StaffPage() {
           </p>
           <h1 className="page-title">Instruktur &amp; Asisten Dosen</h1>
           <p className="page-subtitle">
-            Susunan instruktur pengampu, jadwal kelas, dan asisten dosen untuk setiap mata kuliah pada periode aktif.
+            Susunan dosen pengampu, instruktur, jadwal kelas, dan asisten dosen untuk setiap mata kuliah pada periode aktif.
           </p>
         </div>
         {isCoord && (
@@ -321,12 +309,19 @@ export default function StaffPage() {
         <div>
           <h2 className="staff-section-title">Ringkasan Tim Pengajar</h2>
           <p className="staff-section-note">
-            Jumlah instruktur, sesi jadwal, dan asisten dosen yang terdaftar pada periode aktif.
+            Jumlah dosen pengampu, instruktur, sesi jadwal, dan asisten dosen yang terdaftar pada periode aktif.
           </p>
         </div>
       </div>
 
       <div className="ops-strip reveal reveal-2">
+        <div className="ops-stat">
+          <span className="ops-stat-label">
+            <Icon name="book" size={14} /> Dosen pengampu
+          </span>
+          <span className="ops-stat-value">{totalDosen}</span>
+          <span className="ops-stat-note">tercatat pada mata kuliah</span>
+        </div>
         <div className="ops-stat">
           <span className="ops-stat-label">
             <Icon name="staff" size={14} /> Instruktur
@@ -393,7 +388,7 @@ export default function StaffPage() {
               <input
                 id="staff-search"
                 className="input staff-search-input"
-                placeholder="Instruktur, matkul, kelas, lab, NIM…"
+                placeholder="Instruktur, matkul, asisten, kelas, lab…"
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
               />
@@ -428,6 +423,11 @@ export default function StaffPage() {
             items={staffItems}
             emptyTitle="Belum ada data instruktur & jadwal"
             emptyText="Setujui lamaran rekrutmen dan buat jadwal praktikum agar muncul di sini."
+            renderCourseMeta={(item) => (
+              <span className="staff-course-dosen">
+                Dosen: {item.dosen?.nama || "Belum ditentukan"}
+              </span>
+            )}
             renderInstructorAction={
               canManage
                 ? (instruktur) => {
@@ -442,7 +442,6 @@ export default function StaffPage() {
                             nama: instruktur.nama,
                             email: source?.instrukturEmail || "",
                             nim: instruktur.nim,
-                            subRoles: ["INSTRUKTUR"],
                           })
                         }
                         aria-label={`Edit instruktur ${instruktur.nama}`}
@@ -453,31 +452,7 @@ export default function StaffPage() {
                   }
                 : undefined
             }
-            renderAsistenAction={
-              canManage
-                ? (asisten) => {
-                    const source = flatRows.flatMap((row) => row.asisten).find((item) => item.id === asisten.id);
-                    return (
-                      <button
-                        type="button"
-                        className="btn btn-secondary btn-sm"
-                        onClick={() =>
-                          openEditUser({
-                            id: asisten.id,
-                            nama: asisten.nama,
-                            email: source?.email || "",
-                            nim: asisten.nim,
-                            subRoles: ["ASISTEN_DOSEN"],
-                          })
-                        }
-                        aria-label={`Edit ${asisten.nama}`}
-                      >
-                        <Icon name="edit" size={13} /> Edit
-                      </button>
-                    );
-                  }
-                : undefined
-            }
+            renderAsistenAction={undefined}
           />
         )}
       </section>
@@ -487,7 +462,7 @@ export default function StaffPage() {
         <Modal
           open
           onClose={() => setEditUserOpen(false)}
-          title={`Edit Data ${editUser.subRoles?.includes("ASISTEN_DOSEN") ? "Asisten Dosen" : "Instruktur"}`}
+          title="Edit Data Instruktur"
           eyebrow="Data staf"
           subtitle={editUser.email}
           footer={
@@ -524,24 +499,6 @@ export default function StaffPage() {
               />
             </div>
           </div>
-          {editUser.subRoles?.includes("ASISTEN_DOSEN") && (
-            <div className="ui-modal-section">
-              <span className="ui-modal-section-title">NIM Asisten</span>
-              <div className="ui-modal-field">
-                <label className="ui-modal-label" htmlFor="edit-nim">NIM (Nomor Induk Mahasiswa)</label>
-                <input
-                  id="edit-nim"
-                  className="ui-modal-input"
-                  placeholder="Contoh: 2306114"
-                  value={editUserForm.nim}
-                  onChange={(e) => setEditUserForm({ ...editUserForm, nim: e.target.value })}
-                />
-                <p className="ui-modal-hint">
-                  NIM digunakan untuk identifikasi asisten dosen pada jadwal praktikum.
-                </p>
-              </div>
-            </div>
-          )}
         </Modal>
       )}
     </>

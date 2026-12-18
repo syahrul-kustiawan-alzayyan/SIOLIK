@@ -14,10 +14,18 @@ export type ScheduleDetailItem = {
   jamMulai: string;
   jamSelesai: string;
   lab?: { kode?: string; nama?: string };
-  course?: { kode?: string; nama?: string; dosen?: { nama?: string } | null; instruktur?: { nama?: string } | null };
+  course?: {
+    kode?: string;
+    nama?: string;
+    dosenNama?: string | null;
+    dosen?: { nama?: string } | null;
+    instruktur?: { nama?: string } | null;
+  };
   semester?: string;
   jenis?: string;
+  pengampuNama?: string | null;
   pengampu?: { nama?: string } | null;
+  asistenNama?: string[] | null;
   asisten?: Array<{ nama?: string }> | null;
   tanggalMulai?: string | null;
   tanggalSelesai?: string | null;
@@ -95,18 +103,25 @@ export function ScheduleDetailModal({
         </div>
         <div>
           <dt>Dosen Pengampu</dt>
-          <dd>{schedule.course?.dosen?.nama || "-"}</dd>
+          <dd>{schedule.course?.dosenNama || "-"}</dd>
         </div>
         <div>
           <dt>Instruktur</dt>
-          <dd>{schedule.course?.instruktur?.nama || "-"}</dd>
+          <dd>
+            {schedule.pengampuNama || schedule.course?.instruktur?.nama || "-"}
+          </dd>
         </div>
         <div>
           <dt>Asisten</dt>
           <dd>
-            {schedule.asisten?.length
-              ? schedule.asisten.map((a) => a.nama).filter(Boolean).join(", ")
-              : "-"}
+            {(() => {
+              const names = Array.isArray(schedule.asistenNama)
+                ? schedule.asistenNama
+                : Array.isArray(schedule.asisten)
+                  ? schedule.asisten.map((a: any) => a?.nama).filter(Boolean)
+                  : [];
+              return names.length ? names.join(", ") : "-";
+            })()}
           </dd>
         </div>
         <div>

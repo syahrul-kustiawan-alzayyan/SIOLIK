@@ -1,63 +1,90 @@
-﻿"use client";
+"use client";
 
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { api, withPeriode, getSelectedPeriodeId } from "@/lib/api";
+import { api } from "@/lib/api";
 import { Icon } from "@/components/Icon";
 import { Modal, useConfirm } from "@/components/Modal";
 import { downloadExcel } from "@/lib/export";
 import { initials } from "@/lib/format";
-import { subRoleLabel, isPerPeriodeRole, SCOPE_LABEL } from "@/lib/roles";
+import { isPerPeriodeRole, SCOPE_LABEL } from "@/lib/roles";
 
-const ROLE_PERMANEN = [
+type FormState = {
+  id?: string;
+  nama: string;
+  email: string;
+  nim: string;
+  password: string;
+  role: string;
+  periodeId: string;
+  subRoles: string[];
+};
+
+const ROLE_TETAP = [
   { value: "ADMIN_SYSTEM", label: "Admin sistem" },
   { value: "COORDINATOR", label: "Koordinator lab" },
-  { value: "KAPRODI", label: "Kepala Prodi" },
-  { value: "LEADER", label: "Pimpinan" },
-  { value: "USER", label: "Pengguna umum (dosen/mahasiswa)" },
+  { value: "KAPRODI", label: "Kepala prodi" },
 ];
-const ROLE_PERIODE = [
-  { value: "INSTRUKTUR", label: "Instruktur" },
-  { value: "ASISTEN_DOSEN", label: "Asisten dosen" },
-];
-const ROLES = [...ROLE_PERMANEN, ...ROLE_PERIODE];
-const SUB_ROLES = [
-  { value: "DOSEN", label: "Dosen" },
-  { value: "MAHASISWA", label: "Mahasiswa" },
-];
+const ROLE_PERIODE = [{ value: "INSTRUKTUR", label: "Instruktur" }];
+const ROLES = [...ROLE_TETAP, ...ROLE_PERIODE];
 const ROLE_BADGE: Record<string, string> = {
   ADMIN_SYSTEM: "badge-danger",
   COORDINATOR: "badge-info",
-  LEADER: "badge-success",
-  USER: "badge-muted",
   INSTRUKTUR: "badge-info",
-  ASISTEN_DOSEN: "badge-warning",
   KAPRODI: "badge-success",
 };
-const SCOPE_BADGE: Record<string, string> = {
-  TETAP: "badge-plain",
-  PER_PERIODE: "badge-warning",
-};
 
-const EMPTY = {
-  nama: "",
-  email: "",
-  password: "",
-  role: "USER",
-  periodeId: "",
-  subRoles: ["MAHASISWA"] as string[],
-};
+function emptyForm(): FormState {
+  return {
+    nama: "",
+    email: "",
+    nim: "",
+    password: "",
+    role: "INSTRUKTUR",
+    periodeId: "",
+    subRoles: [],
+  };
+}
 
-/** Halaman manajemen pengguna: daftar, CRUD, dan reset sandi akun. */
+function formFromUser(u: any): FormState {
+  return {
+    id: u.id,
+    nama: u.nama || "",
+    email: u.email || "",
+    nim: u.nim || "",
+    password: "",
+    role: u.role || "INSTRUKTUR",
+    periodeId: u.periodeId || (u.periode?.id ? String(u.periode.id) : ""),
+    subRoles: [],
+  };
+}
+
+function periodeLabel(p?: any | null) {
+  if (!p) return null;
+  const tanggal = p.tanggalSelesai
+    ? ` · berakhir ${new Date(p.tanggalSelesai).toLocaleDateString("id-ID", { day: "2-digit", month: "short", year: "numeric" })}`
+    : "";
+  return `${p.nama} ${p.isCurrent ? "· periode aktif" : ""}${tanggal}`;
+}
+
+function effectiveStatus(u: any): "ACTIVE" | "INACTIVE" {
+  if (u.status !== "ACTIVE") return "INACTIVE";
+  if (u.scope === "PER_PERIODE" && u.periodeAktif === false) return "INACTIVE";
+  return "ACTIVE";
+}
+
 export default function UsersPage() {
-  const [users, setUsers] = useState<any[]>([]);
+  const [allUsers, setAllUsers] = useState<any[]>([]);
   const [search, setSearch] = useState("");
   const [filterRole, setFilterRole] = useState("");
   const [filterStatus, setFilterStatus] = useState("");
   const [filterPeriode, setFilterPeriode] = useState("");
   const [kelompok, setKelompok] = useState<"PER_PERIODE" | "TETAP">("PER_PERIODE");
   const [periodes, setPeriodes] = useState<any[]>([]);
+  const [me, setMe] = useState<any>(null);
   const [showForm, setShowForm] = useState(false);
-  const [form, setForm] = useState<any>(EMPTY);
+  const [form, setForm] = useState<FormState>(emptyForm());
+  const [formMode, setFormMode] = useState<"create" | "edit">("create");
+  const [saving, setSaving] = useState(false);
   const [msg, setMsg] = useState<{ type: string; text: string } | null>(null);
   const [resetUser, setResetUser] = useState<any>(null);
   const [newPassword, setNewPassword] = useState("");
@@ -68,96 +95,63 @@ export default function UsersPage() {
   const load = useCallback(async () => {
     setLoading(true);
     try {
-      const per = withPeriode({ pageSize: "100", scope: kelompok });
-      const params = new URLSearchParams(per as Record<string, string>);
-      if (filterRole) params.set("role", filterRole);
-      if (filterStatus) params.set("status", filterStatus);
-      if (filterPeriode) params.set("periodeId", filterPeriode);
-      setUsers(await api<any[]>(`/users?${params.toString()}`));
+      const [usersRes, periodeRes, meRes] = await Promise.all([
+        api<any[]>("/users?pageSize=100"),
+        api<any[]>("/periode").catch(() => []),
+        api<{ user: any }>("/auth/me").catch(() => null),
+      ]);
+      setAllUsers(usersRes || []);
+      setPeriodes(periodeRes || []);
+      setMe(meRes?.user || null);
     } catch (e: any) {
       setMsg({ type: "danger", text: e.message });
     } finally {
       setLoading(false);
     }
-  }, [filterRole, filterStatus, filterPeriode, kelompok, getSelectedPeriodeId()]);
+  }, []);
 
   useEffect(() => {
     load();
   }, [load]);
 
   useEffect(() => {
-    api<any[]>("/periode")
-      .then((rows) => setPeriodes(rows || []))
-      .catch(() => setPeriodes([]));
-  }, []);
-
-  // Muat ulang pengguna saat periode diganti dari sidebar
-  useEffect(() => {
     const handler = () => load();
     window.addEventListener("labops:periode-changed", handler);
     return () => window.removeEventListener("labops:periode-changed", handler);
   }, [load]);
 
+  const stats = useMemo(() => {
+    const tetap = allUsers.filter((u) => u.scope === "TETAP").length;
+    const periode = allUsers.filter((u) => u.scope === "PER_PERIODE").length;
+    const nonaktif = allUsers.filter((u) => effectiveStatus(u) === "INACTIVE").length;
+    const nonaktifOtomatis = allUsers.filter(
+      (u) => u.scope === "PER_PERIODE" && u.periodeNonaktifAt !== null,
+    ).length;
+    const nonaktifManual = nonaktif - nonaktifOtomatis;
+    return { total: allUsers.length, tetap, periode, nonaktif, nonaktifOtomatis, nonaktifManual };
+  }, [allUsers]);
+
+  const currentPeriodes = useMemo(
+    () => periodes.filter((p) => p.isCurrent || p.status === "AKTIF"),
+    [periodes],
+  );
+
   const visible = useMemo(() => {
     const q = search.trim().toLowerCase();
-    if (!q) return users;
-    return users.filter((u) => u.nama?.toLowerCase().includes(q) || u.email?.toLowerCase().includes(q));
-  }, [users, search]);
-
-  const jumlahPeriode = useMemo(
-    () => users.filter((u) => u.scope === "PER_PERIODE").length,
-    [users],
-  );
-  const jumlahPeriodeNonaktif = useMemo(
-    () => users.filter((u) => u.scope === "PER_PERIODE" && u.status === "INACTIVE").length,
-    [users],
-  );
-  const jumlahTanpaPeriode = useMemo(
-    () => users.filter((u) => u.scope === "PER_PERIODE" && !u.periodeId).length,
-    [users],
-  );
-  const periodeSelesaiHariIni = useMemo(
-    () =>
-      users.filter((u) => {
-        if (!u.periode?.tanggalSelesai) return false;
-        return new Date(u.periode.tanggalSelesai).getTime() < Date.now();
-      }).length,
-    [users],
-  );
+    return allUsers.filter((u) => {
+      if (u.scope !== kelompok) return false;
+      if (filterRole && u.role !== filterRole) return false;
+      if (filterStatus && effectiveStatus(u) !== (filterStatus === "ACTIVE" ? "ACTIVE" : "INACTIVE")) return false;
+      if (filterPeriode && u.periodeId !== filterPeriode) return false;
+      if (q) {
+        const hay = `${u.nama} ${u.email} ${u.nim || ""}`.toLowerCase();
+        if (!hay.includes(q)) return false;
+      }
+      return true;
+    });
+  }, [allUsers, kelompok, filterRole, filterStatus, filterPeriode, search]);
 
   const hasFilter = Boolean(search || filterRole || filterStatus || filterPeriode);
-
-  function exportUsers() {
-    if (visible.length === 0) return;
-    void downloadExcel(
-      "pengguna-lab.xlsx",
-      visible.map((u) => ({
-        nama: u.nama,
-        email: u.email,
-        kelompok: SCOPE_LABEL[u.scope as keyof typeof SCOPE_LABEL] || u.scope,
-        role: ROLES.find((r) => r.value === u.role)?.label || u.role,
-        subRoles: (u.subRoles || [])
-          .map((s: string) => subRoleLabel(s))
-          .join(", "),
-        periode: u.periode?.nama || "-",
-        statusPeriode: u.periode?.status || "-",
-        status: u.status === "ACTIVE" ? "Aktif" : "Nonaktif",
-      })),
-      {
-        title: "Daftar Pengguna Lab",
-        columns: [
-          { key: "nama", header: "Nama", width: 26 },
-          { key: "email", header: "Email", width: 32 },
-          { key: "kelompok", header: "Kelompok", width: 16 },
-          { key: "role", header: "Peran", width: 16 },
-          { key: "subRoles", header: "Sub-peran", width: 18 },
-          { key: "periode", header: "Periode", width: 20 },
-          { key: "statusPeriode", header: "Status periode", width: 14 },
-          { key: "status", header: "Status", width: 10 },
-        ],
-      },
-    );
-  }
 
   function clearFilters() {
     setSearch("");
@@ -166,44 +160,63 @@ export default function UsersPage() {
     setFilterPeriode("");
   }
 
-  function openForm() {
-    setForm(EMPTY);
+  function openCreate() {
+    setForm(emptyForm());
+    setFormMode("create");
+    setShowForm(true);
+  }
+
+  function openEdit(user: any) {
+    setForm(formFromUser(user));
+    setFormMode("edit");
     setShowForm(true);
   }
 
   function closeForm() {
-    setForm(EMPTY);
+    setForm(emptyForm());
+    setFormMode("create");
     setShowForm(false);
   }
 
-  function toggleSubRole(value: string) {
-    setForm((prev: any) => ({
-      ...prev,
-      subRoles: prev.subRoles.includes(value) ? prev.subRoles.filter((s: string) => s !== value) : [...prev.subRoles, value],
-    }));
+  function updateForm(patch: Partial<FormState>) {
+    setForm((prev) => ({ ...prev, ...patch }));
   }
 
-  async function create(e: React.FormEvent) {
-    e.preventDefault();
+  async function saveUser(e?: React.FormEvent) {
+    e?.preventDefault();
     setMsg(null);
+    setSaving(true);
     try {
-      // Jika role adalah INSTRUKTUR/ASISTEN_DOSEN, subRoles dikosongkan (role langsung)
-      const body = { ...form };
-      if (body.role === "INSTRUKTUR" || body.role === "ASISTEN_DOSEN") {
-        body.subRoles = [];
-        if (!body.periodeId) {
-          setMsg({ type: "danger", text: "Pilih periode untuk akun instruktur/asisten dosen." });
-          return;
-        }
+      if (formMode === "edit" && form.id) {
+        const body: any = {
+          nama: form.nama,
+          email: form.email,
+          nim: form.nim || null,
+          role: form.role,
+          subRoles: [],
+          periodeId: isPerPeriodeRole(form.role) ? form.periodeId : null,
+        };
+        await api(`/users/${form.id}`, { method: "PUT", body });
+        setMsg({ type: "success", text: `Perubahan akun ${form.nama} disimpan.` });
       } else {
-        body.periodeId = "";
+        const body: any = {
+          nama: form.nama,
+          email: form.email,
+          nim: form.nim || null,
+          password: form.password,
+          role: form.role,
+          subRoles: [],
+          periodeId: isPerPeriodeRole(form.role) ? form.periodeId : null,
+        };
+        await api("/users", { method: "POST", body });
+        setMsg({ type: "success", text: `Akun ${form.email} dibuat.` });
       }
-      await api("/users", { method: "POST", body });
-      setMsg({ type: "success", text: `Akun ${form.email} dibuat.` });
       closeForm();
-      load();
+      await load();
     } catch (err: any) {
       setMsg({ type: "danger", text: err.message });
+    } finally {
+      setSaving(false);
     }
   }
 
@@ -211,12 +224,15 @@ export default function UsersPage() {
     setSyncing(true);
     setMsg(null);
     try {
-      const hasil = await api<{ nonaktif: number; aktif: number }>("/users/periode-sync", { method: "POST", body: {} });
+      const hasil = await api<{ nonaktif: number; aktif: number }>(
+        "/users/periode-sync",
+        { method: "POST", body: {} },
+      );
       setMsg({
         type: "success",
         text: `Sinkronisasi selesai: ${hasil.aktif} akun diaktifkan kembali, ${hasil.nonaktif} akun dinonaktifkan karena periode berakhir.`,
       });
-      load();
+      await load();
     } catch (err: any) {
       setMsg({ type: "danger", text: err.message });
     } finally {
@@ -237,26 +253,10 @@ export default function UsersPage() {
     }
   }
 
-  async function resetPassword() {
-    if (!resetUser) return;
-    if (newPassword.length < 6) {
-      setMsg({ type: "danger", text: "Kata sandi minimal 6 karakter." });
-      return;
-    }
-    try {
-      await api(`/users/${resetUser.id}/reset-password`, { method: "PATCH", body: { password: newPassword } });
-      setMsg({ type: "success", text: `Kata sandi ${resetUser.nama} berhasil diubah.` });
-      setResetUser(null);
-      setNewPassword("");
-    } catch (err: any) {
-      setMsg({ type: "danger", text: err.message });
-    }
-  }
-
   async function deactivate(user: any) {
     const ok = await confirm({
       title: "Nonaktifkan akun",
-      message: `Nonaktifkan akun ${user.nama}? Pengguna langsung kehilangan akses.`,
+      message: `Nonaktifkan akun ${user.nama}? Akun tetap tersimpan dan dapat diaktifkan kembali.`,
       confirmLabel: "Nonaktifkan",
     });
     if (!ok) return;
@@ -269,22 +269,82 @@ export default function UsersPage() {
     }
   }
 
+  async function resetPassword() {
+    if (!resetUser) return;
+    if (newPassword.length < 6) {
+      setMsg({ type: "danger", text: "Kata sandi minimal 6 karakter." });
+      return;
+    }
+    try {
+      await api(`/users/${resetUser.id}/reset-password`, {
+        method: "PATCH",
+        body: { password: newPassword },
+      });
+      setMsg({ type: "success", text: `Kata sandi ${resetUser.nama} berhasil diubah.` });
+      setResetUser(null);
+      setNewPassword("");
+    } catch (err: any) {
+      setMsg({ type: "danger", text: err.message });
+    }
+  }
+
+  function exportUsers() {
+    if (visible.length === 0) return;
+    void downloadExcel(
+      "pengguna-lab.xlsx",
+      visible.map((u) => ({
+        nama: u.nama,
+        email: u.email,
+        nim: u.nim || "-",
+        kelompok: SCOPE_LABEL[u.scope as keyof typeof SCOPE_LABEL] || u.scope,
+        role: ROLES.find((r) => r.value === u.role)?.label || u.role,
+        periode: u.periode?.nama || "-",
+        statusPeriode: u.periode?.status || "-",
+        status: effectiveStatus(u) === "ACTIVE" ? "Aktif" : "Nonaktif",
+      })),
+      {
+        title: "Daftar Pengguna Lab",
+        columns: [
+          { key: "nama", header: "Nama", width: 26 },
+          { key: "email", header: "Email", width: 32 },
+          { key: "nim", header: "NIM", width: 14 },
+          { key: "kelompok", header: "Kelompok", width: 16 },
+          { key: "role", header: "Peran", width: 16 },
+          { key: "periode", header: "Periode", width: 20 },
+          { key: "statusPeriode", header: "Status periode", width: 14 },
+          { key: "status", header: "Status", width: 10 },
+        ],
+      },
+    );
+  }
+
+  const canManage = me?.role === "ADMIN_SYSTEM" || me?.role === "COORDINATOR";
+  const canSync = me?.role === "ADMIN_SYSTEM";
+  const periodOptions = useMemo(
+    () =>
+      periodes.filter((p) => {
+        const expired =
+          p.status === "NONAKTIF" ||
+          (p.tanggalSelesai && new Date(p.tanggalSelesai).getTime() < Date.now());
+        return formMode === "edit" ? true : !expired;
+      }),
+    [periodes, formMode],
+  );
+
   return (
     <>
-      <div className="page-header">
+      <div className="page-header usr-header">
         <div>
           <h1 className="page-title">Pengguna</h1>
-          <p className="page-subtitle">Akun, peran, dan sub-peran. Perubahan peran berlaku pada permintaan berikutnya.</p>
+          <p className="page-subtitle">
+            Kelola akun sistem: admin, koordinator, kaprodi, dan instruktur. Akun instruktur mengikuti status periodenya secara otomatis.
+          </p>
         </div>
         <div className="page-actions">
-          <button
-            className="btn btn-secondary"
-            onClick={exportUsers}
-            disabled={visible.length === 0}
-          >
+          <button className="btn btn-secondary" onClick={exportUsers} disabled={visible.length === 0 || loading}>
             <Icon name="report" size={16} /> Ekspor Excel
           </button>
-          <button className="btn" onClick={openForm}>
+          <button className="btn" onClick={openCreate}>
             <Icon name="plus" size={16} /> Tambah pengguna
           </button>
         </div>
@@ -296,114 +356,102 @@ export default function UsersPage() {
         </div>
       )}
 
-      <div className="ops-strip reveal">
-        <div className="ops-stat">
-          <span className="ops-stat-label">
-            <span className="ops-stat-icon"><Icon name="users" size={14} /></span> Total akun
-          </span>
-          <span className="ops-stat-value">{users.length}</span>
-          <span className="ops-stat-note">sesuai filter periode terpilih</span>
-        </div>
-        <div className="ops-stat">
-          <span className="ops-stat-label">
-            <span className="ops-stat-icon"><Icon name="shield" size={14} /></span> Pengguna tetap
-          </span>
-          <span className="ops-stat-value">
-            {users.length - jumlahPeriode}
-          </span>
-          <span className="ops-stat-note">admin, koordinator, kaprodi, pimpinan, dosen & mahasiswa</span>
-        </div>
-        <div className="ops-stat">
-          <span className="ops-stat-label">
-            <span className="ops-stat-icon"><Icon name="staff" size={14} /></span> Pengguna periode
-          </span>
-          <span className="ops-stat-value">{jumlahPeriode}</span>
-          <span className="ops-stat-note">instruktur & asisten dosen terikat periode</span>
-        </div>
-        <div className="ops-stat">
-          <span className="ops-stat-label">
-            <span className="ops-stat-icon"><Icon name="prodi" size={14} /></span> Nonaktif otomatis
-          </span>
-          <span className="ops-stat-value">{jumlahPeriodeNonaktif}</span>
-          <span className="ops-stat-note">
-            {periodeSelesaiHariIni > 0
-              ? `${periodeSelesaiHariIni} akun memiliki periode yang sudah berakhir`
-              : "semua periode masih berjalan"}
-          </span>
-        </div>
+      <div className="usr-summary" role="region" aria-label="Ringkasan pengguna">
+        <article className="usr-stat usr-stat-primary">
+          <div className="usr-stat-icon">
+            <Icon name="users" size={18} />
+          </div>
+          <div className="usr-stat-copy">
+            <span className="usr-stat-label">Total akun</span>
+            <span className="usr-stat-value">{stats.total}</span>
+            <span className="usr-stat-note">
+              {stats.tetap} tetap · {stats.periode} per-periode
+            </span>
+          </div>
+        </article>
+        <article className="usr-stat">
+          <div className="usr-stat-icon">
+            <Icon name="calendar" size={18} />
+          </div>
+          <div className="usr-stat-copy">
+            <span className="usr-stat-label">Periode aktif</span>
+            <span className="usr-stat-value">{currentPeriodes.length}</span>
+            <span className="usr-stat-note">
+              {currentPeriodes.length > 0
+                ? currentPeriodes.map((p) => p.nama).join(", ")
+                : "Belum ada periode berjalan"}
+            </span>
+          </div>
+        </article>
+        <article className="usr-stat">
+          <div className="usr-stat-icon">
+            <Icon name="refresh" size={18} />
+          </div>
+          <div className="usr-stat-copy">
+            <span className="usr-stat-label">Nonaktif</span>
+            <span className={`usr-stat-value${stats.nonaktif > 0 ? " is-warn" : ""}`}>
+              {stats.nonaktif}
+            </span>
+            <span className="usr-stat-note">
+              {stats.nonaktifOtomatis} otomatis · {stats.nonaktifManual} manual
+            </span>
+          </div>
+        </article>
+        {canSync && (
+          <button className="usr-sync" onClick={runSync} disabled={syncing} title="Periksa semua periode sekarang">
+            <Icon name="refresh" size={16} /> {syncing ? "Menyinkronkan" : "Segarkan status periode"}
+          </button>
+        )}
       </div>
 
-      <div className="adm-toolbar reveal" style={{ gap: 8, flexWrap: "wrap" }}>
-        <div className="segmented" role="tablist" aria-label="Kelompok pengguna">
+      <div className="usr-controls reveal">
+        <div className="usr-tabs" role="tablist" aria-label="Kelompok pengguna">
           <button
             type="button"
             role="tab"
             aria-selected={kelompok === "PER_PERIODE"}
-            className={`segmented-item ${kelompok === "PER_PERIODE" ? "is-active" : ""}`}
+            className={`usr-tab${kelompok === "PER_PERIODE" ? " is-active" : ""}`}
             onClick={() => {
               setKelompok("PER_PERIODE");
               setFilterRole("");
               setFilterPeriode("");
             }}
           >
-            <Icon name="calendar" size={14} /> Pengguna periode
+            <Icon name="calendar" size={14} />
+            <span>Pengguna periode</span>
+            <span className="usr-tab-count">{stats.periode}</span>
           </button>
           <button
             type="button"
             role="tab"
             aria-selected={kelompok === "TETAP"}
-            className={`segmented-item ${kelompok === "TETAP" ? "is-active" : ""}`}
+            className={`usr-tab${kelompok === "TETAP" ? " is-active" : ""}`}
             onClick={() => {
               setKelompok("TETAP");
               setFilterRole("");
               setFilterPeriode("");
             }}
           >
-            <Icon name="shield" size={14} /> Pengguna tetap
+            <Icon name="shield" size={14} />
+            <span>Pengguna tetap</span>
+            <span className="usr-tab-count">{stats.tetap}</span>
           </button>
         </div>
-        <button
-          className="btn btn-secondary btn-sm"
-          onClick={runSync}
-          disabled={syncing}
-          title="Periksa semua periode dan sesuaikan status akun per-periode sekarang"
-        >
-          <Icon name="refresh" size={14} /> {syncing ? "Menyinkronkan" : "Segarkan status periode"}
-        </button>
-      </div>
 
-      {kelompok === "PER_PERIODE" ? (
-        <div className="alert alert-info">
-          Pengguna periode (instruktur & asisten dosen) terikat pada satu periode. Akunnya
-          <strong> dinonaktifkan otomatis</strong> ketika periodenya berakhir atau ditandai nonaktif, dan aktif
-          kembali bila periode diperpanjang atau dijadikan periode aktif. Pengguna tetap tidak terpengaruh.
-        </div>
-      ) : (
-        <div className="alert alert-info">
-          Pengguna tetap (admin sistem, koordinator, kaprodi, pimpinan, dosen & mahasiswa) tidak terikat
-          periode dan tidak pernah dinonaktifkan otomatis.
-        </div>
-      )}
-      {kelompok === "PER_PERIODE" && jumlahTanpaPeriode > 0 && (
-        <div className="alert alert-warning">
-          {jumlahTanpaPeriode} akun per-periode belum memiliki periode. Hubungkan akun ke periode saat membuat
-          akun baru; akun lama tanpa periode tidak dinonaktifkan otomatis sampai terhubung.
-        </div>
-      )}
-
-      <div className="adm-toolbar reveal">
-        <div className="adm-search">
-          <span className="adm-search-icon"><Icon name="search" size={15} /></span>
-          <input
-            id="u-search"
-            className="input"
-            placeholder="Cari nama atau email…"
-            value={search}
-            onChange={(e) => setSearch(e.target.value)}
-            aria-label="Cari pengguna"
-          />
-        </div>
-        <div className="adm-toolbar-group">
+        <div className="usr-toolbar">
+          <div className="adm-search">
+            <span className="adm-search-icon">
+              <Icon name="search" size={15} />
+            </span>
+            <input
+              id="u-search"
+              className="input"
+              placeholder="Cari nama, email, atau NIM…"
+              value={search}
+              onChange={(e) => setSearch(e.target.value)}
+              aria-label="Cari pengguna"
+            />
+          </div>
           <select
             id="u-filter-role"
             aria-label="Filter peran"
@@ -411,7 +459,7 @@ export default function UsersPage() {
             onChange={(e) => setFilterRole(e.target.value)}
           >
             <option value="">Semua peran</option>
-            {ROLES.map((r) => (
+            {(kelompok === "PER_PERIODE" ? ROLE_PERIODE : ROLE_TETAP).map((r) => (
               <option key={r.value} value={r.value}>
                 {r.label}
               </option>
@@ -447,285 +495,321 @@ export default function UsersPage() {
               <Icon name="close" size={13} /> Reset
             </button>
           )}
+          <span className="adm-count">
+            {visible.length} dari {allUsers.filter((u) => u.scope === kelompok).length} akun
+          </span>
         </div>
-        <span className="adm-count">
-          {visible.length} dari {users.length} akun
-        </span>
       </div>
 
-      <div className="table-wrap">
-        <table className="table adm-user-table">
+      {kelompok === "PER_PERIODE" ? (
+        <div className="alert alert-info usr-notice" role="note">
+          <Icon name="info" size={18} />
+          <div>
+            <strong>Pengguna periode</strong> terikat pada satu periode akademik. Akun instruktur
+            akan <strong>dinonaktifkan otomatis</strong> saat periodenya berakhir, lalu aktif kembali bila
+            periode diperpanjang.
+          </div>
+        </div>
+      ) : (
+        <div className="alert alert-info usr-notice" role="note">
+          <Icon name="info" size={18} />
+          <div>
+            <strong>Pengguna tetap</strong> (admin, koordinator, dan kaprodi) tidak terikat
+            periode dan tidak dinonaktifkan otomatis. Data dosen dan asisten dosen bukan akun pengguna.
+          </div>
+        </div>
+      )}
+
+      <div className="usr-table-wrap table-wrap reveal">
+        <table className="table usr-table">
           <thead>
             <tr>
-              <th>Pengguna</th>
-              <th>Kelompok</th>
-              <th>Peran</th>
-              <th>Sub-peran</th>
-              <th>Periode</th>
-              <th>Status</th>
-              <th>Dibuat</th>
-              <th>Aksi</th>
+              <th className="usr-col-user">Pengguna</th>
+              <th className="usr-col-role">Peran</th>
+              <th className="usr-col-periode">Periode</th>
+              <th className="usr-col-status">Status</th>
+              <th className="usr-col-actions">Aksi</th>
             </tr>
           </thead>
           <tbody>
             {loading ? (
               <tr>
-                <td colSpan={8}>
-                  <div className="skeleton" style={{ height: 32 }} />
+                <td colSpan={5}>
+                  <div className="skeleton" style={{ height: 42 }} />
                 </td>
               </tr>
             ) : visible.length === 0 ? (
               <tr>
-                <td colSpan={8}>
+                <td colSpan={5}>
                   <div className="empty">
-                    <Icon name="users" size={24} />
+                    <Icon name="users" size={28} />
                     <p className="empty-title">Tidak ada akun pada filter ini</p>
-                    <p className="empty-text">Ubah kata kunci atau filter peran.</p>
+                    <p className="empty-text">Coba ubah kata kunci atau filter, lalu muat ulang.</p>
                   </div>
                 </td>
               </tr>
             ) : (
-              visible.map((u) => (
-                <tr key={u.id}>
-                  <td data-label="Pengguna">
-                    <div className="adm-user-cell">
-                      <span className="adm-user-avatar" aria-hidden="true">
-                        {initials(u.nama || "")}
+              visible.map((u) => {
+                const active = effectiveStatus(u) === "ACTIVE";
+                const periodBadge =
+                  u.scope === "TETAP" ? (
+                    <span className="badge badge-muted">Tanpa periode</span>
+                  ) : u.periode ? (
+                    <div className="usr-period">
+                      <span className={`badge ${u.periodeAktif === false ? "badge-danger" : "badge-plain"}`}>
+                        {u.periode.nama}
                       </span>
-                      <span className="adm-user-meta">
-                        <span className="adm-user-name">{u.nama}</span>
-                        <span className="adm-user-email" title={u.email}>
-                          {u.email}
+                      {u.periode.isCurrent && <span className="badge badge-info">Aktif</span>}
+                      {u.periodeAktif === false && <span className="badge badge-danger">Berakhir</span>}
+                    </div>
+                  ) : (
+                    <span className="badge badge-warning">Belum ditautkan</span>
+                  );
+
+                return (
+                  <tr key={u.id} className={active ? "" : "usr-row-inactive"}>
+                    <td data-label="Pengguna">
+                      <div className="usr-user">
+                        <span className="usr-avatar" aria-hidden="true">
+                          {initials(u.nama || "")}
                         </span>
+                        <div className="usr-user-meta">
+                          <span className="usr-name">{u.nama}</span>
+                          <span className="usr-email">{u.email}</span>
+                          {u.nim && <span className="usr-nim">NIM {u.nim}</span>}
+                        </div>
+                        <span
+                          className={`badge ${SCOPE_LABEL[u.scope] === "Pengguna periode" ? "badge-warning" : "badge-muted"} usr-scope-badge`}
+                        >
+                          {SCOPE_LABEL[u.scope as keyof typeof SCOPE_LABEL] || u.scope}
+                        </span>
+                      </div>
+                    </td>
+                    <td data-label="Peran">
+                      <div className="usr-role">
+                        <span className={`badge ${ROLE_BADGE[u.role] || "badge-muted"}`}>
+                          {ROLES.find((r) => r.value === u.role)?.label || u.role}
+                        </span>
+                      </div>
+                    </td>
+                    <td data-label="Periode">{periodBadge}</td>
+                    <td data-label="Status">
+                      <span className={`badge ${active ? "badge-success" : "badge-muted"}`}>
+                        {active ? "Aktif" : u.periodeNonaktifAt ? "Nonaktif · periode berakhir" : "Nonaktif"}
                       </span>
-                    </div>
-                  </td>
-                  <td data-label="Kelompok">
-                    <span className={`badge ${SCOPE_BADGE[u.scope] || "badge-muted"}`}>
-                      {SCOPE_LABEL[u.scope as keyof typeof SCOPE_LABEL] || u.scope || "Pengguna tetap"}
-                    </span>
-                  </td>
-                  <td data-label="Peran">
-                    <span className={`badge ${ROLE_BADGE[u.role] || "badge-muted"}`}>
-                      {ROLES.find((r) => r.value === u.role)?.label || u.role}
-                    </span>
-                  </td>
-                  <td data-label="Sub-peran">
-                    <div className="adm-user-tags">
-                      {(u.subRoles || []).length === 0 ? (
-                        <span style={{ color: "var(--ink-soft)", fontSize: 14.5 }}>—</span>
-                      ) : (
-                        u.subRoles.map((s: string) => (
-                          <span key={s} className="badge badge-plain">
-                            {subRoleLabel(s)}
-                          </span>
-                        ))
-                      )}
-                    </div>
-                  </td>
-                  <td data-label="Periode">
-                    {u.periode && u.scope === "PER_PERIODE" ? (
-                      <div className="adm-user-tags">
-                        <span className="badge badge-plain" title={`${u.periode.kode} · selesai ${new Date(u.periode.tanggalSelesai).toLocaleDateString("id-ID", { day: "2-digit", month: "short", year: "numeric" })}`}>
-                          {u.periode.nama}
-                        </span>
-                        {u.periode.status === "NONAKTIF" && <span className="badge badge-danger">periode nonaktif</span>}
-                        {u.periode.status !== "NONAKTIF" && u.periode.tanggalSelesai && new Date(u.periode.tanggalSelesai).getTime() < Date.now() && (
-                          <span className="badge badge-danger">periode berakhir</span>
+                    </td>
+                    <td data-label="Aksi">
+                      <div className="usr-actions">
+                        <button
+                          className="btn btn-secondary btn-sm"
+                          onClick={() => setResetUser(u)}
+                          aria-label={`Reset sandi ${u.nama}`}
+                        >
+                          <Icon name="lock" size={14} /> Sandi
+                        </button>
+                        {canManage && (
+                          <button className="btn btn-secondary btn-sm" onClick={() => openEdit(u)} aria-label={`Edit ${u.nama}`}>
+                            <Icon name="edit" size={14} /> Edit
+                          </button>
+                        )}
+                        {!active ? (
+                          <button
+                            className="btn btn-sm usr-action-active"
+                            onClick={() => activate(u)}
+                            aria-label={`Aktifkan kembali ${u.nama}`}
+                          >
+                            <Icon name="check" size={14} /> Aktifkan
+                          </button>
+                        ) : (
+                          canManage && (
+                            <button
+                              className="btn btn-danger btn-sm"
+                              onClick={() => deactivate(u)}
+                              aria-label={`Nonaktifkan ${u.nama}`}
+                            >
+                              <Icon name="close" size={14} /> Nonaktifkan
+                            </button>
+                          )
                         )}
                       </div>
-                    ) : (
-                      <span style={{ color: "var(--ink-soft)", fontSize: 14.5 }}>
-                        {u.scope === "TETAP" ? "tidak terikat periode" : "—"}
-                      </span>
-                    )}
-                  </td>
-                  <td data-label="Status">
-                    <span className={`badge ${u.status === "ACTIVE" ? "badge-success" : "badge-muted"}`}>
-                      {u.status === "ACTIVE"
-                        ? "aktif"
-                        : u.periodeNonaktifAt
-                          ? "nonaktif · periode berakhir"
-                          : "nonaktif"}
-                    </span>
-                  </td>
-                  <td data-label="Dibuat" className="num">
-                    <span className="adm-user-created">
-                      {new Date(u.createdAt).toLocaleDateString("id-ID", { day: "2-digit", month: "short", year: "numeric" })}
-                    </span>
-                  </td>
-                  <td data-label="Aksi">
-                    <div className="table-actions adm-user-actions">
-                      <button className="btn btn-secondary btn-sm" onClick={() => setResetUser(u)} aria-label={`Reset sandi ${u.nama}`}>
-                        Reset sandi
-                      </button>
-                      {u.status !== "ACTIVE" && (
-                        <button className="btn btn-secondary btn-sm" onClick={() => activate(u)} aria-label={`Aktifkan kembali ${u.nama}`}>
-                          Aktifkan
-                        </button>
-                      )}
-                      {u.status === "ACTIVE" && (
-                        <button className="btn btn-danger btn-sm" onClick={() => deactivate(u)} aria-label={`Nonaktifkan ${u.nama}`}>
-                          Nonaktifkan
-                        </button>
-                      )}
-                    </div>
-                  </td>
-                </tr>
-              ))
+                    </td>
+                  </tr>
+                );
+              })
             )}
           </tbody>
         </table>
       </div>
 
-      <Modal
-        open={showForm}
-        onClose={closeForm}
-        title="Tambah pengguna"
-        eyebrow="Akun baru"
-        size="lg"
-        subtitle="Gunakan email institusi. Sub-peran menentukan tampilan fungsional dosen atau mahasiswa."
-        footer={
-          <>
-            <button type="button" className="btn btn-secondary" onClick={closeForm}>
-              Batal
-            </button>
-            <button type="submit" form="user-create-form" className="btn">
-              <Icon name="check" size={16} /> Simpan akun
-            </button>
-          </>
-        }
-      >
-        <form id="user-create-form" onSubmit={create} className="form-grid">
-          <div className="form-row">
-            <label className="field">
-              <span className="field-label">Nama lengkap</span>
-              <input
-                id="u-nama"
-                data-autofocus
-                className="input"
-                value={form.nama}
-                onChange={(e) => setForm({ ...form, nama: e.target.value })}
-                required
-              />
-            </label>
-            <label className="field">
-              <span className="field-label">Email</span>
-              <input
-                id="u-email"
-                className="input"
-                type="email"
-                value={form.email}
-                onChange={(e) => setForm({ ...form, email: e.target.value })}
-                required
-              />
-            </label>
-            <label className="field">
-              <span className="field-label">Kata sandi awal</span>
-              <input
-                id="u-password"
-                className="input"
-                type="password"
-                minLength={6}
-                value={form.password}
-                onChange={(e) => setForm({ ...form, password: e.target.value })}
-                required
-              />
-            </label>
-            <label className="field">
-              <span className="field-label">Peran sistem</span>
-              <select
-                id="u-role"
-                value={form.role}
-                onChange={(e) => setForm({ ...form, role: e.target.value, periodeId: "" })}
-              >
-                <optgroup label="Pengguna tetap">
-                  {ROLE_PERMANEN.map((r) => (
-                    <option key={r.value} value={r.value}>
-                      {r.label}
-                    </option>
-                  ))}
-                </optgroup>
-                <optgroup label="Pengguna periode (nonaktif otomatis saat periode berakhir)">
-                  {ROLE_PERIODE.map((r) => (
-                    <option key={r.value} value={r.value}>
-                      {r.label}
-                    </option>
-                  ))}
-                </optgroup>
-              </select>
-            </label>
-          </div>
-          {isPerPeriodeRole(form.role) && (
-            <label className="field">
-              <span className="field-label">Periode</span>
-              <select
-                id="u-periode"
-                value={form.periodeId}
-                onChange={(e) => setForm({ ...form, periodeId: e.target.value })}
-                required
-              >
-                <option value="">Pilih periode…</option>
-                {periodes.map((p) => {
-                  const berakhir =
-                    p.status === "NONAKTIF" ||
-                    (p.tanggalSelesai && new Date(p.tanggalSelesai).getTime() < Date.now());
-                  return (
-                    <option key={p.id} value={p.id} disabled={berakhir}>
-                      {p.nama}
-                      {p.isCurrent ? " · periode aktif" : ""}
-                      {berakhir ? " · sudah berakhir" : ""}
-                    </option>
-                  );
-                })}
-              </select>
-              <p className="card-note" style={{ margin: 0, fontSize: 12.5 }}>
-                Akun instruktur/asisten dosen terikat periode ini. Saat periode berakhir, akun otomatis
-                dinonaktifkan dan aktif kembali jika periode diperpanjang.
-              </p>
-            </label>
-          )}
-          <div className="field">
-            <span className="field-label">Sub-peran</span>
-            <p className="card-note" style={{ margin: 0, fontSize: 13 }}>
-              {form.role === "INSTRUKTUR" || form.role === "ASISTEN_DOSEN"
-                ? "Peran pengajar langsung tidak memakai sub-peran."
-                : "Pilih satu atau lebih. Sub-peran menentukan fitur dosen atau mahasiswa."}
-            </p>
-            {form.role !== "INSTRUKTUR" && form.role !== "ASISTEN_DOSEN" && (
-              <div className="chip-row">
-                {SUB_ROLES.map((s) => (
-                  <button
-                    key={s.value}
-                    type="button"
-                    className={`chip ${form.subRoles.includes(s.value) ? "is-active" : ""}`}
-                    onClick={() => toggleSubRole(s.value)}
-                    aria-pressed={form.subRoles.includes(s.value)}
-                  >
-                    {form.subRoles.includes(s.value) && <Icon name="check" size={12} />} {s.label}
-                  </button>
-                ))}
+      {showForm && (
+        <Modal
+          open
+          onClose={closeForm}
+          title={formMode === "edit" ? "Edit pengguna" : "Tambah pengguna"}
+          eyebrow={formMode === "edit" ? "Ubah data akun" : "Akun baru"}
+          size="lg"
+          subtitle={
+            formMode === "edit"
+              ? "Perubahan peran atau periode memperbarui status otomatis sesuai kelompok akun."
+              : "Gunakan email institusi. Akun instruktur terikat pada satu periode akademik."
+          }
+          footer={
+            <>
+              <button type="button" className="btn btn-secondary" onClick={closeForm}>
+                Batal
+              </button>
+              <button type="submit" form="user-form" className="btn" disabled={saving}>
+                <Icon name="check" size={16} /> {formMode === "edit" ? "Simpan perubahan" : "Simpan akun"}
+              </button>
+            </>
+          }
+        >
+          <form id="user-form" onSubmit={saveUser} className="usr-form" noValidate>
+            <div className="usr-form-grid">
+              <div className="field">
+                <label className="field-label" htmlFor="u-nama">
+                  Nama lengkap
+                </label>
+                <input
+                  id="u-nama"
+                  data-autofocus
+                  className="input"
+                  value={form.nama}
+                  onChange={(e) => updateForm({ nama: e.target.value })}
+                  required
+                />
               </div>
-            )}
-          </div>
-        </form>
-      </Modal>
+              <div className="field">
+                <label className="field-label" htmlFor="u-email">
+                  Email
+                </label>
+                <input
+                  id="u-email"
+                  className="input"
+                  type="email"
+                  value={form.email}
+                  onChange={(e) => updateForm({ email: e.target.value })}
+                  required
+                />
+              </div>
+              <div className="field">
+                <label className="field-label" htmlFor="u-nim">
+                  NIM
+                </label>
+                <input
+                  id="u-nim"
+                  className="input"
+                  value={form.nim}
+                  onChange={(e) => updateForm({ nim: e.target.value })}
+                  placeholder="Opsional"
+                />
+              </div>
+              {formMode === "create" && (
+                <div className="field">
+                  <label className="field-label" htmlFor="u-password">
+                    Kata sandi awal
+                  </label>
+                  <input
+                    id="u-password"
+                    className="input"
+                    type="password"
+                    minLength={6}
+                    value={form.password}
+                    onChange={(e) => updateForm({ password: e.target.value })}
+                    required
+                  />
+                  <p className="field-error">Minimal 6 karakter.</p>
+                </div>
+              )}
+              <div className="field">
+                <label className="field-label" htmlFor="u-role">
+                  Peran sistem
+                </label>
+                <select
+                  id="u-role"
+                  value={form.role}
+                  onChange={(e) => {
+                    const role = e.target.value;
+                    const isPeriod = isPerPeriodeRole(role);
+                    updateForm({
+                      role,
+                      periodeId: isPeriod ? form.periodeId : "",
+                      subRoles: [],
+                    });
+                  }}
+                >
+                  <optgroup label="Pengguna tetap">
+                    {ROLE_TETAP.map((r) => (
+                      <option key={r.value} value={r.value}>
+                        {r.label}
+                      </option>
+                    ))}
+                  </optgroup>
+                  <optgroup label="Pengguna periode (nonaktif otomatis saat periode berakhir)">
+                    {ROLE_PERIODE.map((r) => (
+                      <option key={r.value} value={r.value}>
+                        {r.label}
+                      </option>
+                    ))}
+                  </optgroup>
+                </select>
+              </div>
+              {isPerPeriodeRole(form.role) && (
+                <div className="field">
+                  <label className="field-label" htmlFor="u-periode">
+                    Periode
+                  </label>
+                  <select
+                    id="u-periode"
+                    value={form.periodeId}
+                    onChange={(e) => updateForm({ periodeId: e.target.value })}
+                    required
+                  >
+                    <option value="">Pilih periode…</option>
+                    {periodOptions.map((p) => {
+                      const expired =
+                        p.status === "NONAKTIF" ||
+                        (p.tanggalSelesai && new Date(p.tanggalSelesai).getTime() < Date.now());
+                      return (
+                        <option key={p.id} value={p.id} disabled={formMode === "create" ? expired : false}>
+                          {periodeLabel(p)}
+                        </option>
+                      );
+                    })}
+                  </select>
+                  <p className="card-note">Akun akan otomatis nonaktif saat periode berakhir.</p>
+                </div>
+              )}
+            </div>
+          </form>
+        </Modal>
+      )}
 
       {resetUser && (
         <Modal
           open
-          onClose={() => { setResetUser(null); setNewPassword(""); }}
+          onClose={() => {
+            setResetUser(null);
+            setNewPassword("");
+          }}
           title={`Reset kata sandi · ${resetUser.nama}`}
           eyebrow="Akun pengguna"
           subtitle="Sampaikan kata sandi baru secara langsung; sistem tidak mengirim email."
           footer={
-            <button type="button" className="btn" onClick={resetPassword} disabled={newPassword.length < 6}>
+            <button
+              type="button"
+              className="btn"
+              onClick={resetPassword}
+              disabled={newPassword.length < 6}
+            >
               Simpan sandi
             </button>
           }
         >
           <div className="ui-modal-field">
-            <label className="ui-modal-label" htmlFor="reset-password">Kata sandi baru</label>
+            <label className="ui-modal-label" htmlFor="reset-password">
+              Kata sandi baru
+            </label>
             <input
               id="reset-password"
               data-autofocus

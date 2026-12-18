@@ -254,105 +254,124 @@ export class RecruitmentService {
     if (app.pelamarId) {
       await this.notif.create(app.pelamarId, "LAMARAN_STATUS", `Lamaran Anda berstatus ${APPLICATION_STATUS_LABEL[status].toLowerCase()}`);
     }
-    // auto-role if accepted
+    // Terima lamaran: instruktur menjadi akun pengguna; asisten dosen hanya
+    // dicatat sebagai data teks pada mata kuliah & jadwal (bukan akun login).
     if (status === "DITERIMA") {
       const tipe = app.tipe ?? app.period.tipe;
-      const role = tipe === "INSTRUKTUR" ? "INSTRUKTUR" : "ASISTEN_DOSEN";
-      let userId: string | null = app.pelamarId;
+      const courseName = app.period?.mataKuliah || app.mataKuliahDilamar;
+      const course = courseName
+        ? await this.prisma.mataKuliah.findFirst({ where: { nama: courseName, deletedAt: null } })
+        : null;
 
-      // Pelamar publik belum punya akun. Buat akun otomatis agar data yang
-      // diterima langsung tersambung ke halaman instruktur/asdos dan absensi.
-      if (!userId && app.emailKontak && app.namaLengkap) {
-        const email = String(app.emailKontak).trim().toLowerCase();
-        const nama = String(app.namaLengkap).trim();
-        const existingUser = await this.prisma.user.findUnique({ where: { email } });
-        if (existingUser) {
-          userId = existingUser.id;
-          if (existingUser.deletedAt) {
-            await this.prisma.user.update({
-              where: { id: existingUser.id },
-              data: { deletedAt: null, status: "ACTIVE" },
-            });
-          }
-        } else {
-          const passwordHash = await bcrypt.hash("Labops123", 10);
-          const created = await this.prisma.user.create({
-            data: { nama, email, passwordHash, role: role as any, subRoles: [role as any], scope: scopeFromRole(role) },
-          });
-          userId = created.id;
-          await this.notif.create(userId, "AKUN_DIBUAT", "Akun Anda dibuat otomatis dari hasil rekrutmen. Kata sandi awal: Labops123");
-        }
-        await this.prisma.application.update({ where: { id }, data: { pelamarId: userId } });
-      }
+      if (tipe === "INSTRUKTUR") {
+        const role = "INSTRUKTUR";
+        let userId: string | null = app.pelamarId;
 
-      if (userId) {
-        const user = await this.prisma.user.findUnique({ where: { id: userId } });
-        if (user) {
-          // Akun per-periode (instruktur/asisten dosen) dikaitkan ke periode
-          // rekrutmennya supaya ikut nonaktif otomatis saat periode berakhir.
-          const periodeRekrutmen = app.period?.periodeId ?? user.periodeId ?? null;
-          let periodeId: string | null = null;
-          if (isPerPeriodeRole(role) && periodeRekrutmen) {
-            const periode = await this.prisma.periode.findUnique({ where: { id: periodeRekrutmen } });
-            if (periode && periodeBerjalan({ status: periode.status, tanggalSelesai: periode.tanggalSelesai })) {
-              periodeId = periode.id;
+        // Pelamar publik belum punya akun. Buat akun otomatis agar data yang
+        // diterima langsung tersambung ke halaman instruktur dan absensi.
+        if (!userId && app.emailKontak && app.namaLengkap) {
+          const email = String(app.emailKontak).trim().toLowerCase();
+          const nama = String(app.namaLengkap).trim();
+          const existingUser = await this.prisma.user.findUnique({ where: { email } });
+          if (existingUser) {
+            userId = existingUser.id;
+            if (existingUser.deletedAt) {
+              await this.prisma.user.update({
+                where: { id: existingUser.id },
+                data: { deletedAt: null, status: "ACTIVE" },
+              });
             }
+          } else {
+            const passwordHash = await bcrypt.hash("Labops123", 10);
+            const periodeAwal = app.period?.periodeId
+              ? await this.prisma.periode.findFirst({
+                  where: { id: app.period.periodeId, deletedAt: null },
+                  select: { id: true, status: true, tanggalSelesai: true },
+                })
+              : await this.prisma.periode.findFirst({
+                  where: { status: "AKTIF", deletedAt: null },
+                  orderBy: [{ isCurrent: "desc" }, { createdAt: "desc" }],
+                  select: { id: true, status: true, tanggalSelesai: true },
+                });
+            const created = await this.prisma.user.create({
+              data: {
+                nama,
+                email,
+                passwordHash,
+                role: role as any,
+                subRoles: [],
+                scope: scopeFromRole(role),
+                periodeId:
+                  isPerPeriodeRole(role) && periodeAwal && periodeBerjalan(periodeAwal)
+                    ? periodeAwal.id
+                    : null,
+              },
+            });
+            userId = created.id;
+            await this.notif.create(userId, "AKUN_DIBUAT", "Akun Anda dibuat otomatis dari hasil rekrutmen. Kata sandi awal: Labops123");
           }
-          await this.prisma.user.update({
-            where: { id: userId },
-            data: {
-              // Instruktur/asisten dosen kini menjadi peran langsung.
-              role: role as any,
-              scope: scopeFromRole(role),
-              periodeId,
-              ...(user.subRoles.includes(role as any)
-                ? {}
-                : { subRoles: { push: role as any } }),
-            },
-          });
+          await this.prisma.application.update({ where: { id }, data: { pelamarId: userId } });
         }
 
-        // Hubungkan ke mata kuliah yang dilamar.
-        const courseName = app.period?.mataKuliah || app.mataKuliahDilamar;
-        if (courseName) {
-          const course = await this.prisma.mataKuliah.findFirst({
-            where: { nama: courseName, deletedAt: null },
-          });
-          if (course) {
-            if (tipe === "INSTRUKTUR") {
+        if (userId) {
+          const user = await this.prisma.user.findUnique({ where: { id: userId } });
+          if (user) {
+            const periodeRekrutmen = app.period?.periodeId ?? user.periodeId ?? null;
+            let periodeId: string | null = null;
+            if (isPerPeriodeRole(role) && periodeRekrutmen) {
+              const periode = await this.prisma.periode.findUnique({ where: { id: periodeRekrutmen } });
+              if (periode && periodeBerjalan({ status: periode.status, tanggalSelesai: periode.tanggalSelesai })) {
+                periodeId = periode.id;
+              }
+            }
+            await this.prisma.user.update({
+              where: { id: userId },
+              data: {
+                role: role as any,
+                subRoles: [],
+                scope: scopeFromRole(role),
+                periodeId,
+              },
+            });
+
+            if (course) {
               await this.prisma.mataKuliah.update({
                 where: { id: course.id },
                 data: { instrukturId: userId },
               });
-            } else if (tipe === "ASISTEN_DOSEN" && !course.asistenIds.includes(userId)) {
-              await this.prisma.mataKuliah.update({
-                where: { id: course.id },
-                data: { asistenIds: { push: userId } },
+              const schedules = await this.prisma.schedule.findMany({
+                where: { mataKuliahId: course.id, deletedAt: null, status: "AKTIF" },
               });
-            }
-
-            // Sinkronkan ke seluruh jadwal aktif mata kuliah tersebut agar
-            // sesi praktikum langsung terhubung ke pengampu/asisten yang benar.
-            const schedules = await this.prisma.schedule.findMany({
-              where: { mataKuliahId: course.id, deletedAt: null, status: "AKTIF" },
-            });
-            for (const s of schedules) {
-              if (tipe === "INSTRUKTUR") {
-                if (s.pengampuId !== userId) {
+              for (const s of schedules) {
+                if (s.pengampuNama !== user.nama) {
                   await this.prisma.schedule.update({
                     where: { id: s.id },
-                    data: { pengampuId: userId },
-                  });
-                }
-              } else if (tipe === "ASISTEN_DOSEN") {
-                const existing = s.asistenIds || [];
-                if (!existing.includes(userId)) {
-                  await this.prisma.schedule.update({
-                    where: { id: s.id },
-                    data: { asistenIds: { push: userId } },
+                    data: { pengampuNama: user.nama },
                   });
                 }
               }
+            }
+          }
+        }
+      } else if (course) {
+        const namaAsisten = String(app.namaLengkap || "").trim();
+        if (namaAsisten) {
+          if (!course.asistenNama.includes(namaAsisten)) {
+            await this.prisma.mataKuliah.update({
+              where: { id: course.id },
+              data: { asistenNama: { push: namaAsisten } },
+            });
+          }
+          const schedules = await this.prisma.schedule.findMany({
+            where: { mataKuliahId: course.id, deletedAt: null, status: "AKTIF" },
+          });
+          for (const s of schedules) {
+            const existing = s.asistenNama || [];
+            if (!existing.includes(namaAsisten)) {
+              await this.prisma.schedule.update({
+                where: { id: s.id },
+                data: { asistenNama: { push: namaAsisten } },
+              });
             }
           }
         }

@@ -11,15 +11,15 @@ export class InventoryController {
   constructor(private svc: InventoryService) {}
 
   @Get()
-  @Roles("ADMIN_SYSTEM", "COORDINATOR", "USER", "LEADER", "INSTRUKTUR", "ASISTEN_DOSEN")
+  @Roles("ADMIN_SYSTEM", "COORDINATOR", "INSTRUKTUR")
   findAll(@Query() q: any) { return this.svc.findAll(q); }
 
   @Get("summary")
-  @Roles("ADMIN_SYSTEM", "COORDINATOR", "LEADER")
+  @Roles("ADMIN_SYSTEM", "COORDINATOR")
   summary(@Query() q: any) { return this.svc.summary(q.periodeId); }
 
   @Get(":id")
-  @Roles("ADMIN_SYSTEM", "COORDINATOR", "USER", "LEADER", "INSTRUKTUR", "ASISTEN_DOSEN")
+  @Roles("ADMIN_SYSTEM", "COORDINATOR", "INSTRUKTUR")
   findOne(@Param("id") id: string) { return this.svc.findOne(id); }
 
   @Post()

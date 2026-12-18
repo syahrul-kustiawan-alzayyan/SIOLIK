@@ -12,7 +12,7 @@ type CourseOption = {
   kode: string;
   nama: string;
   instrukturId: string | null;
-  asistenIds: string[];
+  asistenNama?: string[];
   kelas: string[];
   jadwalHariIni: Array<{
     kelas: string;
@@ -133,7 +133,7 @@ export default function InstrukturAttendance() {
   useEffect(() => {
     // Hanya redirect jika user sudah teridentifikasi tapi bukan instruktur.
     // Jika me masih null (sesi belum terbaca), biarkan loading berjalan.
-    if (me && !["INSTRUKTUR", "ASISTEN_DOSEN"].includes(me?.role)) {
+    if (me && !["INSTRUKTUR", "ADMIN_SYSTEM"].includes(me?.role)) {
       const role = me?.role;
       router.replace(
         role === "KAPRODI"

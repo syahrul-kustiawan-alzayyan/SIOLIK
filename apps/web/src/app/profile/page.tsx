@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { api } from "@/lib/api";
 import { Icon } from "@/components/Icon";
-import { roleLabel, subRoleLabel } from "@/lib/roles";
+import { roleLabel } from "@/lib/roles";
 
 /** Halaman profil akun sendiri: lihat data, ubah nama/username & kata sandi. */
 export default function ProfilePage() {
@@ -134,10 +134,10 @@ export default function ProfilePage() {
             <input className="input input-locked" value={profile?.prodi?.nama || "-"} readOnly />
           </div>
           <div>
-            <span className="field-label">Sub-peran</span>
+            <span className="field-label">Peran</span>
             <input
               className="input input-locked"
-              value={(profile?.subRoles || []).map(subRoleLabel).join(", ") || "-"}
+              value={roleLabel(profile?.role)}
               readOnly
             />
           </div>

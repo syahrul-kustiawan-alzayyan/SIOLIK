@@ -17,8 +17,8 @@ const MEETING_COUNT = 8;
 const DAY = 24 * 60 * 60 * 1000;
 
 /**
- * Akun KM kelas. Pada data demo dipakai akun koordinator lab karena belum ada
- * akun mahasiswa dengan subperan KM; bila tidak ditemukan, pakai admin/kaprodi.
+ * Akun KM kelas. Pada data demo dipakai akun koordinator lab; bila tidak
+ * ditemukan, pakai admin/kaprodi.
  */
 async function cariValidator() {
   const koordinator = await prisma.user.findFirst({
@@ -76,8 +76,7 @@ async function main() {
       tanggalSelesai: true,
       periodeId: true,
       prodiId: true,
-      asistenIds: true,
-      course: { select: { kode: true, instrukturId: true, asistenIds: true } },
+      course: { select: { kode: true, instrukturId: true, asistenNama: true } },
     },
     orderBy: [{ prodiId: "asc" }, { mataKuliah: "asc" }, { kelas: "asc" }],
   });
@@ -92,10 +91,10 @@ async function main() {
 
   for (const sesi of schedules) {
     const kode = sesi.course?.kode || sesi.mataKuliah;
+    // Absensi hanya terhubung ke akun pengguna (instruktur); asisten dosen
+    // merupakan data teks pada mata kuliah sehingga tidak dibuatkan baris absensi.
     const tim = new Set();
     if (sesi.course?.instrukturId) tim.add(sesi.course.instrukturId);
-    for (const id of sesi.course?.asistenIds ?? []) tim.add(id);
-    for (const id of sesi.asistenIds ?? []) tim.add(id);
     if (tim.size === 0) continue;
 
     const pertama = kemunculanPertama(sesi.tanggalMulai, sesi.hari);

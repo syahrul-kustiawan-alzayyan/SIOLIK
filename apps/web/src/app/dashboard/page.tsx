@@ -67,7 +67,7 @@ export default function DashboardPage() {
       const meRes = await api<{ user: any }>("/auth/me");
       if (!alive) return;
       setMe(meRes.user);
-      const manager = ["ADMIN_SYSTEM", "COORDINATOR", "LEADER"].includes(meRes.user.role);
+      const manager = ["ADMIN_SYSTEM", "COORDINATOR"].includes(meRes.user.role);
       const per = withPeriode({});
       const perQuery = Object.keys(per).length
         ? "?" + new URLSearchParams(per as Record<string, string>).toString()

@@ -54,7 +54,7 @@ test.describe("Dasbor kaprodi", () => {
       await expect(page.locator('.rail-link[href="/instruktur"]')).toHaveCount(0);
       await expect(page.locator('.rail-link[href="/instruktur/matakuliah"]')).toHaveCount(0);
       // Menu instruktur & asisten dari /staff tampil untuk kaprodi.
-      await expect(page.locator('.rail-link[href="/staff"]')).toContainText("Asisten & Dosen");
+      await expect(page.locator('.rail-link[href="/staff"]')).toContainText("Instruktur & Asisten");
       const railHrefs = await page.locator(".rail-link").evaluateAll((links) =>
         links.map((a) => a.getAttribute("href") || ""),
       );

@@ -225,7 +225,7 @@ export class AttendanceService {
       include: {
         lab: { select: { id: true, kode: true, nama: true } },
         course: {
-          select: { id: true, kode: true, nama: true, instrukturId: true, asistenIds: true },
+          select: { id: true, kode: true, nama: true, instrukturId: true, asistenNama: true },
         },
         attendances: { where: { tanggal: day, deletedAt: null } },
       },
@@ -235,8 +235,7 @@ export class AttendanceService {
     const teamIds = new Set<string>([actor.sub]);
     for (const s of sessions) {
       if (s.course?.instrukturId) teamIds.add(s.course.instrukturId);
-      for (const id of s.course?.asistenIds ?? []) teamIds.add(id);
-      for (const id of s.asistenIds ?? []) teamIds.add(id);
+      // asistenNama adalah nama teks (bukan User ID), tidak ada di tabel user
     }
     const users = await this.prisma.user.findMany({
       where: { id: { in: [...teamIds] }, deletedAt: null },
@@ -257,10 +256,13 @@ export class AttendanceService {
         const attendance = new Map<string, (typeof s.attendances)[number]>(
           s.attendances.map((a) => [a.userId, a] as const),
         );
-        const asistenIds = [...new Set([...(s.course?.asistenIds ?? []), ...s.asistenIds])];
+        const asistenNama = [...new Set([...(s.course?.asistenNama ?? []), ...s.asistenNama])];
         const members = [
           s.course?.instrukturId ? this.teamMember(byId, attendance, s.course.instrukturId, "INSTRUKTUR") : null,
-          ...asistenIds.map((id) => this.teamMember(byId, attendance, id, "ASISTEN_DOSEN")),
+          ...asistenNama.map((nama) => {
+            const att = attendance.get(nama);
+            return { id: nama, nama, email: null, nim: null, peran: "ASISTEN_DOSEN", status: att?.status || null };
+          }),
         ].filter((m): m is NonNullable<typeof m> => Boolean(m));
 
         const start = parseTimeToMinutes(s.jamMulai);
@@ -295,7 +297,7 @@ export class AttendanceService {
 
     const sesi = await this.prisma.schedule.findUnique({
       where: { id: sesiId },
-      include: { course: { select: { instrukturId: true, asistenIds: true } } },
+      include: { course: { select: { instrukturId: true, asistenNama: true } } },
     });
     if (!sesi || sesi.deletedAt || sesi.status !== "AKTIF") throw new NotFoundException("Sesi tidak ditemukan");
     if (!sesi.course) throw new BadRequestException("Sesi belum tertaut dengan mata kuliah");
@@ -312,7 +314,8 @@ export class AttendanceService {
 
     const allowed = new Set<string>();
     if (sesi.course.instrukturId) allowed.add(sesi.course.instrukturId);
-    for (const id of [...sesi.course.asistenIds, ...sesi.asistenIds]) allowed.add(id);
+    // asistenNama adalah nama teks (bukan User ID), tidak ada di tabel user
+    // Kehadiran asisten dicatat secara terpisah (bukan lewat userId)
 
     const saved: any[] = [];
     for (const record of records) {
@@ -418,7 +421,7 @@ export class AttendanceService {
             kode: true,
             nama: true,
             instrukturId: true,
-            asistenIds: true,
+            asistenNama: true,
             prodiId: true,
           },
         },
@@ -438,7 +441,8 @@ export class AttendanceService {
     // Validasi anggota yang diizinkan: instruktur + asdos
     const allowed = new Set<string>();
     if (sesi.course.instrukturId) allowed.add(sesi.course.instrukturId);
-    for (const id of [...sesi.course.asistenIds, ...sesi.asistenIds]) allowed.add(id);
+    // asistenNama adalah nama teks (bukan User ID), tidak ada di tabel user
+    // Kehadiran asisten dicatat secara terpisah (bukan lewat userId)
 
     // Tandai kehadiran setiap anggota
     const saved: any[] = [];
@@ -549,7 +553,7 @@ export class AttendanceService {
         schedule: {
           include: {
             lab: { select: { id: true, kode: true, nama: true } },
-            course: { select: { id: true, kode: true, nama: true, instrukturId: true, asistenIds: true } },
+            course: { select: { id: true, kode: true, nama: true, instrukturId: true, asistenNama: true } },
           },
         },
       },
@@ -677,15 +681,15 @@ export class AttendanceService {
         deletedAt: null,
         status: "AKTIF",
         ...(targetPeriode ? { periodeId: targetPeriode } : {}),
-        OR: [{ instrukturId: actorId }, { asistenIds: { has: actorId } }],
+        instrukturId: actorId,
       },
       select: {
         id: true,
         kode: true,
         nama: true,
-        asistenIds: true,
+        dosenNama: true,
+        asistenNama: true,
         instrukturId: true,
-        dosen: { select: { nama: true } },
       },
       orderBy: { kode: "asc" },
     });
@@ -744,31 +748,29 @@ export class AttendanceService {
     const results = await Promise.all(
       courses.map(async (c) => {
         const userDetails: Record<string, { nama: string; email: string; nim: string | null; subRoles: string[] }> = {};
-        const allIds = new Set<string>([c.instrukturId, ...c.asistenIds]);
-        for (const id of allIds) {
-          if (!id) continue;
+        if (c.instrukturId) {
           const u = await this.prisma.user.findUnique({
-            where: { id },
+            where: { id: c.instrukturId },
             select: { nama: true, email: true, nim: true, subRoles: true },
           });
-          if (u) userDetails[id] = u;
+          if (u) userDetails[c.instrukturId] = u;
         }
         return {
           id: c.id,
           kode: c.kode,
           nama: c.nama,
+          dosenNama: c.dosenNama,
           instrukturId: c.instrukturId,
-          asistenIds: c.asistenIds,
-          dosen: c.dosen,
+          asistenNama: c.asistenNama,
           kelas: [...(kelasByCourse.get(c.id) || [])].sort(),
           kelasDetail: (kelasDetailByCourse.get(c.id) || []).sort(
             (a, b) => a.hari - b.hari || a.jamMulai.localeCompare(b.jamMulai) || a.kelas.localeCompare(b.kelas),
           ),
           jadwalHariIni: jadwalHariIniByCourse.get(c.id) || [],
-          asistenCount: c.asistenIds.length,
+          asistenCount: c.asistenNama.length,
           team: [
             c.instrukturId ? { id: c.instrukturId, ...userDetails[c.instrukturId], peran: "INSTRUKTUR" } : null,
-            ...c.asistenIds.map((id) => ({ id, ...userDetails[id], peran: "ASISTEN_DOSEN" })),
+            ...c.asistenNama.map((nama) => ({ id: nama, nama, email: null, nim: null, peran: "ASISTEN_DOSEN" })),
           ].filter(Boolean),
         };
       }),
@@ -784,8 +786,6 @@ export class AttendanceService {
       qrTokenScanned: "INSTRUKTUR_SESSION",
       OR: [
         { sesi: { course: { instrukturId: actorId } } },
-        { sesi: { course: { asistenIds: { has: actorId } } } },
-        { sesi: { asistenIds: { has: actorId } } },
       ],
     };
     if (periodeId) where.periodeId = periodeId;
@@ -1036,15 +1036,14 @@ export class AttendanceService {
     const sesi = await this.prisma.schedule.findUnique({
       where: { id: sesiId },
       include: {
-        course: { select: { instrukturId: true, asistenIds: true } },
+        course: { select: { instrukturId: true, asistenNama: true } },
       },
     });
     if (!sesi || sesi.deletedAt) throw new NotFoundException("Sesi absensi tidak ditemukan");
     if (!sesi.course) throw new BadRequestException("Sesi belum tertaut dengan mata kuliah");
 
     const isOwner = sesi.course.instrukturId === actor.sub;
-    const isAssistant = sesi.course.asistenIds.includes(actor.sub);
-    if (actor.role !== "ADMIN_SYSTEM" && !isOwner && !isAssistant) {
+    if (actor.role !== "ADMIN_SYSTEM" && !isOwner) {
       throw new ForbiddenException("Anda tidak terdaftar pada sesi absensi ini");
     }
 
@@ -1094,15 +1093,14 @@ export class AttendanceService {
     const sesi = await this.prisma.schedule.findUnique({
       where: { id: sesiId },
       include: {
-        course: { select: { instrukturId: true, asistenIds: true } },
+        course: { select: { instrukturId: true, asistenNama: true } },
       },
     });
     if (!sesi || sesi.deletedAt) throw new NotFoundException("Sesi absensi tidak ditemukan");
     if (!sesi.course) throw new BadRequestException("Sesi belum tertaut dengan mata kuliah");
 
     const isOwner = sesi.course.instrukturId === actor.sub;
-    const isAssistant = sesi.course.asistenIds.includes(actor.sub);
-    if (actor.role !== "ADMIN_SYSTEM" && !isOwner && !isAssistant) {
+    if (actor.role !== "ADMIN_SYSTEM" && !isOwner) {
       throw new ForbiddenException("Anda tidak terdaftar pada sesi absensi ini");
     }
 
@@ -1246,7 +1244,6 @@ export class AttendanceService {
       if (a.status === "HADIR") byCourse[mkId].hadir += 1;
       const peran = peranPengajar(a.user);
       if (peran === "INSTRUKTUR") byCourse[mkId].instruktur.add(a.userId);
-      if (peran === "ASISTEN_DOSEN") byCourse[mkId].asdos.add(a.userId);
       if (a.pertemuanKe != null) byCourse[mkId].pertemuan.add(a.pertemuanKe);
     }
 
@@ -1309,11 +1306,7 @@ export class AttendanceService {
       }
       const peran = peranPengajar(a.user);
       const bucket =
-        peran === "INSTRUKTUR"
-          ? byPertemuan[pk].instruktur
-          : peran === "ASISTEN_DOSEN"
-            ? byPertemuan[pk].asdos
-            : null;
+        peran === "INSTRUKTUR" ? byPertemuan[pk].instruktur : null;
       if (bucket) {
         const kelas = a.sesi.kelas ?? "";
         const existing = bucket.get(a.userId);
@@ -1443,7 +1436,7 @@ export class AttendanceService {
     },
     actor: { sub: string; role?: string },
   ) {
-    if (!["ADMIN_SYSTEM", "LEADER"].includes(actor.role ?? "")) {
+    if (actor?.role !== "ADMIN_SYSTEM") {
       throw new ForbiddenException("Hanya admin sistem yang dapat mengoreksi absensi secara cadangan");
     }
     if (!body?.sesiId) throw new BadRequestException("Sesi absensi tidak valid");
@@ -1749,7 +1742,7 @@ export class AttendanceService {
         kode: true,
         nama: true,
         instrukturId: true,
-        asistenIds: true,
+        asistenNama: true,
         schedules: {
           where: {
             deletedAt: null,
@@ -1790,7 +1783,6 @@ export class AttendanceService {
     const userIds = new Set<string>();
     for (const c of courses) {
       if (c.instrukturId) userIds.add(c.instrukturId);
-      c.asistenIds.forEach((id) => userIds.add(id));
     }
     rows.forEach((a) => { if (a.correctedBy) userIds.add(a.correctedBy); });
     const users = userIds.size
@@ -1884,7 +1876,7 @@ export class AttendanceService {
         kode: c.kode,
         nama: c.nama,
         instruktur: c.instrukturId ? { id: c.instrukturId, nama: namaOf(c.instrukturId) } : null,
-        asisten: c.asistenIds.map((id) => ({ id, nama: namaOf(id) })),
+        asisten: c.asistenNama.map((nama) => ({ id: nama, nama })),
         total: 0,
         hadir: 0,
         tidakHadir: 0,
@@ -2094,19 +2086,12 @@ export class AttendanceService {
   ) {
     const where: any = { deletedAt: null };
     if (q.periodeId) where.periodeId = q.periodeId;
-    const isTeamViewer =
-      actor?.role === "INSTRUKTUR" ||
-      actor?.role === "ASISTEN_DOSEN" ||
-      (actor?.role === "USER" && !!actor.subRoles?.includes("INSTRUKTUR"));
+    const isTeamViewer = actor?.role === "INSTRUKTUR";
     if (isTeamViewer && actor?.sub) {
       where.OR = [
         { userId: actor.sub },
         { sesi: { course: { instrukturId: actor.sub } } },
-        { sesi: { course: { asistenIds: { has: actor.sub } } } },
-        { sesi: { asistenIds: { has: actor.sub } } },
       ];
-    } else if (actor?.role === "USER" && actor.sub) {
-      where.userId = actor.sub;
     } else if (q.userId) where.userId = q.userId;
     if (q.sesiId) where.sesiId = q.sesiId;
     if (q.labId) where.labId = q.labId;

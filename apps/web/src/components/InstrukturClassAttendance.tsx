@@ -42,7 +42,7 @@ type CourseOption = {
   team: Array<{
     id: string;
     nama: string;
-    email: string;
+    email?: string | null;
     peran: "INSTRUKTUR" | "ASISTEN_DOSEN";
   }>;
 };
@@ -130,9 +130,7 @@ export default function InstrukturClassAttendance({
   const baseHref = `/attendance/class/${courseId}/${encodeURIComponent(kelas)}`;
   const course = courses.find((c) => c.id === courseId) ?? null;
   const canCreate =
-    me?.role === "INSTRUKTUR" ||
-    me?.role === "ADMIN_SYSTEM" ||
-    !!me?.subRoles?.includes("INSTRUKTUR");
+    me?.role === "INSTRUKTUR" || me?.role === "ADMIN_SYSTEM";
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -180,9 +178,9 @@ export default function InstrukturClassAttendance({
   }, [loadHistory]);
 
   useEffect(() => {
-    // Halaman ini hanya untuk instruktur/asisten. Peran lain diarahkan keluar.
-    if (me && !["INSTRUKTUR", "ASISTEN_DOSEN"].includes(me?.role)) {
-      setError("Halaman ini hanya dapat diakses instruktur atau asisten dosen.");
+    // Halaman ini hanya untuk instruktur/admin. Peran lain diarahkan keluar.
+    if (me && !["INSTRUKTUR", "ADMIN_SYSTEM"].includes(me?.role)) {
+      setError("Halaman ini hanya dapat diakses instruktur atau admin sistem.");
     }
   }, [me]);
 

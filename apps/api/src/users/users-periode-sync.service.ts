@@ -19,6 +19,7 @@ import { periodeBerjalan, PER_PERIODE_ROLES } from "../common/user-scope";
 @Injectable()
 export class UsersPeriodeSyncService implements OnModuleInit {
   private readonly logger = new Logger(UsersPeriodeSyncService.name);
+  private lastAutoSync = 0;
 
   constructor(
     private prisma: PrismaService,
@@ -45,6 +46,17 @@ export class UsersPeriodeSyncService implements OnModuleInit {
     return this.terapkanPeriode(periode, pemicu);
   }
 
+  /**
+   * Rekonsiliasi ringan saat daftar pengguna dibuka, dibatasi sekali per
+   * beberapa detik agar status akun per-periode selalu sesuai periode
+   * berjalan tanpa membebani database pada setiap permintaan.
+   */
+  async sinkronOtomatis() {
+    if (Date.now() - this.lastAutoSync < 5000) return;
+    this.lastAutoSync = Date.now();
+    await this.sinkronSemuaPeriode("daftar-pengguna");
+  }
+
   /** Rekonsiliasi semua periode yang belum dihapus. */
   async sinkronSemuaPeriode(pemicu = "manual") {
     await this.reconcileScope();
@@ -56,6 +68,37 @@ export class UsersPeriodeSyncService implements OnModuleInit {
       nonaktif += hasil.nonaktif;
       aktif += hasil.aktif;
     }
+
+    // Akun per-periode yang periodenya sudah dihapus atau tidak lagi berjalan
+    // juga harus nonaktif meski periodenya tidak lagi ada pada daftar di atas.
+    const masihAktif = await this.prisma.user.findMany({
+      where: { scope: "PER_PERIODE", status: "ACTIVE", deletedAt: null },
+      select: {
+        id: true,
+        periodeId: true,
+        periode: { select: { status: true, tanggalSelesai: true, deletedAt: true } },
+      },
+    });
+    const yatim = masihAktif.filter(
+      (u) =>
+        !u.periode ||
+        !periodeBerjalan({
+          status: u.periode.status,
+          tanggalSelesai: u.periode.tanggalSelesai,
+          deletedAt: u.periode.deletedAt,
+        }),
+    );
+    // Hindari penghitungan ganda dengan periode yang sudah diproses di atas.
+    const idsSudah = new Set(periodes.map((p) => p.id));
+    const perluNonaktif = yatim.filter((u) => !u.periodeId || !idsSudah.has(u.periodeId) || !u.periode);
+    if (perluNonaktif.length > 0) {
+      await this.prisma.user.updateMany({
+        where: { id: { in: perluNonaktif.map((u) => u.id) } },
+        data: { status: "INACTIVE", periodeNonaktifAt: new Date() },
+      });
+      nonaktif += perluNonaktif.length;
+    }
+
     if (nonaktif > 0) {
       this.logger.log(
         `${nonaktif} akun instruktur/asisten dinonaktifkan otomatis (periode berakhir) [${pemicu}]`,
@@ -93,12 +136,13 @@ export class UsersPeriodeSyncService implements OnModuleInit {
   }
 
   private async terapkanPeriode(
-    periode: { id: string; nama: string; status: string; tanggalSelesai: Date | null },
+    periode: { id: string; nama: string; status: string; tanggalSelesai: Date | null; deletedAt?: Date | null },
     pemicu: string,
   ) {
     const berjalan = periodeBerjalan({
       status: periode.status,
       tanggalSelesai: periode.tanggalSelesai,
+      deletedAt: periode.deletedAt,
     });
 
     if (!berjalan) {

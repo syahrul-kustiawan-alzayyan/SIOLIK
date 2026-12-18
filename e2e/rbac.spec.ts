@@ -2,15 +2,15 @@ import { expect, test } from "@playwright/test";
 import { login } from "./helpers";
 
 test.describe("Kontrol akses berbasis peran", () => {
-  test("mahasiswa dialihkan dari halaman pengguna", async ({ page }) => {
-    await login(page, "mahasiswa");
+  test("kaprodi dialihkan dari halaman pengguna", async ({ page }) => {
+    await login(page, "kaprodiTif");
     await page.goto("/users");
-    await expect(page).toHaveURL(/\/dashboard\?denied=1/);
+    await expect(page).toHaveURL(/\/kaprodi\?denied=1/);
     await expect(page.locator("h1.page-title")).toContainText(/selamat datang/i);
   });
 
-  test("dosen tidak dapat membuka laporan internal", async ({ page }) => {
-    await login(page, "dosen");
+  test("koordinator tidak dapat membuka laporan internal", async ({ page }) => {
+    await login(page, "koordinator");
     await page.goto("/reports");
     await expect(page).toHaveURL(/\/dashboard\?denied=1/);
   });
@@ -24,13 +24,16 @@ test.describe("Kontrol akses berbasis peran", () => {
     await expect(page).toHaveURL(/\/dashboard\?denied=1/);
   });
 
-  test("prodi dapat membuka rekap absensi tetapi tidak manajemen pengguna", async ({ page }) => {
-    await login(page, "prodi");
+  test("kaprodi dapat membuka rekap absensi tetapi tidak admin absensi maupun manajemen pengguna", async ({ page }) => {
+    await login(page, "kaprodiTif");
+    await page.goto("/attendance");
+    await expect(page.locator("h1.page-title")).toContainText(/absensi/i);
+
     await page.goto("/attendance/admin");
-    await expect(page.locator("h1.page-title")).toContainText(/admin absensi/i);
+    await expect(page).toHaveURL(/\/kaprodi\?denied=1/);
 
     await page.goto("/users");
-    await expect(page).toHaveURL(/\/dashboard\?denied=1/);
+    await expect(page).toHaveURL(/\/kaprodi\?denied=1/);
   });
 
   test("admin dapat mengelola pengguna", async ({ page }) => {

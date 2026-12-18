@@ -12,8 +12,14 @@ import {
 
 type Actor = { id: string; role: string; prodiId?: string | null };
 
+/** Peran utama yang dikenal sistem. */
+const VALID_ROLES = ["ADMIN_SYSTEM", "COORDINATOR", "KAPRODI", "INSTRUKTUR"];
+
+/** Tidak ada lagi sub-peran: dosen & asisten adalah data teks, bukan akun. */
+const VALID_SUBROLES: string[] = [];
+
 /** Sub-role akun yang boleh dibuat/dikelola koordinator. */
-const PROVISIONABLE_SUBROLES = ["MAHASISWA", "INSTRUKTUR", "ASISTEN_DOSEN"];
+const PROVISIONABLE_SUBROLES: string[] = [];
 
 /** Kolom pengguna yang dikembalikan ke klien (beserta ringkasan periode). */
 const USER_SELECT = {
@@ -65,19 +71,39 @@ export class UsersService {
     return null;
   }
 
+  /** Validasi peran utama. */
+  private normalizeRole(role?: any): string {
+    const value = role ? String(role) : "INSTRUKTUR";
+    if (!VALID_ROLES.includes(value)) {
+      throw new BadRequestException(`Peran ${value} tidak dikenal`);
+    }
+    return value;
+  }
+
+  /** Validasi dan rapikan daftar sub-peran. */
+  private normalizeSubRoles(subRoles?: any[] | null): string[] {
+    if (!Array.isArray(subRoles)) return [];
+    const unique = Array.from(new Set(subRoles.map((s) => String(s)).filter(Boolean)));
+    const invalid = unique.filter((s) => !VALID_SUBROLES.includes(s));
+    if (invalid.length > 0) {
+      throw new BadRequestException(`Sub-peran tidak dikenal: ${invalid.join(", ")}`);
+    }
+    return unique;
+  }
+
   /** Koordinator hanya boleh mengelola akun non-privileged. */
   private assertCoordinatorScope(actor: Actor | undefined, targetRole: string | undefined, subRoles?: string[]) {
     if (actor?.role !== "COORDINATOR") return;
-    const MANAGEABLE_ROLES = ["USER", "INSTRUKTUR", "ASISTEN_DOSEN"];
+    const MANAGEABLE_ROLES = ["INSTRUKTUR"];
     if (targetRole && !MANAGEABLE_ROLES.includes(targetRole)) {
-      throw new ForbiddenException("Koordinator hanya dapat mengelola akun mahasiswa, instruktur, atau asisten dosen");
+      throw new ForbiddenException("Koordinator hanya dapat mengelola akun instruktur");
     }
     if (subRoles?.some((r) => !PROVISIONABLE_SUBROLES.includes(r))) {
       throw new ForbiddenException("Sub-role tersebut tidak dapat diberikan oleh koordinator");
     }
   }
 
-  findAll(q?: {
+  async findAll(q?: {
     search?: string;
     role?: string;
     status?: string;
@@ -90,42 +116,65 @@ export class UsersService {
     const page = q?.page || 1;
     const pageSize = Math.min(q?.pageSize || 20, 100);
     const where: any = { deletedAt: null };
-    if (q?.search) where.OR = [{ nama: { contains: q.search, mode: "insensitive" } }, { email: { contains: q.search, mode: "insensitive" } }];
     if (q?.role) where.role = q.role;
     if (q?.status) where.status = q.status;
     if (q?.prodiId) where.prodiId = q.prodiId;
     // Kelompok pengguna: "TETAP" atau "PER_PERIODE". Tersedia juga alias
     // "kelompok" yang dipakai antarmuka admin.
-    if (q?.scope === "PER_PERIODE" || q?.scope === "TETAP") where.scope = q.scope;
-    else if (typeof (q as any)?.kelompok === "string") {
-      const nilai = String((q as any).kelompok).toUpperCase();
-      if (nilai === "PER_PERIODE" || nilai === "TETAP") where.scope = nilai;
+    const scopeDiminta =
+      q?.scope === "PER_PERIODE" || q?.scope === "TETAP"
+        ? q.scope
+        : (() => {
+            const nilai = typeof (q as any)?.kelompok === "string" ? String((q as any).kelompok).toUpperCase() : "";
+            return nilai === "PER_PERIODE" || nilai === "TETAP" ? nilai : undefined;
+          })();
+    if (scopeDiminta) where.scope = scopeDiminta;
+
+    const and: any[] = [];
+    if (q?.search) {
+      and.push({
+        OR: [
+          { nama: { contains: q.search, mode: "insensitive" } },
+          { email: { contains: q.search, mode: "insensitive" } },
+          { nim: { contains: q.search, mode: "insensitive" } },
+        ],
+      });
     }
-    // Filter periode hanya berlaku untuk akun per-periode; akun tetap tidak
-    // ikut tersaring agar tetap terlihat pada semua periode.
+    // Filter periode hanya menyaring akun per-periode; akun tetap tidak ikut
+    // tersaring agar tetap terlihat pada semua periode.
     if (q?.periodeId) {
-      where.OR = [
-        { scope: "PER_PERIODE", periodeId: q.periodeId },
-        { scope: "TETAP" },
-      ];
+      and.push({
+        OR: [{ scope: "PER_PERIODE", periodeId: q.periodeId }, { scope: "TETAP" }],
+      });
     }
-    return this.prisma.user.findMany({
+    if (and.length > 0) where.AND = and;
+
+    const rows = await this.prisma.user.findMany({
       where,
       select: USER_SELECT,
       orderBy: { createdAt: "desc" },
       skip: (page - 1) * pageSize,
       take: pageSize,
     });
+    return rows.map((u) => this.withPeriodeStatus(u));
+  }
+
+  /** Ringkasan status periode untuk akun per-periode yang dikirim ke klien. */
+  private withPeriodeStatus<T extends { scope: string; periode?: any }>(user: T) {
+    const periodeAktif =
+      user.scope === "PER_PERIODE" && user.periode
+        ? periodeBerjalan({
+            status: user.periode.status,
+            tanggalSelesai: user.periode.tanggalSelesai,
+          })
+        : null;
+    return { ...user, periodeAktif };
   }
 
   /**
-   * Daftar dosen beserta prodi dan mata kuliah yang diampu.
-   *
-   * Akun berperan KAPRODI tidak dimasukkan meskipun memiliki sub-peran DOSEN,
-   * karena peran utamanya adalah pimpinan program studi. Kaprodi yang membuka
-   * halaman ini hanya menerima dosen yang terhubung ke prodinya. Relasi prodi
-   * diambil dari dua sumber karena akun dosen lama belum tentu memiliki
-   * `prodiId`: prodi akun itu sendiri dan prodi mata kuliah yang diampu.
+   * Daftar instruktur (pengguna berperan INSTRUKTUR) beserta prodi dan mata
+   * kuliah yang diampu. Dosen dan asisten dosen bukan akun pengguna sehingga
+   * tidak muncul di sini; datanya tersimpan sebagai teks pada mata kuliah.
    */
   async findDosen(actor?: Actor) {
     const scopeProdiId = actor?.role === "KAPRODI" ? actor.prodiId : null;
@@ -133,8 +182,8 @@ export class UsersService {
       throw new ForbiddenException("Akun kaprodi belum terhubung dengan prodi");
     }
 
-    const dosen = await this.prisma.user.findMany({
-      where: { deletedAt: null, subRoles: { has: "DOSEN" }, role: { not: "KAPRODI" } },
+    const instruktur = await this.prisma.user.findMany({
+      where: { deletedAt: null, role: "INSTRUKTUR" },
       select: {
         id: true,
         nama: true,
@@ -146,7 +195,7 @@ export class UsersService {
         prodiId: true,
         createdAt: true,
         prodi: { select: { id: true, kode: true, nama: true } },
-        mataKuliahDosen: {
+        mataKuliahInstruktur: {
           where: { deletedAt: null },
           select: {
             id: true,
@@ -159,28 +208,27 @@ export class UsersService {
             prodi: { select: { id: true, kode: true, nama: true } },
             periode: { select: { id: true, nama: true } },
           },
-          orderBy: [{ kode: "asc" }],
+          orderBy: { kode: "asc" },
         },
       },
       orderBy: { nama: "asc" },
     });
 
-    const scoped = scopeProdiId
-      ? dosen.filter(
-          (d) =>
-            d.prodiId === scopeProdiId ||
-            d.mataKuliahDosen.some((course) => course.prodiId === scopeProdiId),
-        )
-      : dosen;
-
-    const items = scoped.map((d) => {
-      const prodiMap = new Map<string, { id: string; kode: string; nama: string }>();
-      if (d.prodi) prodiMap.set(d.prodi.id, d.prodi);
-      for (const course of d.mataKuliahDosen) {
-        if (course.prodi) prodiMap.set(course.prodi.id, course.prodi);
-      }
-      return { ...d, prodiList: [...prodiMap.values()] };
-    });
+    const items = instruktur
+      .map((d) => {
+        const courses = scopeProdiId
+          ? d.mataKuliahInstruktur.filter((c) => c.prodiId === scopeProdiId)
+          : d.mataKuliahInstruktur;
+        const prodiMap = new Map<string, { id: string; kode: string; nama: string }>();
+        if (d.prodi && (!scopeProdiId || d.prodi.id === scopeProdiId)) {
+          prodiMap.set(d.prodi.id, d.prodi);
+        }
+        for (const c of courses) {
+          if (c.prodi) prodiMap.set(c.prodi.id, c.prodi);
+        }
+        return { ...d, mataKuliahInstruktur: courses, prodiList: [...prodiMap.values()] };
+      })
+      .filter((d) => !scopeProdiId || d.prodiList.some((p) => p.id === scopeProdiId));
 
     const scopeProdi = scopeProdiId
       ? await this.prisma.prodi.findUnique({
@@ -192,11 +240,12 @@ export class UsersService {
     return { items, scope: { prodi: scopeProdi } };
   }
 
-  findOne(id: string) {
-    return this.prisma.user.findUnique({
+  async findOne(id: string) {
+    const user = await this.prisma.user.findUnique({
       where: { id },
       select: { id: true, nama: true, email: true, nim: true, role: true, subRoles: true, scope: true, status: true, periodeId: true, periodeNonaktifAt: true, periode: { select: PERIODE_SUMMARY.select } },
     });
+    return user ? this.withPeriodeStatus(user) : null;
   }
 
   async create(
@@ -211,8 +260,9 @@ export class UsersService {
     },
     actor?: Actor,
   ) {
-    this.assertCoordinatorScope(actor, data.role, data.subRoles);
-    const role = data.role || "USER";
+    const role = this.normalizeRole(data.role) as any;
+    const subRoles = this.normalizeSubRoles(data.subRoles) as any;
+    this.assertCoordinatorScope(actor, role, subRoles);
     const periodeId = await this.resolvePeriodeId(role, data.periodeId);
     const exists = await this.prisma.user.findUnique({ where: { email: data.email } });
     if (exists) throw new BadRequestException("Email sudah terdaftar");
@@ -224,14 +274,14 @@ export class UsersService {
         nim: data.nim || null,
         passwordHash,
         role,
-        subRoles: data.subRoles || [],
+        subRoles,
         scope: scopeFromRole(role) as UserScopeValue,
         periodeId,
       },
       select: USER_SELECT,
     });
     if (actor?.id) await this.audit.log({ actorId: actor.id, action: "CREATE_USER", objectType: "User", objectId: user.id, newValue: user });
-    return user;
+    return this.withPeriodeStatus(user);
   }
 
   async update(
@@ -239,7 +289,7 @@ export class UsersService {
     data: {
       nama?: string;
       email?: string;
-      nim?: string;
+      nim?: string | null;
       role?: any;
       subRoles?: any[];
       status?: any;
@@ -247,22 +297,75 @@ export class UsersService {
     },
     actor?: Actor,
   ) {
-    const before = await this.prisma.user.findUnique({ where: { id } });
+    const before = await this.prisma.user.findUnique({
+      where: { id },
+      include: { periode: true },
+    });
     if (!before) throw new NotFoundException("Akun tidak ditemukan");
-    this.assertCoordinatorScope(actor, before.role, data.subRoles);
-    if (actor?.role === "COORDINATOR" && data.role && data.role !== before.role) {
+
+    const role = data.role !== undefined ? this.normalizeRole(data.role) : before.role;
+    const subRoles = data.subRoles !== undefined ? this.normalizeSubRoles(data.subRoles) : undefined;
+    this.assertCoordinatorScope(actor, before.role, subRoles);
+    if (actor?.role === "COORDINATOR" && role !== before.role) {
       throw new ForbiddenException("Koordinator tidak dapat mengubah role akun");
     }
 
-    const role = (data.role ?? before.role) as string;
-    const peranDiubah = data.role !== undefined && data.role !== before.role;
+    const peranDiubah = role !== before.role;
+    const periodeDiubah =
+      data.periodeId !== undefined && (data.periodeId || null) !== (before.periodeId || null);
+
     // Periode hanya disetel bila perannya per-periode; bila peran berpindah ke
-    // kelompok tetap, periode dibersihkan.
-    const periodeId = isPerPeriodeRole(role)
-      ? await this.resolvePeriodeId(role, data.periodeId ?? before.periodeId)
-      : null;
-    // Mengaktifkan kembali akun yang sempat nonaktif otomatis: penanda dibersihkan.
-    const aktifKembali = data.status === "ACTIVE" && before.periodeNonaktifAt !== null;
+    // kelompok tetap, periode dibersihkan. Bila periode tidak berubah, tetap
+    // dipertahankan agar edit data akun yang periodenya sudah berakhir tidak
+    // gagal dan status otomatisnya tidak hilang.
+    let periodeId: string | null = null;
+    let periodeFinal: { id: string; nama: string; status: string; tanggalSelesai: Date | null } | null = null;
+    if (isPerPeriodeRole(role)) {
+      if (periodeDiubah || peranDiubah || !before.periodeId) {
+        periodeFinal = await this.assertPeriodeUsable(
+          data.periodeId !== undefined ? data.periodeId : before.periodeId,
+        );
+      } else {
+        periodeFinal = before.periode
+          ? {
+              id: before.periode.id,
+              nama: before.periode.nama,
+              status: before.periode.status,
+              tanggalSelesai: before.periode.tanggalSelesai,
+            }
+          : await this.prisma.periode.findUnique({ where: { id: before.periodeId } });
+      }
+      if (!periodeFinal) throw new NotFoundException("Periode tidak ditemukan");
+      periodeId = periodeFinal.id;
+    }
+
+    const periodeFinalBerjalan = !isPerPeriodeRole(role)
+      ? true
+      : !!periodeFinal &&
+        periodeBerjalan({
+          status: periodeFinal.status,
+          tanggalSelesai: periodeFinal.tanggalSelesai,
+        });
+
+    if (data.status === "ACTIVE" && isPerPeriodeRole(role) && !periodeFinalBerjalan) {
+      throw new BadRequestException(
+        `Periode ${periodeFinal?.nama || ""} sudah berakhir. Pilih periode yang masih berjalan.`,
+      );
+    }
+
+    // Akun yang sempat nonaktif otomatis aktif kembali bila periodenya kini
+    // berjalan (mis. dipindahkan ke periode lain) atau perannya menjadi tetap.
+    const wasAutoInactive = before.periodeNonaktifAt !== null;
+    const aktifKembaliOtomatis =
+      wasAutoInactive &&
+      periodeFinalBerjalan &&
+      (data.status === undefined || data.status === "ACTIVE");
+    const status = aktifKembaliOtomatis ? "ACTIVE" : data.status;
+    const periodeNonaktifAt = aktifKembaliOtomatis
+      ? null
+      : data.status === "INACTIVE"
+        ? null
+        : undefined;
 
     const user = await this.prisma.user.update({
       where: { id },
@@ -270,17 +373,17 @@ export class UsersService {
         nama: data.nama,
         email: data.email,
         nim: data.nim,
-        role: data.role,
-        subRoles: data.subRoles,
-        status: data.status,
+        role: role as any,
+        subRoles: subRoles as any,
+        status,
         scope: scopeFromRole(role) as UserScopeValue,
         periodeId,
-        ...(aktifKembali ? { periodeNonaktifAt: null } : {}),
+        ...(periodeNonaktifAt !== undefined ? { periodeNonaktifAt } : {}),
       },
       select: USER_SELECT,
     });
     if (actor?.id) await this.audit.log({ actorId: actor.id, action: "UPDATE_USER", objectType: "User", objectId: id, oldValue: { role: before.role, scope: before.scope, status: before.status, periodeId: before.periodeId }, newValue: { role: user.role, scope: user.scope, status: user.status, periodeId: user.periodeId } });
-    return { ...user, peranDiubah, periodeId };
+    return { ...this.withPeriodeStatus(user), peranDiubah, periodeId };
   }
 
   /**
@@ -311,9 +414,17 @@ export class UsersService {
 
   async deactivate(id: string, actor?: Actor) {
     const before = await this.prisma.user.findUnique({ where: { id } });
-    this.assertCoordinatorScope(actor, before?.role);
-    const user = await this.prisma.user.update({ where: { id }, data: { status: "INACTIVE", deletedAt: new Date() } });
-    if (actor?.id) await this.audit.log({ actorId: actor.id, action: "DEACTIVATE_USER", objectType: "User", objectId: id, oldValue: before, newValue: user });
+    if (!before) throw new NotFoundException("Akun tidak ditemukan");
+    this.assertCoordinatorScope(actor, before.role);
+    // Nonaktifkan manual: akun tetap tersimpan dan terlihat di daftar agar
+    // dapat diaktifkan kembali. Penanda nonaktif otomatis dibersihkan supaya
+    // rekonsiliasi periode tidak mengaktifkannya di luar kehendak admin.
+    const user = await this.prisma.user.update({
+      where: { id },
+      data: { status: "INACTIVE", periodeNonaktifAt: null },
+      select: USER_SELECT,
+    });
+    if (actor?.id) await this.audit.log({ actorId: actor.id, action: "DEACTIVATE_USER", objectType: "User", objectId: id, oldValue: { status: before.status }, newValue: { status: user.status } });
     return { ok: true };
   }
 
@@ -336,8 +447,8 @@ export class UsersService {
             nama: r.nama,
             email: r.email,
             password: r.password || "ChangeMe123",
-            role: (r.role as any) || "USER",
-            subRoles: r.subRoles ? r.subRoles.split(";").map((s) => s.trim()).filter(Boolean) : [],
+            role: (r.role as any) || "INSTRUKTUR",
+            subRoles: [],
             periodeId: r.periodeId || undefined,
           },
           actorId ? { id: actorId, role: "ADMIN_SYSTEM" } : undefined,

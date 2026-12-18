@@ -90,11 +90,11 @@ function sortClasses(a: CourseStaffClass, b: CourseStaffClass) {
   );
 }
 
-function personIdentity(person: any, fallbackId: string) {
+function personIdentity(person: any, _fallbackId?: string) {
   if (person?.id !== undefined && person?.id !== null && person?.id !== "") {
     return String(person.id);
   }
-  return `${person?.nama ?? "?"}|${fallbackId}`;
+  return String(person?.nama ?? "?");
 }
 
 function groupByPerson(items: CourseStaffItem[], role: Role): PersonGroup[] {

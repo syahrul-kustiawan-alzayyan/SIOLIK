@@ -2,11 +2,11 @@ import { expect, test } from "@playwright/test";
 import { futureDate, login, logout, unique } from "./helpers";
 
 test.describe("Alur peminjaman lab", () => {
-  test("mahasiswa mengajukan, koordinator menyetujui", async ({ page }) => {
+  test("instruktur mengajukan, koordinator menyetujui", async ({ page }) => {
     const keperluan = unique("E2E praktikum tamu");
     const tanggal = futureDate(240);
 
-    await login(page, "mahasiswa");
+    await login(page, "instruktur");
     await page.goto("/bookings");
 
     await page.locator("#b-lab").selectOption({ index: 1 });
@@ -40,7 +40,7 @@ test.describe("Alur peminjaman lab", () => {
   });
 
   test("slot yang bentrok dengan jadwal ditolak sebelum dikirim", async ({ page }) => {
-    await login(page, "mahasiswa");
+    await login(page, "instruktur");
     await page.goto("/bookings");
 
     await page.locator("#b-lab").selectOption({ index: 1 });

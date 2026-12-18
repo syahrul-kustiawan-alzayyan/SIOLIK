@@ -177,7 +177,7 @@ test.describe("Absensi QR sesi", () => {
     await page.getByRole("button", { name: "Peserta", exact: true }).first().click();
     const enrollPanel = page.locator(".panel", { hasText: /^Peserta/ });
     await expect(enrollPanel).toBeVisible();
-    await expect(enrollPanel).toContainText(/mahasiswa terdaftar/i);
+    await expect(enrollPanel).toContainText(/peserta terdaftar/i);
     await expect(enrollPanel.locator("table")).toBeVisible();
   });
 });

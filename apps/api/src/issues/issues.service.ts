@@ -50,7 +50,7 @@ export class IssuesService {
     actor?: { sub: string; role: string; prodiId?: string | null },
   ) {
     const where: any = { deletedAt: null };
-    if (actor?.role === "USER" && actor.sub) where.pelaporId = actor.sub;
+    if (actor?.role === "INSTRUKTUR" && actor.sub) where.pelaporId = actor.sub;
     else if (q.pelaporId) where.pelaporId = q.pelaporId;
     if (actor?.role === "KAPRODI") {
       if (!actor.prodiId) throw new ForbiddenException("Akun kaprodi belum terhubung dengan program studi.");
@@ -88,7 +88,7 @@ export class IssuesService {
       },
     });
     if (!issue || issue.deletedAt) throw new NotFoundException("Tiket tidak ditemukan");
-    if (actor && actor.role === "USER" && issue.pelaporId !== actor.sub) {
+    if (actor?.role === "INSTRUKTUR" && actor.sub && issue.pelaporId !== actor.sub) {
       throw new ForbiddenException("Tidak berhak melihat tiket ini");
     }
     if (actor?.role === "KAPRODI") {
@@ -262,7 +262,7 @@ export class IssuesService {
   async reopen(id: string, catatan: string | undefined, actor: { sub: string; role: string }) {
     const issue = await this.prisma.issue.findUnique({ where: { id } });
     if (!issue) throw new NotFoundException("Tiket tidak ditemukan");
-    if (actor.role === "USER" && issue.pelaporId !== actor.sub) throw new ForbiddenException("Tidak berhak membuka tiket ini");
+    if (actor.role === "INSTRUKTUR" && actor.sub && issue.pelaporId !== actor.sub) throw new ForbiddenException("Tidak berhak membuka tiket ini");
     if (issue.status !== "SELESAI") throw new BadRequestException("Hanya tiket selesai yang dapat dibuka kembali");
     const updated = await this.prisma.issue.update({ where: { id }, data: { status: "DIVERIFIKASI", resolvedAt: null } });
     await this.prisma.issueHistory.create({ data: { issueId: id, status: "DIVERIFIKASI", catatan: catatan || "Dibuka kembali oleh pelapor", actorId: actor.sub } });

@@ -31,7 +31,6 @@ const MARKER = "E2E insentif";
 const TIF_PRODI_ID = "cmwsxavle0000hbfct0o7fm0f";
 const SIS_PRODI_ID = "cmwsxavml0001hbfc7m4efzwa";
 const INSTRUKTUR_ID = "cmwsxb32t0009ys3x90x3euco";
-const ASISTEN_ID = "cmwsxb3vd000rys3xzndz86z9";
 const GILANG_ID = "cmwsxb2qy0001ys3xz93fnomy";
 
 const prisma = new PrismaClient();
@@ -145,15 +144,6 @@ test.describe("Insentif instruktur dan asisten", () => {
       // Tiga sesi pada hari yang sama: transport tetap dihitung satu hari.
       tanggalDasar: new Date(Date.UTC(2026, 10, 2)),
     });
-    await catatPertemuan({
-      sesiId: sesi.id,
-      labId: sesi.labId,
-      userId: ASISTEN_ID,
-      prodiId: TIF_PRODI_ID,
-      periodeId: sesi.periodeId!,
-      jumlah: 2,
-      offset: 10,
-    });
     // Dua catatan ini tidak boleh masuk hitungan.
     await catatPertemuan({
       sesiId: sesi.id,
@@ -197,9 +187,6 @@ test.describe("Insentif instruktur dan asisten", () => {
     await page.locator("#rate-default-INSTRUKTUR").fill("50000");
     await page.locator("#rate-save-INSTRUKTUR").click();
     await expect(page.locator(".alert-success")).toContainText(/disimpan/i);
-    await page.locator("#rate-default-ASISTEN_DOSEN").fill("35000");
-    await page.locator("#rate-save-ASISTEN_DOSEN").click();
-    await expect(page.locator("#rate-save-ASISTEN_DOSEN")).toBeEnabled({ timeout: 20_000 });
 
     // Transport hanya untuk instruktur dan dihitung sekali per hari.
     await page.locator("#rate-transport-INSTRUKTUR").fill("25000");
@@ -235,14 +222,10 @@ test.describe("Insentif instruktur dan asisten", () => {
       )
     ).json();
     const barisInstruktur = rekapUji.rows.find((r: any) => r.user.id === INSTRUKTUR_ID);
-    const barisAsisten = rekapUji.rows.find((r: any) => r.user.id === ASISTEN_ID);
     expect(barisInstruktur?.pertemuanCount).toBe(3);
-    expect(barisAsisten?.pertemuanCount).toBe(2);
     // Tiga sesi pada hari yang sama tetap satu hari transport.
     expect(barisInstruktur?.tarifTransportasi).toBe(25000);
     expect(new Set((barisInstruktur?.pertemuan ?? []).map((p: any) => p.tanggal)).size).toBe(1);
-    // Asisten dosen tidak menerima transport.
-    expect(barisAsisten?.tarifTransportasi).toBe(0);
     const tabel = page.locator("table").first();
     await expect(tabel).toContainText("Siti Saadah");
     await expect(tabel).toContainText("180.000");
@@ -258,17 +241,6 @@ test.describe("Insentif instruktur dan asisten", () => {
     await expect(page.locator("#insentif-bulan option").first()).toHaveText("Semua bulan");
     await expect(tabel.locator(".insentif-month-row")).toHaveCount(0);
 
-    // Instruktur dan asisten dosen tersusun dalam tabel terpisah (bila keduanya ada data).
-    const jumlahTabel = await page.locator("table").count();
-    if (jumlahTabel > 1) {
-      const tabelAsdos = page.locator("table").nth(1);
-      await expect(tabelAsdos).toContainText("70.000");
-      await expect(tabelAsdos).not.toContainText("210.000");
-      await expect(tabelAsdos.locator("tbody.insentif-role-asisten_dosen .insentif-role-row")).toHaveCount(1);
-      await expect(tabelAsdos).toContainText("Asisten Dosen");
-      await expect(tabelAsdos).not.toContainText("Siti Saadah");
-      await expect(tabelAsdos).not.toContainText("Transportasi");
-    }
     await expect(tabel.locator("tbody.insentif-role-instruktur .insentif-role-row")).toHaveCount(1);
     await expect(tabel).toContainText("Instruktur");
     await expect(tabel).toContainText("Siti Saadah");
@@ -453,7 +425,7 @@ test.describe("Insentif instruktur dan asisten", () => {
       data: {
         sesiId: sesi.id,
         labId: sesi.labId,
-        userId: ASISTEN_ID,
+        userId: INSTRUKTUR_ID,
         prodiId: TIF_PRODI_ID,
         periodeId: sesi.periodeId!,
         tanggal: new Date(Date.UTC(2026, 10, 52)),

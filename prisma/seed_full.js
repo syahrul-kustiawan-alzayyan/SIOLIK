@@ -14,8 +14,6 @@ async function main() {
   const admins = [
     { nama: "Admin Sistem", email: "admin@labops.local", password: "admin123", role: "ADMIN_SYSTEM" },
     { nama: "Koordinator Lab", email: "koordinator@labops.local", password: "koord123", role: "COORDINATOR" },
-    // Pimpinan (LEADER): memantau laporan dan rekap absensi.
-    { nama: "Pimpinan Prodi", email: "prodi@labops.local", password: "prodi123", role: "LEADER" },
   ];
   for (const a of admins) {
     const exists = await prisma.user.findUnique({ where: { email: a.email } });
@@ -40,20 +38,8 @@ async function main() {
     console.log("Lab:", l.kode);
   }
 
-  // dosens -> users
-  const dosenMap = {};
-  for (const d of data.dosens) {
-    const email = slug(d) + "@labops.local";
-    let user = await prisma.user.findUnique({ where: { email } });
-    if (!user) {
-      const passwordHash = await bcrypt.hash("dosen123", 10);
-      user = await prisma.user.create({
-        data: { nama: d, email, passwordHash, role: "USER", subRoles: ["DOSEN"], status: "ACTIVE" },
-      });
-      console.log("Dosen user:", email, "/", d);
-    }
-    dosenMap[d] = user.id;
-  }
+  // Dosen dan asisten dosen bukan akun pengguna: nama dosen disimpan sebagai
+  // teks pada Schedule.pengampuNama lalu disalin ke MataKuliah.dosenNama.
 
   // ---------------------------------------------------------------- cleanup jadwal lama
   // Hapus jadwal dan mata kuliah lama agar data tidak tumpang tindih saat re-seed.
@@ -69,7 +55,7 @@ async function main() {
   for (const s of data.schedules) {
     const labId = labMap[s.labKode];
     if (!labId) { skipped++; continue; }
-    const pengampuId = s.dosen ? (dosenMap[s.dosen] || null) : null;
+    const pengampuNama = s.dosen || null;
     // check duplicate: satu mata kuliah hanya boleh punya satu kelas dengan nama sama
     const dup = await prisma.schedule.findFirst({
       where: { mataKuliah: s.mataKuliah, kelas: s.kelas, deletedAt: null },
@@ -80,7 +66,7 @@ async function main() {
         labId,
         mataKuliah: s.mataKuliah,
         kelas: s.kelas,
-        pengampuId,
+        pengampuNama,
         hari: s.hari,
         jamMulai: s.jamMulai,
         jamSelesai: s.jamSelesai,
@@ -94,42 +80,6 @@ async function main() {
     created++;
   }
   console.log("Schedules created:", created, "skipped:", skipped);
-
-  // ---------------------------------------------------------------- mahasiswa
-  const students = [
-    "Rina Nurhaliza", "Fajar Ramadhan", "Siti Aisyah", "Dimas Pratama",
-    "Nabila Putri", "Yoga Saputra", "Ayu Lestari", "Rizky Maulana",
-    "Dewi Anggraini", "Hafiz Fadillah", "Intan Permata", "Bayu Nugroho",
-  ];
-  const studentIds = [];
-  for (let i = 0; i < students.length; i++) {
-    const email = `mhs${String(i + 1).padStart(2, "0")}@labops.local`;
-    let user = await prisma.user.findUnique({ where: { email } });
-    if (!user) {
-      const passwordHash = await bcrypt.hash("mhs123", 10);
-      user = await prisma.user.create({
-        data: { nama: students[i], email, passwordHash, role: "USER", subRoles: ["MAHASISWA"], status: "ACTIVE" },
-      });
-    }
-    studentIds.push(user.id);
-  }
-
-  // ---------------------------------------------------------------- enrollment
-  const allSchedules = await prisma.schedule.findMany({ where: { deletedAt: null }, orderBy: [{ hari: "asc" }, { jamMulai: "asc" }] });
-  let enrolled = 0;
-  for (let i = 0; i < allSchedules.length; i++) {
-    const s = allSchedules[i];
-    const picks = [0, 1, 2, 3, 4, 5].map((offset) => studentIds[(i * 2 + offset) % studentIds.length]);
-    for (const userId of Array.from(new Set(picks))) {
-      await prisma.classEnrollment.upsert({
-        where: { scheduleId_userId: { scheduleId: s.id, userId } },
-        update: { deletedAt: null },
-        create: { scheduleId: s.id, userId },
-      });
-      enrolled++;
-    }
-  }
-  console.log("Enrollments:", enrolled);
 
   // ---------------------------------------------------------------- inventory
   const inventorySeed = [
@@ -199,6 +149,7 @@ async function main() {
     { kategori: "JARINGAN", urgensi: "SEDANG", deskripsi: "Koneksi internet di lab 2 terputus sejak pagi.", status: "DALAM_PENANGANAN" },
     { kategori: "FASILITAS", urgensi: "RENDAH", deskripsi: "AC ruang lab 3 kurang dingin.", status: "SELESAI" },
   ];
+  const coordinatorUser = await prisma.user.findUnique({ where: { email: "koordinator@labops.local" } });
   for (let i = 0; i < demoIssues.length; i++) {
     const it = demoIssues[i];
     const nomorTiket = `KDL-DEMO-${String(i + 1).padStart(2, "0")}`;
@@ -209,7 +160,10 @@ async function main() {
     const issue = await prisma.issue.create({
       data: {
         nomorTiket,
-        pelaporId: studentIds[i % studentIds.length],
+        // Sistem tidak lagi punya peran mahasiswa: data demo memakai pelapor publik.
+        pelaporId: null,
+        namaPelapor: "Laporan demo",
+        emailPelapor: "demo@labops.local",
         labId: labIds[i % labIds.length],
         kategori: it.kategori,
         urgensi: it.urgensi,
@@ -219,7 +173,7 @@ async function main() {
         resolvedAt: it.status === "SELESAI" ? new Date() : null,
       },
     });
-    await prisma.issueHistory.create({ data: { issueId: issue.id, status: "BARU", catatan: "Tiket dibuat (data demo)", actorId: studentIds[i % studentIds.length] } });
+    await prisma.issueHistory.create({ data: { issueId: issue.id, status: "BARU", catatan: "Tiket dibuat (data demo)", actorId: coordinatorUser?.id ?? adminUser.id } });
   }
 
   // ---------------------------------------------------------------- recruitment
@@ -233,20 +187,28 @@ async function main() {
         tipe: "ASISTEN_DOSEN",
         mataKuliah: "Praktikum Basis Data",
         kuota: 6,
-        persyaratan: "Mahasiswa aktif semester 3 ke atas, IPK minimal 3.0.",
+        persyaratan: "Percalonan asisten dosen mengikuti ketentuan rekrutmen program studi.",
         tenggat,
         status: "DIBUKA",
       },
     });
   }
-  for (let i = 0; i < 4; i++) {
-    const pelamarId = studentIds[i];
-    const exists = await prisma.application.findFirst({ where: { periodId: period.id, pelamarId } });
+  const publicApplicantNames = [
+    { nama: "Pelamar Asisten A", email: "pelamar.asisten.a@labops.local" },
+    { nama: "Pelamar Asisten B", email: "pelamar.asisten.b@labops.local" },
+    { nama: "Pelamar Asisten C", email: "pelamar.asisten.c@labops.local" },
+    { nama: "Pelamar Asisten D", email: "pelamar.asisten.d@labops.local" },
+  ];
+  for (let i = 0; i < publicApplicantNames.length; i++) {
+    const applicant = publicApplicantNames[i];
+    const exists = await prisma.application.findFirst({ where: { periodId: period.id, emailKontak: applicant.email } });
     if (exists) continue;
     await prisma.application.create({
       data: {
         periodId: period.id,
-        pelamarId,
+        pelamarId: null,
+        namaLengkap: applicant.nama,
+        emailKontak: applicant.email,
         tipe: "ASISTEN_DOSEN",
         mataKuliahDilamar: period.mataKuliah,
         motivasi: "Ingin membantu jalannya praktikum dan memperdalam materi.",
@@ -273,8 +235,8 @@ async function main() {
     });
   }
 
-  console.log("Demo data: mahasiswa, enrollment, inventaris, peminjaman, kendala, rekrutmen");
-  console.log("Done. Dosen password default: dosen123 | Mahasiswa: mhs123");
+  console.log("Demo data: inventaris, peminjaman, kendala, rekrutmen");
+  console.log("Done. Admin: admin123 | Koord: koord123 | Instruktur: instruktur123 | Kaprodi: kaprodi123");
 }
 
 main().then(() => prisma.$disconnect()).catch((e) => { console.error(e); prisma.$disconnect(); process.exit(1); });

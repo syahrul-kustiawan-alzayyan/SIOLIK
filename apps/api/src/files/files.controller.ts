@@ -9,7 +9,7 @@ import { MAX_UPLOAD_BYTES, toUploadResponse, uploadFileFilter, uploadStorage } f
 @UseGuards(JwtAuthGuard, RolesGuard)
 export class FilesController {
   @Post("upload")
-  @Roles("ADMIN_SYSTEM", "COORDINATOR", "USER", "LEADER", "INSTRUKTUR", "ASISTEN_DOSEN")
+  @Roles("ADMIN_SYSTEM", "COORDINATOR", "INSTRUKTUR")
   @UseInterceptors(
     FileInterceptor("file", {
       storage: uploadStorage,

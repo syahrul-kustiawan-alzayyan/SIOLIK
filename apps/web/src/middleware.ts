@@ -14,14 +14,14 @@ const PUBLIC_PATHS = [
 const ROLE_RULES: { prefix: string; roles: string[] }[] = [
   { prefix: "/koordinator", roles: ["ADMIN_SYSTEM", "COORDINATOR"] },
   { prefix: "/courses", roles: ["ADMIN_SYSTEM", "COORDINATOR", "KAPRODI"] },
-  { prefix: "/attendance/admin", roles: ["ADMIN_SYSTEM", "LEADER"] },
-  { prefix: "/attendance", roles: ["ADMIN_SYSTEM", "USER", "INSTRUKTUR", "ASISTEN_DOSEN", "KAPRODI"] },
-  { prefix: "/instruktur/matakuliah", roles: ["INSTRUKTUR", "ASISTEN_DOSEN", "USER"] },
-  { prefix: "/instruktur", roles: ["INSTRUKTUR", "ASISTEN_DOSEN"] },
-  { prefix: "/bookings", roles: ["ADMIN_SYSTEM", "COORDINATOR", "USER", "LEADER"] },
-  { prefix: "/issues", roles: ["ADMIN_SYSTEM", "COORDINATOR", "USER", "LEADER", "KAPRODI"] },
-  { prefix: "/dashboard", roles: ["ADMIN_SYSTEM", "COORDINATOR", "USER", "LEADER"] },
-  { prefix: "/staff", roles: ["ADMIN_SYSTEM", "COORDINATOR", "USER", "INSTRUKTUR", "ASISTEN_DOSEN", "LEADER", "KAPRODI"] },
+  { prefix: "/attendance/admin", roles: ["ADMIN_SYSTEM"] },
+  { prefix: "/attendance", roles: ["ADMIN_SYSTEM", "INSTRUKTUR", "KAPRODI"] },
+  { prefix: "/instruktur/matakuliah", roles: ["INSTRUKTUR"] },
+  { prefix: "/instruktur", roles: ["INSTRUKTUR"] },
+  { prefix: "/bookings", roles: ["ADMIN_SYSTEM", "COORDINATOR", "INSTRUKTUR"] },
+  { prefix: "/issues", roles: ["ADMIN_SYSTEM", "COORDINATOR", "KAPRODI"] },
+  { prefix: "/dashboard", roles: ["ADMIN_SYSTEM", "COORDINATOR"] },
+  { prefix: "/staff", roles: ["ADMIN_SYSTEM", "COORDINATOR", "KAPRODI"] },
   { prefix: "/dosen", roles: ["ADMIN_SYSTEM", "COORDINATOR", "KAPRODI"] },
   { prefix: "/users", roles: ["ADMIN_SYSTEM"] },
   { prefix: "/periode", roles: ["ADMIN_SYSTEM"] },
@@ -29,12 +29,12 @@ const ROLE_RULES: { prefix: string; roles: string[] }[] = [
   { prefix: "/pengaturan", roles: ["ADMIN_SYSTEM"] },
   { prefix: "/audit", roles: ["ADMIN_SYSTEM"] },
   { prefix: "/labs", roles: ["ADMIN_SYSTEM", "COORDINATOR"] },
-  { prefix: "/inventory", roles: ["ADMIN_SYSTEM", "COORDINATOR", "USER", "LEADER", "INSTRUKTUR", "ASISTEN_DOSEN"] },
-  { prefix: "/reports", roles: ["ADMIN_SYSTEM", "LEADER"] },
-  { prefix: "/prodi", roles: ["ADMIN_SYSTEM", "LEADER"] },
-  { prefix: "/kaprodi", roles: ["ADMIN_SYSTEM", "LEADER", "KAPRODI"] },
-  { prefix: "/insentif", roles: ["ADMIN_SYSTEM", "LEADER", "KAPRODI", "INSTRUKTUR", "ASISTEN_DOSEN"] },
-  { prefix: "/notifications", roles: ["ADMIN_SYSTEM", "COORDINATOR", "USER", "LEADER", "INSTRUKTUR", "ASISTEN_DOSEN", "KAPRODI"] },
+  { prefix: "/inventory", roles: ["ADMIN_SYSTEM", "COORDINATOR", "INSTRUKTUR"] },
+  { prefix: "/reports", roles: ["ADMIN_SYSTEM"] },
+  { prefix: "/prodi", roles: ["ADMIN_SYSTEM"] },
+  { prefix: "/kaprodi", roles: ["ADMIN_SYSTEM", "KAPRODI"] },
+  { prefix: "/insentif", roles: ["ADMIN_SYSTEM", "KAPRODI", "INSTRUKTUR"] },
+  { prefix: "/notifications", roles: ["ADMIN_SYSTEM", "COORDINATOR", "INSTRUKTUR", "KAPRODI"] },
 ];
 
 function decodeRole(token?: string): string | null {
@@ -95,11 +95,7 @@ export function middleware(req: NextRequest) {
     const rule = ROLE_RULES.find((r) => pathname === r.prefix || pathname.startsWith(r.prefix + "/"));
     if (rule && !rule.roles.includes(role)) {
       const url = req.nextUrl.clone();
-      url.pathname = ["INSTRUKTUR", "ASISTEN_DOSEN"].includes(role)
-        ? "/instruktur"
-        : role === "KAPRODI"
-          ? "/kaprodi"
-          : "/dashboard";
+      url.pathname = role === "INSTRUKTUR" ? "/instruktur" : role === "KAPRODI" ? "/kaprodi" : "/dashboard";
       url.searchParams.set("denied", "1");
       return NextResponse.redirect(url);
     }

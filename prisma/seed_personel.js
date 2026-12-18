@@ -2,11 +2,14 @@
  * Seed data instruktur & asisten dosen per mata kuliah (dari file Excel "Data Instruktur dan Asisten.xlsx").
  *
  * Data diperbarui dari:
- *   Sheet "Daftar Instruktur & Asisten" — dosen pengampu, instruktur, dan asisten per praktikum
- *   Sheet "Data Asisten" — NIM dan no HP asisten
+ *   Sheet "Daftar Instruktur & Asisten" – dosen pengampu, instruktur, dan asisten per praktikum
+ *   Sheet "Data Asisten" – NIM dan no HP asisten
  *
- * Setiap mata kuliah mendapat instruktur dan asisten yang sesuai data Excel (bukan rotasi).
- * Schedule milik mata kuliah ikut disinkronkan asistenIds-nya.
+ * Setiap mata kuliah mendapat instruktur (akun) dan asisten (data teks) sesuai data Excel.
+ * Schedule milik mata kuliah ikut disinkronkan asistenNama-nya.
+ *
+ * Hanya instruktur yang merupakan akun pengguna (peran per-periode); asisten dosen
+ * disimpan sebagai nama teks pada mata kuliah dan jadwal.
  *
  * Jalankan: node prisma/seed_personel.js
  * (Harus dijalankan setelah seed_full.js + backfill_mata_kuliah.js)
@@ -139,7 +142,13 @@ const MK_PERSONEL = {
 };
 
 async function upsertPerson(list, role, defaultPassword) {
-  const current = await prisma.periode.findFirst({ where: { isCurrent: true }, select: { id: true } });
+  // Instruktur & asisten dosen terikat periode: selalu gunakan periode
+  // isCurrent yang masih berjalan sehingga status akun ikut siklus periode.
+  const current = await prisma.periode.findFirst({
+    where: { isCurrent: true, status: "AKTIF", deletedAt: null },
+    select: { id: true },
+  });
+  const scope = "PER_PERIODE";
   for (const p of list) {
     const email = p.email || `${slug(p.nama)}@labops.local`;
     const passwordHash = await bcrypt.hash(p.password || defaultPassword, 10);
@@ -149,16 +158,20 @@ async function upsertPerson(list, role, defaultPassword) {
         nama: p.nama,
         passwordHash,
         role,
-        subRoles: [role],
         status: "ACTIVE",
         deletedAt: null,
+        scope,
+        periodeId: current?.id ?? null,
+        // Bersihkan penanda nonaktif otomatis agar akun seed tetap aktif
+        // selama periodenya berjalan.
+        periodeNonaktifAt: null,
       },
       create: {
         nama: p.nama,
         email,
         passwordHash,
         role,
-        subRoles: [role],
+        scope,
         periodeId: current?.id ?? null,
         status: "ACTIVE",
       },
@@ -186,10 +199,8 @@ function findUser(map, nama) {
 
 (async () => {
   await upsertPerson(INSTRUKTUR, "INSTRUKTUR", "instruktur123");
-  await upsertPerson(ASISTEN, "ASISTEN_DOSEN", "asisten123");
 
   const instrukturMap = await buildUserLookup(INSTRUKTUR, "INSTRUKTUR");
-  const asistenMap = await buildUserLookup(ASISTEN, "ASISTEN_DOSEN");
 
   const courses = await prisma.mataKuliah.findMany({
     where: { deletedAt: null },
@@ -215,24 +226,22 @@ function findUser(map, nama) {
       console.log(`  ⚠️  Instruktur tidak ditemukan: "${personel.instruktur}" untuk ${course.nama}`);
     }
 
-    const asistenNames = personel.asisten || [];
-    const asistenUsers = asistenNames.map((nama) => findUser(asistenMap, nama)).filter(Boolean);
-    const notFound = asistenNames.filter((nama) => !findUser(asistenMap, nama));
-    notFound.forEach((nama) =>
-      console.log(`  ⚠️  Asisten tidak ditemukan: "${nama}" untuk ${course.nama}`),
-    );
-    const asistenIds = asistenUsers.map((u) => u.id);
+    // Asisten dosen adalah data teks (bukan akun pengguna).
+    const asistenNama = personel.asisten || [];
 
     await prisma.mataKuliah.update({
       where: { id: course.id },
       data: {
         instrukturId: instUser ? instUser.id : null,
-        asistenIds,
+        asistenNama,
       },
     });
     await prisma.schedule.updateMany({
       where: { mataKuliahId: course.id, deletedAt: null },
-      data: { asistenIds },
+      data: {
+        asistenNama,
+        ...(instUser ? { pengampuNama: instUser.nama } : {}),
+      },
     });
 
     assigned++;
@@ -240,7 +249,7 @@ function findUser(map, nama) {
       kode: course.kode,
       mataKuliah: course.nama,
       instruktur: instUser ? instUser.nama : "—",
-      asisten: asistenUsers.map((u) => u.nama),
+      asisten: asistenNama,
     });
   }
 
@@ -248,13 +257,11 @@ function findUser(map, nama) {
     JSON.stringify(
       {
         instrukturDibuat: INSTRUKTUR.length,
-        asistenDibuat: ASISTEN.length,
         mataKuliahDiproses: courses.length,
         personelDitetapkan: assigned,
         tanpaPersonel: unassigned,
         login: {
           instruktur: INSTRUKTUR.map((i) => `${i.email} / ${i.password}`).join(", "),
-          asisten: ASISTEN.map((a) => `${a.email} / asisten123`).join(", "),
         },
         daftar: hasil,
       },

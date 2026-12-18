@@ -3,6 +3,7 @@ import { JwtService } from "@nestjs/jwt";
 import { ConfigService } from "@nestjs/config";
 import * as bcrypt from "bcrypt";
 import { PrismaService } from "../prisma/prisma.service";
+import { isPeriodeAkunAktif } from "../common/user-scope";
 
 export interface SessionUser {
   id: string;
@@ -75,10 +76,19 @@ export class AuthService {
 
   async validateUser(email: string, password: string) {
     const emailAddress = this.normalizeIdentifier(email);
-    const user = await this.prisma.user.findUnique({ where: { email: emailAddress }, select: { id: true, nama: true, email: true, passwordHash: true, role: true, subRoles: true, prodiId: true, scope: true, periode: { select: { id: true, nama: true, kode: true, status: true, isCurrent: true, tanggalSelesai: true } }, status: true, deletedAt: true } });
+    const user = await this.prisma.user.findUnique({ where: { email: emailAddress }, select: { id: true, nama: true, email: true, passwordHash: true, role: true, subRoles: true, prodiId: true, scope: true, periode: { select: { id: true, nama: true, kode: true, status: true, isCurrent: true, tanggalSelesai: true, deletedAt: true } }, status: true, deletedAt: true } });
     if (!user || user.deletedAt || user.status !== "ACTIVE") throw new UnauthorizedException("Email atau kata sandi salah");
     const ok = await bcrypt.compare(password, user.passwordHash);
     if (!ok) throw new UnauthorizedException("Email atau kata sandi salah");
+    // Akun per-periode (instruktur/asisten dosen) otomatis tidak dapat masuk
+    // begitu periodenya berakhir, tanpa menunggu sinkronisasi berikutnya.
+    if (!isPeriodeAkunAktif(user)) {
+      await this.prisma.user.update({
+        where: { id: user.id },
+        data: { status: "INACTIVE", periodeNonaktifAt: new Date() },
+      });
+      throw new UnauthorizedException("Periode akun Anda telah berakhir. Hubungi admin sistem.");
+    }
     return user;
   }
 
@@ -105,12 +115,19 @@ export class AuthService {
         subRoles: true,
         prodiId: true,
         scope: true,
-        periode: { select: { id: true, nama: true, kode: true, status: true, isCurrent: true, tanggalSelesai: true } },
+        periode: { select: { id: true, nama: true, kode: true, status: true, isCurrent: true, tanggalSelesai: true, deletedAt: true } },
         status: true,
         deletedAt: true,
       },
     });
     if (!user || user.deletedAt || user.status !== "ACTIVE") throw new UnauthorizedException("Akun tidak aktif");
+    if (!isPeriodeAkunAktif(user)) {
+      await this.prisma.user.update({
+        where: { id: user.id },
+        data: { status: "INACTIVE", periodeNonaktifAt: new Date() },
+      });
+      throw new UnauthorizedException("Periode akun Anda telah berakhir. Hubungi admin sistem.");
+    }
     return this.toSessionUser(user);
   }
 

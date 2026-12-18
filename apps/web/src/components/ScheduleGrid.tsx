@@ -10,7 +10,9 @@ export type GridSchedule = {
   jamMulai: string;
   jamSelesai: string;
   lab?: { kode?: string; nama?: string };
+  pengampuNama?: string | null;
   pengampu?: { nama?: string } | null;
+  course?: { instruktur?: { nama?: string } | null; dosenNama?: string | null } | null;
 };
 
 type GridBooking = {
@@ -206,7 +208,8 @@ export function ScheduleGrid({
 
                     if (block.kind === "schedule" && block.schedule) {
                       const s = block.schedule;
-                      const meta = [s.kelas ? `Kelas ${s.kelas}` : "", s.pengampu?.nama || ""]
+                      const pengampu = s.pengampuNama || s.course?.instruktur?.nama || "";
+                      const meta = [s.kelas ? `Kelas ${s.kelas}` : "", pengampu]
                         .filter(Boolean)
                         .join(" · ");
                       const content = (
@@ -218,7 +221,7 @@ export function ScheduleGrid({
                           {meta && <span className="tt-meta">{meta}</span>}
                         </>
                       );
-                      const title = `${s.mataKuliah} · ${s.kelas} · ${s.jamMulai}–${s.jamSelesai}${s.pengampu?.nama ? ` · ${s.pengampu.nama}` : ""}`;
+                      const title = `${s.mataKuliah} · ${s.kelas} · ${s.jamMulai}–${s.jamSelesai}${pengampu ? ` · ${pengampu}` : ""}`;
                       if (onScheduleClick) {
                         return (
                           <button
