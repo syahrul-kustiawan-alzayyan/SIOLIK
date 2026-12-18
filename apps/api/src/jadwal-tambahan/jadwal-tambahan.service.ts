@@ -110,6 +110,17 @@ export class JadwalTambahanService {
       );
     }
 
+    // Default ke periode aktif bila pengaju tidak memilih periode, agar
+    // data jadwal tambahan selalu tercatat periode-nya.
+    let periodeAkhirId = periodeId ?? null;
+    if (!periodeAkhirId) {
+      const current = await this.prisma.periode.findFirst({
+        where: { isCurrent: true, deletedAt: null },
+        select: { id: true },
+      });
+      periodeAkhirId = current?.id ?? null;
+    }
+
     const created = await this.prisma.jadwalTambahan.create({
       data: {
         instrukturId: actor.sub,
@@ -124,7 +135,7 @@ export class JadwalTambahanService {
         pertemuanKe: dto.pertemuanKe,
         keterangan: dto.keterangan,
         status: "DIAJUKAN",
-        periodeId: periodeId ?? null,
+        periodeId: periodeAkhirId,
       },
       include: {
         instruktur: { select: { id: true, nama: true, email: true } },
@@ -232,6 +243,8 @@ export class JadwalTambahanService {
         status: "DISETUJUI",
         penginjauId: reviewerId,
         alasanKeputusan: catatan ?? null,
+        // Catat periode aktif pada ajukan bila belum terisi.
+        periodeId: periode?.id ?? existing.periodeId ?? null,
       },
     });
 
