@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { api } from "@/lib/api";
+import { api, periodeStorageKey } from "@/lib/api";
 import { roleLabel } from "@/lib/roles";
 import { BrandFullRail, BrandIcon } from "./Brand";
 import { Icon, IconName } from "./Icon";
@@ -208,7 +208,7 @@ export default function Chrome({ children }: { children: React.ReactNode }) {
       // semua halaman terfilter ke periode yang tidak ada (data tampak kosong).
       let storedId: string | null = null;
       try {
-        storedId = localStorage.getItem("labops.selectedPeriodeId");
+        storedId = localStorage.getItem(periodeStorageKey(role));
       } catch {
         /* localStorage tidak tersedia */
       }
@@ -220,7 +220,7 @@ export default function Chrome({ children }: { children: React.ReactNode }) {
 
       if (cur?.id) {
         try {
-          if (storedId !== cur.id) localStorage.setItem("labops.selectedPeriodeId", cur.id);
+          if (storedId !== cur.id) localStorage.setItem(periodeStorageKey(role), cur.id);
         } catch {
           /* abaikan */
         }
@@ -261,7 +261,7 @@ export default function Chrome({ children }: { children: React.ReactNode }) {
       // Simpan pilihan periode ke localStorage agar halaman lain bisa menggunakannya
       // (termasuk mode riwayat baca-saja untuk peran non-admin).
       try {
-        localStorage.setItem("labops.selectedPeriodeId", periodeId);
+        localStorage.setItem(periodeStorageKey(user?.role), periodeId);
       } catch {
         /* abaikan jika localStorage tidak tersedia */
       }

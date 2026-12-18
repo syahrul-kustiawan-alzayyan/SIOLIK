@@ -104,17 +104,29 @@ export function fileUrl(path?: string | null) {
   return path.startsWith("http") ? path : `${API_BASE}${path}`;
 }
 
-/** Mengembalikan ID periode yang dipilih pengguna dari localStorage. */
-export function getSelectedPeriodeId(): string | null {
+/** Kunci localStorage untuk pilihan periode, difilter per peran agar pilihan
+ * periode pada satu peran (mis. koordinator) tidak menimpa pilihan peran lain
+ * (mis. kaprodi) yang berbagi perangkat yang sama. */
+export function periodeStorageKey(role?: string): string {
+  const r = (role || "").trim();
+  return r ? `labops.selectedPeriodeId:${r}` : "labops.selectedPeriodeId";
+}
+
+/** Mengembalikan ID periode yang dipilih pengguna dari localStorage.
+ * Pilihan periode difilter per peran (berdasarkan `labops.userRole` bila
+ * role tidak disertakan), sehingga setiap peran memiliki pilihan periode sendiri. */
+export function getSelectedPeriodeId(role?: string): string | null {
   if (typeof window === "undefined") return null;
   try {
-    return localStorage.getItem("labops.selectedPeriodeId") || null;
+    const resolvedRole = role || localStorage.getItem("labops.userRole") || "";
+    return localStorage.getItem(periodeStorageKey(resolvedRole)) || null;
   } catch {
     return null;
   }
 }
 
-/** Menambahkan parameter periodeId ke URL query jika ada periode yang dipilih. */
+/** Menambahkan parameter periodeId ke URL query jika ada periode yang dipilih.
+ * Pilihan periode difilter per peran melalui getSelectedPeriodeId. */
 export function withPeriode(params: Record<string, string | undefined>): Record<string, string | undefined> {
   const periodeId = getSelectedPeriodeId();
   if (periodeId) params.periodeId = periodeId;

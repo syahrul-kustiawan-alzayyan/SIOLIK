@@ -54,6 +54,11 @@ export default function LoginPage() {
       let fallback = "/dashboard";
       try {
         const me = await api<{ user: any }>("/auth/me");
+        try {
+          localStorage.setItem("labops.userRole", String(me?.user?.role || ""));
+        } catch {
+          /* abaikan jika localStorage tidak tersedia */
+        }
         if (me?.user?.role === "COORDINATOR") fallback = "/koordinator";
         else if (me?.user?.role === "KAPRODI") fallback = "/kaprodi";
         else if (me?.user?.role === "INSTRUKTUR") fallback = "/instruktur";
