@@ -33,7 +33,7 @@ const ROLE_RULES: { prefix: string; roles: string[] }[] = [
   { prefix: "/reports", roles: ["ADMIN_SYSTEM"] },
   { prefix: "/prodi", roles: ["ADMIN_SYSTEM"] },
   { prefix: "/kaprodi", roles: ["ADMIN_SYSTEM", "KAPRODI"] },
-  { prefix: "/insentif", roles: ["ADMIN_SYSTEM", "KAPRODI", "INSTRUKTUR"] },
+  { prefix: "/insentif", roles: ["ADMIN_SYSTEM", "KAPRODI"] },
   { prefix: "/notifications", roles: ["ADMIN_SYSTEM", "COORDINATOR", "INSTRUKTUR", "KAPRODI"] },
 ];
 

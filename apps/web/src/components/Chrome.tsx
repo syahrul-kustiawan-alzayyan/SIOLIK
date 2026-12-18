@@ -41,7 +41,7 @@ const NAV: NavItem[] = [
   { href: "/labs", label: "Lab", icon: "cpu", roles: ["ADMIN_SYSTEM", "COORDINATOR"], group: "Manajemen Data", coordGroup: "Data Referensi", hiddenFor: ["INSTRUKTUR"] },
   { href: "/inventory", label: "Inventaris", icon: "database", roles: ["ADMIN_SYSTEM", "COORDINATOR"], group: "Manajemen Data", coordGroup: "Data Referensi", hiddenFor: ["INSTRUKTUR"] },
   { href: "/attendance/admin", label: "Admin Absensi", icon: "attendance", roles: ["ADMIN_SYSTEM"], group: "Manajemen Data" },
-  { href: "/insentif", label: "Insentif", icon: "binary", roles: ["ADMIN_SYSTEM", "KAPRODI", "INSTRUKTUR"], group: "Manajemen Data" },
+  { href: "/insentif", label: "Insentif", icon: "binary", roles: ["ADMIN_SYSTEM", "KAPRODI"], group: "Manajemen Data" },
 
   // --- Wawasan & Sistem ---
   { href: "/reports", label: "Laporan", icon: "network", roles: ["ADMIN_SYSTEM"], group: "Wawasan & Sistem" },
