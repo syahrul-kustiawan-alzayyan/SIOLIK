@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
-import { api, setSelectedPeriodeId } from "@/lib/api";
+import { api, getLoginUserId, setSelectedPeriodeId } from "@/lib/api";
 import { Icon } from "@/components/Icon";
 import { useConfirm } from "@/components/Modal";
 import { fmtDate } from "@/lib/format";
@@ -112,8 +112,8 @@ export default function PeriodePage() {
     try {
       await api(`/periode/${item.id}/current`, { method: "POST" });
       try {
-        const role = localStorage.getItem("labops.userRole") || undefined;
-        if (role) setSelectedPeriodeId(role, item.id);
+        const userId = getLoginUserId();
+        if (userId) setSelectedPeriodeId(userId, item.id);
       } catch {
         /* localStorage tidak tersedia */
       }

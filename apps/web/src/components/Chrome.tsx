@@ -208,7 +208,7 @@ export default function Chrome({ children }: { children: React.ReactNode }) {
       // semua halaman terfilter ke periode yang tidak ada (data tampak kosong).
       let storedId: string | null = null;
       try {
-        storedId = getSelectedPeriodeId(role);
+        storedId = getSelectedPeriodeId(user?.id);
       } catch {
         /* localStorage tidak tersedia */
       }
@@ -220,7 +220,7 @@ export default function Chrome({ children }: { children: React.ReactNode }) {
 
       if (cur?.id) {
         try {
-          if (storedId !== cur.id) setSelectedPeriodeId(role!, cur.id);
+          if (storedId !== cur.id) setSelectedPeriodeId(user!.id, cur.id);
         } catch {
           /* abaikan */
         }
@@ -261,7 +261,7 @@ export default function Chrome({ children }: { children: React.ReactNode }) {
       // Simpan pilihan periode ke localStorage agar halaman lain bisa menggunakannya
       // (termasuk mode riwayat baca-saja untuk peran non-admin).
       try {
-        if (user?.role) setSelectedPeriodeId(user.role, periodeId);
+        if (user?.id) setSelectedPeriodeId(user.id, periodeId);
       } catch {
         /* abaikan jika localStorage tidak tersedia */
       }

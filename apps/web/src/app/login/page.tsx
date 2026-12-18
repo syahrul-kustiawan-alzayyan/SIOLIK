@@ -56,6 +56,7 @@ export default function LoginPage() {
         const me = await api<{ user: any }>("/auth/me");
         try {
           localStorage.setItem("labops.userRole", String(me?.user?.role || ""));
+          if (me?.user?.id) localStorage.setItem("labops.userId", String(me.user.id));
         } catch {
           /* abaikan jika localStorage tidak tersedia */
         }
