@@ -71,7 +71,9 @@ export class CoursesService {
         instruktur: { select: PERSONEL_SELECT },
         prodi: { select: { id: true, kode: true, nama: true, status: true } },
         schedules: {
-          where: { deletedAt: null, status: "AKTIF" },
+          // Kelas hanya berasal dari praktikum rutin. Jadwal sekali pakai
+          // (kegiatan khusus/jadwal tambahan) bukan kelas mata kuliah.
+          where: { deletedAt: null, status: "AKTIF", jenis: "PRAKTIKUM_RUTIN" },
           include: { lab: { select: { id: true, kode: true, nama: true } } },
           orderBy: [{ hari: "asc" }, { jamMulai: "asc" }],
         },
@@ -89,7 +91,8 @@ export class CoursesService {
         instruktur: { select: PERSONEL_SELECT },
         prodi: { select: { id: true, kode: true, nama: true, status: true } },
         schedules: {
-          where: { deletedAt: null, status: "AKTIF" },
+          // Jadwal sekali pakai bukan bagian dari daftar kelas mata kuliah.
+          where: { deletedAt: null, status: "AKTIF", jenis: "PRAKTIKUM_RUTIN" },
           include: { lab: { select: { id: true, kode: true, nama: true } } },
           orderBy: [{ hari: "asc" }, { jamMulai: "asc" }],
         },
@@ -524,6 +527,8 @@ export class CoursesService {
       where: {
         mataKuliahId: courseId,
         kelas: nama,
+        // Jadwal sekali pakai tidak dihitung sebagai kelas rutin.
+        jenis: "PRAKTIKUM_RUTIN",
         deletedAt: null,
         ...(excludeId ? { id: { not: excludeId } } : {}),
       },

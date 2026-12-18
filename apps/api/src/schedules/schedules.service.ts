@@ -1,8 +1,22 @@
 import { Injectable, BadRequestException, NotFoundException } from "@nestjs/common";
 import { PrismaService } from "../prisma/prisma.service";
 import { AuditService } from "../audit/audit.service";
-import { startOfJakartaDay } from "../common/time";
+import { startOfJakartaDay, todayJakarta } from "../common/time";
 import { findScheduleConflict, timeToMin } from "../common/schedule-conflict";
+
+/**
+ * Jadwal sekali pakai (mis. jadwal tambahan yang disetujui) hanya berlaku pada
+ * tanggal pelaksanaannya. Setelah tanggal itu lewat, jadwal tidak boleh lagi
+ * tampil seolah berulang setiap minggu.
+ */
+function masihBerlaku(today: Date) {
+  return {
+    OR: [
+      { jenis: "PRAKTIKUM_RUTIN" as const },
+      { tanggalSelesai: { gte: today } },
+    ],
+  };
+}
 
 @Injectable()
 export class SchedulesService {
@@ -15,6 +29,8 @@ export class SchedulesService {
     if (q.hari !== undefined && q.hari !== null && (q.hari as any) !== "") where.hari = Number(q.hari);
     if (q.semester) where.semester = q.semester;
     if (q.periodeId) where.periodeId = q.periodeId;
+    // Sembunyikan jadwal sekali pakai yang tanggalnya sudah lewat.
+    where.AND = [{ ...masihBerlaku(todayJakarta()) }];
     const page = Math.max(1, Number(q.page) || 1);
     const limit = Math.min(500, Math.max(1, Number(q.limit) || 200));
     return this.prisma.schedule.findMany({
@@ -57,6 +73,8 @@ export class SchedulesService {
         deletedAt: null,
         status: "AKTIF",
         ...(targetPeriode ? { periodeId: targetPeriode } : {}),
+        // Jadwal sekali pakai yang sudah lewat tidak ditampilkan lagi.
+        AND: [masihBerlaku(todayJakarta())],
         OR: [
           { course: { instrukturId: userId, deletedAt: null } },
           { enrollments: { some: { userId, deletedAt: null } } },

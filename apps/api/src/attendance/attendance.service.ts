@@ -711,6 +711,7 @@ export class AttendanceService {
         hari: true,
         jamMulai: true,
         jamSelesai: true,
+        jenis: true,
         tanggalMulai: true,
         tanggalSelesai: true,
         lab: { select: { kode: true } },
@@ -724,17 +725,21 @@ export class AttendanceService {
     >();
     const jadwalHariIniByCourse = new Map<string, Array<{ kelas: string; jamMulai: string; jamSelesai: string; labKode: string | null }>>();
     for (const s of schedules) {
-      if (!kelasByCourse.has(s.mataKuliahId)) kelasByCourse.set(s.mataKuliahId, new Set());
-      kelasByCourse.get(s.mataKuliahId)!.add(s.kelas);
-      if (!kelasDetailByCourse.has(s.mataKuliahId)) kelasDetailByCourse.set(s.mataKuliahId, []);
-      kelasDetailByCourse.get(s.mataKuliahId)!.push({
-        id: s.id,
-        kelas: s.kelas,
-        hari: s.hari,
-        jamMulai: s.jamMulai,
-        jamSelesai: s.jamSelesai,
-        labKode: s.lab?.kode ?? null,
-      });
+      // Jadwal sekali pakai bukan kelas rutin; hanya dipakai untuk jadwal hari
+      // pelaksanaannya agar tidak muncul sebagai kelas berulang.
+      if (s.jenis !== "KEGIATAN_KHUSUS") {
+        if (!kelasByCourse.has(s.mataKuliahId)) kelasByCourse.set(s.mataKuliahId, new Set());
+        kelasByCourse.get(s.mataKuliahId)!.add(s.kelas);
+        if (!kelasDetailByCourse.has(s.mataKuliahId)) kelasDetailByCourse.set(s.mataKuliahId, []);
+        kelasDetailByCourse.get(s.mataKuliahId)!.push({
+          id: s.id,
+          kelas: s.kelas,
+          hari: s.hari,
+          jamMulai: s.jamMulai,
+          jamSelesai: s.jamSelesai,
+          labKode: s.lab?.kode ?? null,
+        });
+      }
       if (s.hari === todayDow && s.tanggalMulai <= today && s.tanggalSelesai >= today) {
         if (!jadwalHariIniByCourse.has(s.mataKuliahId)) jadwalHariIniByCourse.set(s.mataKuliahId, []);
         jadwalHariIniByCourse.get(s.mataKuliahId)!.push({

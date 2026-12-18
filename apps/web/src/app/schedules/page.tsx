@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { api, withPeriode, getSelectedPeriodeId } from "@/lib/api";
+import { fmtDate } from "@/lib/format";
 import { Icon } from "@/components/Icon";
 import { useConfirm } from "@/components/Modal";
 import { ScheduleGrid, hourRangeFor } from "@/components/ScheduleGrid";
@@ -348,6 +349,11 @@ export default function SchedulesPage() {
                             </button>
                             <div className="schedule-meta">
                               {s.kelas ? <span className="schedule-meta-item">Kelas {s.kelas}</span> : null}
+                              {s.jenis === "KEGIATAN_KHUSUS" ? (
+                                <span className="schedule-meta-item">
+                                  Sekali pakai · {fmtDate(s.tanggalMulai)}
+                                </span>
+                              ) : null}
                               {s.semester ? <span className="schedule-meta-item">{s.semester}</span> : null}
                             </div>
                           </td>

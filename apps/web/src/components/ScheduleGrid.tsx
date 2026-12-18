@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { labDisplayName } from "@/lib/lab-label";
+import { fmtDate } from "@/lib/format";
 
 export type GridSchedule = {
   id: string;
@@ -9,6 +10,9 @@ export type GridSchedule = {
   hari: number;
   jamMulai: string;
   jamSelesai: string;
+  jenis?: string;
+  tanggalMulai?: string | null;
+  tanggalSelesai?: string | null;
   lab?: { kode?: string; nama?: string };
   pengampuNama?: string | null;
   pengampu?: { nama?: string } | null;
@@ -209,7 +213,12 @@ export function ScheduleGrid({
                     if (block.kind === "schedule" && block.schedule) {
                       const s = block.schedule;
                       const pengampu = s.pengampuNama || s.course?.instruktur?.nama || "";
-                      const meta = [s.kelas ? `Kelas ${s.kelas}` : "", pengampu]
+                      const sekaliPakai = s.jenis === "KEGIATAN_KHUSUS";
+                      const meta = [
+                        s.kelas ? `Kelas ${s.kelas}` : "",
+                        sekaliPakai && s.tanggalMulai ? `Sekali pakai ${fmtDate(s.tanggalMulai)}` : "",
+                        pengampu,
+                      ]
                         .filter(Boolean)
                         .join(" · ");
                       const content = (
@@ -221,7 +230,7 @@ export function ScheduleGrid({
                           {meta && <span className="tt-meta">{meta}</span>}
                         </>
                       );
-                      const title = `${s.mataKuliah} · ${s.kelas} · ${s.jamMulai}–${s.jamSelesai}${pengampu ? ` · ${pengampu}` : ""}`;
+                      const title = `${s.mataKuliah} · ${s.kelas} · ${s.jamMulai}–${s.jamSelesai}${sekaliPakai && s.tanggalMulai ? ` · ${fmtDate(s.tanggalMulai)}` : ""}${pengampu ? ` · ${pengampu}` : ""}`;
                       if (onScheduleClick) {
                         return (
                           <button

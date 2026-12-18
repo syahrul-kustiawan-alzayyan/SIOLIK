@@ -54,7 +54,15 @@ export class ReportsService {
     const [users, labs, schedules, bookings, issues, attendance, inventory] = await Promise.all([
       this.prisma.user.count({ where: { deletedAt: null, status: "ACTIVE" } }),
       this.prisma.lab.count({ where: { deletedAt: null, status: "AKTIF" } }),
-      this.prisma.schedule.count({ where: { deletedAt: null, status: "AKTIF", ...perFilter } }),
+      this.prisma.schedule.count({
+        where: {
+          deletedAt: null,
+          status: "AKTIF",
+          ...perFilter,
+          // Jadwal sekali pakai yang tanggalnya lewat tidak dihitung aktif.
+          AND: [{ OR: [{ jenis: "PRAKTIKUM_RUTIN" }, { tanggalSelesai: { gte: todayJakarta() } }] }],
+        },
+      }),
       this.prisma.booking.groupBy({ by: ["status"], where: { deletedAt: null, ...perFilter }, _count: { _all: true } }),
       this.prisma.issue.groupBy({ by: ["status"], where: { deletedAt: null, ...perFilter }, _count: { _all: true } }),
       this.prisma.attendance.groupBy({ by: ["status"], where: { deletedAt: null, ...perFilter }, _count: { _all: true } }),
