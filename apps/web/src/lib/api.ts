@@ -30,34 +30,39 @@ async function tryRefresh(): Promise<boolean> {
 
 type Options = Omit<RequestInit, "body" | "query"> & { body?: any; query?: Record<string, string | undefined> };
 
-export async function api<T = any>(path: string, options: Options = {}, retry = true): Promise<T> {
-  const { body, headers, query, ...rest } = options;
-  const isForm = typeof FormData !== "undefined" && body instanceof FormData;
-  let url = `${API_BASE}${path}`;
-  if (query && Object.keys(query).length > 0) {
-    const params = Object.entries(query)
-      .filter(([, v]) => v !== undefined && v !== "")
-      .map(([k, v]) => `${encodeURIComponent(k)}=${encodeURIComponent(v)}`)
-      .join("&");
-    if (params) url += (url.includes("?") ? "&" : "?") + params;
-  }
+/** Dedupe permintaan GET identik yang berjalan bersamaan (mis. efek ganda
+ * React StrictMode di pengembangan atau beberapa komponen dengan data sama). */
+const inFlightGets = new Map<string, Promise<any>>();
+
+async function requestApi<T>(
+  path: string,
+  url: string,
+  options: Omit<Options, "body" | "query"> & { body?: any },
+  isForm: boolean,
+  retry: boolean,
+): Promise<T> {
   let res: Response;
   try {
     res = await fetch(url, {
-      ...rest,
+      ...options,
       credentials: "include",
       headers: {
-        ...(body !== undefined && !isForm ? { "Content-Type": "application/json" } : {}),
-        ...(headers || {}),
+        ...(options.body !== undefined && !isForm ? { "Content-Type": "application/json" } : {}),
+        ...(options.headers || {}),
       },
-      body: body === undefined ? undefined : isForm ? body : JSON.stringify(body),
+      body:
+        options.body === undefined
+          ? undefined
+          : isForm
+            ? options.body
+            : JSON.stringify(options.body),
     });
   } catch {
     throw new ApiError("Tidak dapat menghubungi server. Periksa koneksi Anda.", 0);
   }
 
   if (res.status === 401 && retry && !path.startsWith("/auth/")) {
-    if (await tryRefresh()) return api<T>(path, { ...options, query }, false);
+    if (await tryRefresh()) return requestApi<T>(path, url, options, isForm, false);
     if (
       typeof window !== "undefined" &&
       !window.location.pathname.startsWith("/login") &&
@@ -84,6 +89,32 @@ export async function api<T = any>(path: string, options: Options = {}, retry = 
     throw new ApiError(message, res.status, data);
   }
   return data as T;
+}
+
+export function api<T = any>(path: string, options: Options = {}, retry = true): Promise<T> {
+  const { body, headers, query, ...rest } = options;
+  const isForm = typeof FormData !== "undefined" && body instanceof FormData;
+  let url = `${API_BASE}${path}`;
+  if (query && Object.keys(query).length > 0) {
+    const params = Object.entries(query)
+      .filter(([, v]) => v !== undefined && v !== "")
+      .map(([k, v]) => `${encodeURIComponent(k)}=${encodeURIComponent(v)}`)
+      .join("&");
+    if (params) url += (url.includes("?") ? "&" : "?") + params;
+  }
+  const requestOptions = { ...rest, headers, body };
+  const method = (rest.method || "GET").toUpperCase();
+  if (method === "GET" && body === undefined) {
+    const key = `${retry ? "r" : "n"}|${url}`;
+    const pending = inFlightGets.get(key);
+    if (pending) return pending as Promise<T>;
+    const promise = requestApi<T>(path, url, requestOptions, false, retry).finally(() => {
+      if (inFlightGets.get(key) === promise) inFlightGets.delete(key);
+    });
+    inFlightGets.set(key, promise);
+    return promise;
+  }
+  return requestApi<T>(path, url, requestOptions, isForm, retry);
 }
 
 export async function uploadFile(file: File) {

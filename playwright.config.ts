@@ -36,7 +36,8 @@ export default defineConfig({
   ],
   webServer: [
     {
-      command: "pnpm --filter @labops/api start",
+      command: "php artisan serve --port=4000 --no-reload",
+      cwd: "apps/api-laravel",
       url: `${API_URL}/health`,
       reuseExistingServer: !isCI,
       timeout: 120_000,

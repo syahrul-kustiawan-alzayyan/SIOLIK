@@ -1,7 +1,7 @@
 # SIOLIK — Sistem Informasi Operasional Laboratorium Ilmu Komputer
 
 Sistem operasional Laboratorium Ilmu Komputer, Institut Teknologi Garut. Nama sebelumnya: LabOps.
-Monorepo pnpm + Turborepo: Next.js (web) dan NestJS (API) dengan PostgreSQL/Prisma.
+Monorepo pnpm + Turborepo: Next.js (web) dan Laravel (API) dengan PostgreSQL/Prisma.
 
 ## Fitur
 
@@ -19,9 +19,9 @@ Monorepo pnpm + Turborepo: Next.js (web) dan NestJS (API) dengan PostgreSQL/Pris
 ## Struktur
 
 - `apps/web` — Next.js App Router (port 3000)
-- `apps/api` — NestJS (port 4000)
+- `apps/api-laravel` — Laravel 13 API (port 4000), pengganti NestJS
 - `packages/shared` — enum domain bersama
-- `prisma` — schema, migrasi, seed
+- `prisma` — schema (sumber kebenaran skema database), migrasi, seed
 - `e2e` — pengujian Playwright
 
 Enum domain saat ini didefinisikan di Prisma schema dan dipakai langsung oleh
@@ -32,6 +32,7 @@ alias di kedua app, tetapi belum dipakai sebagai sumber kebenaran.
 
 - Node.js 20+
 - pnpm 9+
+- PHP 8.3+ (ekstensi `pdo_pgsql` aktif) dan Composer 2+ untuk API Laravel
 - PostgreSQL 18 di port 5433, DB `labops`, user `labops`
 
 ## PostgreSQL di mesin ini
@@ -57,16 +58,24 @@ Matikan dengan `scripts/stop-postgres.ps1`.
 
 ## Konfigurasi
 
-Salin `.env.example` menjadi `.env` di root (API juga membaca `apps/api/.env`):
+Salin `.env.example` menjadi `.env` di root (untuk Prisma/seed). API Laravel
+memakai `apps/api-laravel/.env` sendiri:
 
 ```env
 DATABASE_URL="postgresql://labops:labops@localhost:5433/labops?schema=public"
-PORT=4000
-WEB_ORIGIN="http://localhost:3000"
+```
+
+```env
+# apps/api-laravel/.env (contoh — lihat apps/api-laravel/.env.example)
+DB_CONNECTION=pgsql
+DB_HOST=127.0.0.1
+DB_PORT=5433
+DB_DATABASE=labops
+DB_USERNAME=labops
+DB_PASSWORD=labops
 JWT_SECRET="ganti-dengan-rahasia-acak-minimal-32-karakter"
 JWT_REFRESH_SECRET="ganti-dengan-rahasia-refresh-acak-minimal-32-karakter"
-STORAGE_DRIVER="local"
-STORAGE_LOCAL_PATH="./uploads"
+WEB_ORIGIN="http://localhost:3000"
 ```
 
 Web memakai `apps/web/.env.local`:
@@ -81,7 +90,16 @@ NEXT_PUBLIC_API_URL="http://localhost:4000"
 pnpm install
 pnpm db:migrate
 pnpm db:seed
-pnpm dev            # API :4000 dan web :3000
+pnpm api:install    # composer install di apps/api-laravel (sekali saja)
+pnpm api:dev        # API Laravel :4000
+pnpm dev            # web :3000 (turbo)
+```
+
+Jalankan scheduler Laravel (rekonsiliasi periode 00.20 WIB & pengingat
+peminjaman 08.00 WIB) di terminal terpisah:
+
+```powershell
+pnpm api:schedule
 ```
 
 Buka http://localhost:3000. Halaman publik menampilkan jadwal; login untuk mengelola.
@@ -114,10 +132,14 @@ python prisma/parse_excel.py   # opsional, regenerasi data jadwal
 ## Build produksi
 
 ```powershell
-pnpm --filter @labops/api build
 pnpm --filter @labops/web build
-pnpm --filter @labops/api start
 pnpm --filter @labops/web start
+
+# API Laravel: arahkan web server (Nginx/Apache) ke apps/api-laravel/public,
+# atau untuk uji cepat:
+php apps/api-laravel/artisan serve --port=4000
+php apps/api-laravel/artisan config:cache
+php apps/api-laravel/artisan route:cache
 ```
 
 ## Akun demo
@@ -193,9 +215,10 @@ rekrutmen/insentif, bukan sebagai `User.role`.
 
 ## Endpoint API
 
-Guard `JwtAuthGuard` memvalidasi JWT lalu mengecek ulang status pengguna ke
-database. `RolesGuard` + dekorator `@Roles(...)` membatasi akses per peran.
-Endpoint di bawah `/public/*` tidak memakai guard.
+API Laravel memvalidasi JWT (cookie `access_token`) lalu mengecek ulang status
+pengguna ke database lewat middleware `auth.jwt`. Middleware `roles:...`
+membatasi akses per peran. Endpoint di bawah `/public/*` tidak memakai guard.
+Path di bawah ini identik dengan API sebelumnya, sehingga frontend tidak berubah.
 
 ### Auth
 - `POST /auth/login` `{ email, password }`
@@ -379,16 +402,19 @@ Laporan HTML tersimpan di `playwright-report/`, artefak kegagalan di `test-resul
 
 - Semua tanggal operasional dinormalisasi ke `Asia/Jakarta`; nilai `hari` disimpan
   sebagai tengah malam UTC yang mewakili tanggal kalender Jakarta. Utilitas
-  bersama ada di `apps/api/src/common/time.ts`.
+  bersama ada di `apps/api-laravel/app/Support/Time.php`.
+- Skema database tetap dikelola Prisma (`prisma/schema.prisma` adalah sumber
+  kebenaran tabel & seed); API Laravel memakai tabel yang sama apa adanya
+  (tanpa migrasi Laravel).
 - Autentikasi memakai JWT access/refresh di cookie httpOnly; middleware web
-  melindungi rute berdasarkan peran, API memvalidasi ulang lewat guard.
+  melindungi rute berdasarkan peran, API memvalidasi ulang lewat middleware.
 - Pengguna hanya memiliki empat peran: `ADMIN_SYSTEM`, `COORDINATOR`, `KAPRODI`,
   dan `INSTRUKTUR`. Instruktur adalah peran per-periode. Dosen dan asisten dosen
   bukan akun pengguna; nama keduanya disimpan sebagai data teks pada mata kuliah
   dan jadwal, lalu ditampilkan di UI.
 - Persetujuan peminjaman berjalan dalam transaksi dan memeriksa konflik jadwal.
-- Penyimpanan berkas memakai driver lokal (`./uploads`) dengan whitelist tipe
-  MIME dan ekstensi.
+- Penyimpanan berkas memakai driver lokal (`apps/api-laravel/public/uploads`,
+  disajikan pada `/uploads/:filename`) dengan whitelist tipe MIME dan ekstensi.
 - Sistem desain: CSS kustom bertema petrol/amber, bukan template admin generik.
 
 ## Roadmap
@@ -401,3 +427,4 @@ Laporan HTML tersimpan di `playwright-report/`, artefak kegagalan di `test-resul
 | 3 — UI/UX | selesai | Sistem desain petrol/amber, rail shell, timetable, mobile nav, PWA |
 | 4 — QA | selesai | Playwright E2E desktop + mobile, build produksi, dokumentasi |
 | 5 — Prodi & periode | selesai | Role kaprodi, prodi, periode akademik, filter per periode |
+| 6 — Port API ke Laravel | selesai | `apps/api` (NestJS) diganti `apps/api-laravel` (Laravel 13); parity 124/124 endpoint; frontend tidak berubah |

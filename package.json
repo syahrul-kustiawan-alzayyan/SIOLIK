@@ -13,7 +13,10 @@
     "db:migrate": "prisma migrate dev",
     "db:seed": "prisma db seed",
     "db:seed:attendance": "node prisma/seed_demo_attendance.js",
-    "db:generate": "prisma generate"
+    "db:generate": "prisma generate",
+    "api:dev": "php apps/api-laravel/artisan serve --port=4000 --no-reload",
+    "api:schedule": "php apps/api-laravel/artisan schedule:work",
+    "api:install": "composer install --working-dir=apps/api-laravel"
   },
   "workspaces": [
     "apps/*",

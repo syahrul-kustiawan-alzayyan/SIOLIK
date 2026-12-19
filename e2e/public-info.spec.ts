@@ -103,16 +103,19 @@ test.describe("Halaman informasi publik", () => {
   test("kartu lab membuka detail beserta galeri foto", async ({ page }) => {
     await page.goto("/");
 
-    const firstCard = page.locator(".lab-card-public").first();
+    const firstCard = page.locator(".lab-fac-card").first();
     await expect(firstCard).toBeVisible({ timeout: 15_000 });
     await firstCard.click();
 
     const dialog = page.getByRole("dialog");
     await expect(dialog).toBeVisible();
     await expect(dialog.locator(".ui-modal-title")).not.toBeEmpty();
-    await expect(dialog.locator(".lab-detail-fact")).toHaveCount(4);
+    await expect(dialog.locator(".lab-detail-fact")).toHaveCount(3);
+    await expect(dialog.locator(".lab-detail-hero")).toBeVisible();
     await expect(dialog.locator(".lab-detail-photo").first()).toBeVisible();
-    const photoCount = await dialog.locator(".lab-detail-photo").count();
+    const photoCount =
+      (await dialog.locator(".lab-detail-hero").count()) +
+      (await dialog.locator(".lab-detail-photo").count());
     expect(photoCount).toBeGreaterThanOrEqual(3);
 
     await page.keyboard.press("Escape");

@@ -54,7 +54,7 @@ const LAB_PHOTOS = [
 type LabPhoto = { src: string; alt: string; label: string; source: "unggahan" | "ilustrasi" };
 
 /** Foto unggahan lab didahulukan; ilustrasi hanya melengkapi bila perlu. */
-function labPhotos(lab: any): LabPhoto[] {
+function labPhotos(lab: any, broken: Record<string, boolean> = {}): LabPhoto[] {
   const nama = labDisplayName(lab?.nama, lab?.kode);
   const paths: string[] =
     Array.isArray(lab?.fotoUrls) && lab.fotoUrls.length
@@ -62,15 +62,18 @@ function labPhotos(lab: any): LabPhoto[] {
       : lab?.foto
         ? [lab.foto]
         : [];
-  const uploaded: LabPhoto[] = paths.slice(0, 8).map((path, index) => ({
-    src: fileUrl(path),
-    alt:
-      index === 0
-        ? `Foto utama ruang ${nama} yang diunggah koordinator`
-        : `Foto ruang ${nama} nomor ${index + 1} yang diunggah koordinator`,
-    label: index === 0 ? "Foto utama" : `Foto ruang ${index + 1}`,
-    source: "unggahan",
-  }));
+  const uploaded: LabPhoto[] = paths
+    .slice(0, 8)
+    .map((path, index) => ({
+      src: fileUrl(path),
+      alt:
+        index === 0
+          ? `Foto utama ruang ${nama} yang diunggah koordinator`
+          : `Foto ruang ${nama} nomor ${index + 1} yang diunggah koordinator`,
+      label: index === 0 ? "Foto utama" : `Foto ruang ${index + 1}`,
+      source: "unggahan" as const,
+    }))
+    .filter((photo) => !broken[photo.src]);
 
   const kode = String(lab?.kode || "");
   const seed = [...kode].reduce((sum, char) => sum + char.charCodeAt(0), 0);
@@ -95,6 +98,8 @@ export default function HomePage() {
   const [labs, setLabs] = useState<any[]>([]);
   const [detail, setDetail] = useState<any | null>(null);
   const [detailLoading, setDetailLoading] = useState(false);
+  const [brokenPhotos, setBrokenPhotos] = useState<Record<string, boolean>>({});
+  const [brokenCovers, setBrokenCovers] = useState<Record<string, boolean>>({});
   const [content, setContent] = useState<any>(null);
   const [settings, setSettings] = useState<any>(null);
 
@@ -109,9 +114,16 @@ export default function HomePage() {
     [labs],
   );
   const activeLabs = labs.filter((lab) => lab.status === "AKTIF").length;
-  const photos = useMemo(() => (detail ? labPhotos(detail) : []), [detail]);
+  const photos = useMemo(() => (detail ? labPhotos(detail, brokenPhotos) : []), [detail, brokenPhotos]);
+  const heroPhoto = photos[0];
+  const galleryPhotos = photos.slice(1);
+
+  function markPhotoBroken(src: string) {
+    setBrokenPhotos((prev) => (prev[src] ? prev : { ...prev, [src]: true }));
+  }
 
   async function openDetail(lab: any) {
+    setBrokenPhotos({});
     setDetail(lab);
     setDetailLoading(true);
     try {
@@ -127,6 +139,7 @@ export default function HomePage() {
   function closeDetail() {
     setDetail(null);
     setDetailLoading(false);
+    setBrokenPhotos({});
   }
 
   const hero = content?.hero ?? {};
@@ -277,7 +290,12 @@ export default function HomePage() {
               {facilities.note || "Pilih ruang untuk melihat detail kapasitas, lokasi, dan galeri fotonya."}
             </p>
           </div>
-          <span className="badge badge-muted">{labs.length} ruang terdaftar</span>
+          <div className="facility-summary">
+            <span className="badge badge-muted">{labs.length} ruang terdaftar</span>
+            {totalCapacity > 0 && (
+              <span className="badge badge-info">{totalCapacity} kursi praktikum</span>
+            )}
+          </div>
         </div>
 
         {labs.length === 0 ? (
@@ -290,51 +308,77 @@ export default function HomePage() {
           </div>
         ) : (
           <div className="lab-grid">
-            {labs.map((lab) => {
+            {labs.map((lab, index) => {
               const namaLab = labDisplayName(lab.nama, lab.kode);
               const ruangLab = labRoom(lab.nama, lab.lokasi);
               const coverFoto = lab.fotoUrls?.[0] || lab.foto;
+              const coverSrc = coverFoto ? fileUrl(coverFoto) : null;
+              const showCover = !!coverSrc && !brokenCovers[coverSrc];
+              const photoCount = Array.isArray(lab.fotoUrls)
+                ? lab.fotoUrls.filter(Boolean).length
+                : lab.foto
+                  ? 1
+                  : 0;
+              const isActive = lab.status === "AKTIF";
               return (
                 <button
                   type="button"
-                  className="card lab-card lab-card-public"
+                  className="lab-fac-card"
                   key={lab.id}
+                  style={{ animationDelay: `${Math.min(index, 11) * 35}ms` }}
                   onClick={() => openDetail(lab)}
-                  aria-label={`Lihat detail ${namaLab}`}
+                  aria-label={`Lihat detail fasilitas ${namaLab}`}
                 >
-                  <span className="lab-card-top">
-                    {coverFoto ? (
-                      <img
-                        src={fileUrl(coverFoto)}
-                        alt={`Foto ${namaLab}`}
-                        className="lab-card-preview"
-                        loading="lazy"
-                      />
-                    ) : (
-                      <span className="lab-card-preview lab-card-preview-fallback" aria-hidden="true">
-                        <Icon name="lab" size={20} />
+                  <span className="lab-fac-media">
+                    <span className="lab-fac-cover" aria-hidden="true">
+                      <span className="lab-fac-cover-icon">
+                        <Icon name="lab" size={26} />
                       </span>
+                    </span>
+                    {showCover && coverSrc && (
+                      <img
+                        src={coverSrc}
+                        alt=""
+                        className="lab-fac-photo"
+                        loading="lazy"
+                        onError={() =>
+                          setBrokenCovers((prev) => (prev[coverSrc] ? prev : { ...prev, [coverSrc]: true }))
+                        }
+                      />
                     )}
-                    <span
-                      className={`badge ${lab.status === "AKTIF" ? "badge-success" : "badge-muted"}`}
-                    >
-                      {lab.status === "AKTIF" ? "Aktif" : lab.status}
+                    {showCover && <span className="lab-fac-shade" aria-hidden="true" />}
+                    <span className={`lab-fac-status ${isActive ? "" : "is-off"}`}>
+                      {isActive ? "Aktif" : lab.status || "Nonaktif"}
+                    </span>
+                    {showCover && photoCount > 0 && (
+                      <span className="lab-fac-photocount">{photoCount} foto</span>
+                    )}
+                    {lab.kode && <span className="lab-fac-code">{lab.kode}</span>}
+                  </span>
+
+                  <span className="lab-fac-body">
+                    <span className="lab-fac-title">{namaLab}</span>
+                    <span className="lab-fac-facts">
+                      <span className="lab-fac-fact">
+                        <span className="lab-fac-fact-top">
+                          <Icon name="home" size={13} /> Lokasi
+                        </span>
+                        <strong title={`Ruang ${ruangLab}`}>Ruang {ruangLab}</strong>
+                      </span>
+                      <span className="lab-fac-fact">
+                        <span className="lab-fac-fact-top">
+                          <Icon name="users" size={13} /> Kapasitas
+                        </span>
+                        <strong>{lab.kapasitas ?? "-"} orang</strong>
+                      </span>
                     </span>
                   </span>
-                  <span className="lab-name">{namaLab}</span>
-                  <span className="lab-code">{lab.kode}</span>
-                  <span className="lab-meta">
-                    <span>
-                      <span className="stat-label">Lokasi</span>
-                      <span className="lab-meta-value">Ruang {ruangLab}</span>
+
+                  <span className="lab-fac-foot">
+                    <span>Lihat detail fasilitas</span>
+                    <span className="lab-fac-arrow" aria-hidden="true">
+                      <Icon name="chevron" size={15} />
                     </span>
-                    <span>
-                      <span className="stat-label">Kapasitas</span>
-                      <span className="lab-meta-value">{lab.kapasitas} orang</span>
-                    </span>
-                  </span>
-                  <span className="lab-card-cue">
-                    Lihat detail <Icon name="chevron" size={14} />
                   </span>
                 </button>
               );
@@ -432,61 +476,134 @@ export default function HomePage() {
         title={detail ? labDisplayName(detail.nama, detail.kode) : ""}
         subtitle={
           detail
-            ? `${detail.kode} · Ruang ${labRoom(detail.nama, detail.lokasi)}`
+            ? `${detail.kode || "-"} · Kapasitas ${detail.kapasitas ?? "-"} orang`
             : undefined
         }
         eyebrow="Detail laboratorium"
         size="lg"
+        headerRight={
+          detail ? (
+            <span
+              className={`badge ${
+                detail.status === "AKTIF" ? "badge-success" : "badge-muted"
+              } lab-detail-badge`}
+            >
+              {detail.status === "AKTIF" ? "Aktif" : detail.status || "Nonaktif"}
+            </span>
+          ) : undefined
+        }
+        footer={
+          detail ? (
+            <>
+              <Link href="/informasi/peminjaman" className="btn btn-secondary">
+                <Icon name="booking" size={16} /> Ajukan peminjaman
+              </Link>
+              <Link href="/informasi/jadwal" className="btn">
+                <Icon name="calendar" size={16} /> Lihat jadwal lab
+              </Link>
+            </>
+          ) : undefined
+        }
       >
         {detail && (
           <div className="lab-detail">
+            {heroPhoto && (
+              <figure className="lab-detail-hero" data-source={heroPhoto.source}>
+                <span className="lab-detail-media-fallback" aria-hidden="true">
+                  <Icon name="lab" size={26} />
+                </span>
+                <img
+                  src={heroPhoto.src}
+                  alt={heroPhoto.alt}
+                  loading="eager"
+                  onError={() => markPhotoBroken(heroPhoto.src)}
+                />
+                <figcaption>
+                  <span>{heroPhoto.source === "unggahan" ? "Foto lab" : "Ilustrasi"}</span>
+                  <strong>{heroPhoto.label}</strong>
+                </figcaption>
+                {detailLoading && (
+                  <span className="lab-detail-loading" role="status">
+                    <Icon name="refresh" size={13} /> Memuat foto terbaru…
+                  </span>
+                )}
+              </figure>
+            )}
+
             <div className="lab-detail-facts">
               <div className="lab-detail-fact">
-                <span>Kode lab</span>
-                <strong>{detail.kode}</strong>
+                <span className="lab-detail-fact-icon">
+                  <Icon name="lab" size={16} />
+                </span>
+                <span className="lab-detail-fact-copy">
+                  <span>Kode lab</span>
+                  <strong>{detail.kode || "-"}</strong>
+                </span>
               </div>
               <div className="lab-detail-fact">
-                <span>Kapasitas</span>
-                <strong>{detail.kapasitas} orang</strong>
+                <span className="lab-detail-fact-icon">
+                  <Icon name="users" size={16} />
+                </span>
+                <span className="lab-detail-fact-copy">
+                  <span>Kapasitas</span>
+                  <strong>{detail.kapasitas ?? "-"} orang</strong>
+                </span>
               </div>
-              <div className="lab-detail-fact">
-                <span>Status</span>
-                <strong>{detail.status === "AKTIF" ? "Aktif" : detail.status}</strong>
-              </div>
-              <div className="lab-detail-fact lab-detail-fact-wide">
-                <span>Lokasi</span>
-                <strong>Ruang {labRoom(detail.nama, detail.lokasi)}</strong>
+              <div className="lab-detail-fact lab-detail-fact-location">
+                <span className="lab-detail-fact-icon">
+                  <Icon name="home" size={16} />
+                </span>
+                <span className="lab-detail-fact-copy">
+                  <span>Lokasi</span>
+                  <strong title={`Ruang ${labRoom(detail.nama, detail.lokasi)}`}>
+                    Ruang {labRoom(detail.nama, detail.lokasi)}
+                  </strong>
+                </span>
               </div>
             </div>
 
-            <div className="lab-detail-gallery" role="group" aria-label="Galeri foto laboratorium">
-              {detailLoading && (
-                <p className="lab-detail-loading" role="status">
-                  <Icon name="lab" size={14} /> Memuat foto laboratorium…
-                </p>
-              )}
-              {photos.map((photo, index) => (
-                <figure
-                  className="lab-detail-photo"
-                  data-source={photo.source}
-                  key={`${photo.src}-${index}`}
+            {galleryPhotos.length > 0 && (
+              <div className="lab-detail-gallery-block">
+                <div className="lab-detail-gallery-head">
+                  <h3>Galeri ruang</h3>
+                  <span>{galleryPhotos.length} foto</span>
+                </div>
+                <div
+                  className="lab-detail-gallery"
+                  role="group"
+                  aria-label="Galeri foto laboratorium"
                 >
-                  <img
-                    src={photo.src}
-                    alt={photo.alt}
-                    loading={index === 0 ? "eager" : "lazy"}
-                  />
-                  <figcaption>
-                    <span>{photo.source === "unggahan" ? "Foto lab" : "Ilustrasi"}</span>
-                    <strong>{photo.label}</strong>
-                  </figcaption>
-                </figure>
-              ))}
-            </div>
+                  {galleryPhotos.map((photo, index) => (
+                    <figure
+                      className="lab-detail-photo"
+                      data-source={photo.source}
+                      key={`${photo.src}-${index}`}
+                    >
+                      <span className="lab-detail-media-fallback" aria-hidden="true">
+                        <Icon name="lab" size={22} />
+                      </span>
+                      <img
+                        src={photo.src}
+                        alt={photo.alt}
+                        loading="lazy"
+                        onError={() => markPhotoBroken(photo.src)}
+                      />
+                      <figcaption>
+                        <span>{photo.source === "unggahan" ? "Foto lab" : "Ilustrasi"}</span>
+                        <strong>{photo.label}</strong>
+                      </figcaption>
+                    </figure>
+                  ))}
+                </div>
+              </div>
+            )}
 
             <p className="lab-detail-note">
-              Foto dengan label ilustrasi menunjukkan suasana fasilitas laboratorium. Foto spesifik
-              ruang mengikuti unggahan koordinator laboratorium.
+              <Icon name="info" size={15} />
+              <span>
+                Foto berlabel ilustrasi menunjukkan suasana fasilitas laboratorium. Foto spesifik
+                ruang mengikuti unggahan koordinator laboratorium.
+              </span>
             </p>
           </div>
         )}

@@ -163,7 +163,12 @@ export default function Chrome({ children }: { children: React.ReactNode }) {
     };
   }, [pathname]);
 
-  useEffect(() => loadUser(), [loadUser]);
+  useEffect(() => {
+    // Halaman publik tidak memakai kerangka dasbor; /auth/me sudah diambil
+    // oleh PublicShell bila perlu, jadi lewati permintaan ganda.
+    if (isPublic || isStandalone) return;
+    return loadUser();
+  }, [isPublic, isStandalone, loadUser]);
 
   // Nama/username yang diubah di halaman profil langsung terlihat di topbar
   // dan sidebar tanpa perlu memuat ulang halaman.
