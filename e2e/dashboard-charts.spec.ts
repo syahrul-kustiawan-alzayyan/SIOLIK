@@ -35,13 +35,13 @@ for (const item of CASES) {
 test("chart menampilkan empty state saat data kosong", async ({ page }) => {
   await login(page, "koordinator");
 
-  await page.route("**/reports/dashboard**", (route) =>
+  await page.route("**/api/reports/dashboard**", (route) =>
     route.fulfill({ status: 200, contentType: "application/json", body: "{}" }),
   );
-  await page.route("**/recruitment/applications**", (route) =>
+  await page.route("**/api/recruitment/applications**", (route) =>
     route.fulfill({ status: 200, contentType: "application/json", body: "[]" }),
   );
-  await page.route("**/bookings**", (route) =>
+  await page.route("**/api/bookings**", (route) =>
     route.fulfill({ status: 200, contentType: "application/json", body: "[]" }),
   );
 
@@ -55,7 +55,7 @@ test("chart menampilkan empty state saat data kosong", async ({ page }) => {
 test("error state chart menyediakan tombol retry", async ({ page }) => {
   await login(page, "koordinator");
 
-  await page.route("**/reports/today**", (route) =>
+  await page.route("**/api/reports/today**", (route) =>
     route.fulfill({ status: 500, contentType: "application/json", body: '{"message":"gagal"}' }),
   );
   await page.goto("/koordinator");
@@ -66,7 +66,7 @@ test("error state chart menyediakan tombol retry", async ({ page }) => {
   const retry = alert.getByRole("button", { name: /Coba lagi/i });
   await expect(retry).toBeVisible();
 
-  await page.unroute("**/reports/today**");
+  await page.unroute("**/api/reports/today**");
   await retry.click();
   await expect(page.locator('.chart-grid [role="img"][aria-label]').first()).toBeVisible();
 });

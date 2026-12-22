@@ -1,7 +1,7 @@
 import { expect, test, type APIRequestContext } from "@playwright/test";
 import { login, logout } from "./helpers";
 
-const API_URL = process.env.E2E_API_URL || "http://localhost:4000";
+const API_URL = process.env.E2E_API_URL || "http://127.0.0.1:8000/api";
 
 /** Akun sementara; email dibuat baru untuk setiap test agar satu test tidak
  *  mengenai akun yang sudah dinonaktifkan test sebelumnya. */

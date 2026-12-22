@@ -1,7 +1,7 @@
 import { defineConfig, devices } from "@playwright/test";
 
-const WEB_URL = process.env.E2E_WEB_URL || "http://localhost:3000";
-const API_URL = process.env.E2E_API_URL || "http://localhost:4000";
+const WEB_URL = process.env.E2E_WEB_URL || "http://127.0.0.1:8000";
+const API_URL = process.env.E2E_API_URL || "http://127.0.0.1:8000/api";
 const isCI = !!process.env.CI;
 
 export default defineConfig({
@@ -36,15 +36,9 @@ export default defineConfig({
   ],
   webServer: [
     {
-      command: "php artisan serve --port=4000 --no-reload",
+      command: "php artisan serve --port=8000 --no-reload",
       cwd: "apps/api-laravel",
       url: `${API_URL}/health`,
-      reuseExistingServer: !isCI,
-      timeout: 120_000,
-    },
-    {
-      command: "pnpm --filter @labops/web start",
-      url: WEB_URL,
       reuseExistingServer: !isCI,
       timeout: 120_000,
     },

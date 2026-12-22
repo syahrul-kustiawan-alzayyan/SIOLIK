@@ -29,8 +29,7 @@ class RecruitmentService
     public function __construct(
         private AuditService $audit,
         private NotificationsService $notif,
-    ) {
-    }
+    ) {}
 
     private static function positionLabel(string $tipe): string
     {
@@ -50,6 +49,7 @@ class RecruitmentService
         if (is_int($value) || is_float($value)) {
             return $value != 0;
         }
+
         return true;
     }
 
@@ -74,6 +74,7 @@ class RecruitmentService
                 $count = $data['applications_count'] ?? 0;
                 unset($data['applications_count']);
                 $data['_count'] = ['applications' => $count];
+
                 return $data;
             })
             ->all();
@@ -93,6 +94,7 @@ class RecruitmentService
                 $count = $data['applications_count'] ?? 0;
                 unset($data['applications_count']);
                 $data['_count'] = ['applications' => $count];
+
                 return $data;
             })
             ->all();
@@ -133,19 +135,16 @@ class RecruitmentService
         return $period;
     }
 
-    /** ID periode akademik yang sedang aktif, dipakai sebagai default rekrutmen baru. */
+    /** ID periode akademik yang sedang berjalan, dipakai sebagai default rekrutmen baru. */
     private function currentPeriodeId(): ?string
     {
-        return Periode::query()
-            ->where('isCurrent', true)
-            ->whereNull('deletedAt')
-            ->value('id');
+        return Periode::idBerjalanSekarang();
     }
 
     public function updatePeriod(string $id, array $data, string $actorId): RecruitmentPeriod
     {
         $period = RecruitmentPeriod::find($id);
-        if (!$period) {
+        if (! $period) {
             throw ApiException::notFound('Periode tidak ditemukan');
         }
         $before = $period->toArray();
@@ -205,7 +204,7 @@ class RecruitmentService
     public function apply(array $data, string $pelamarId): Application
     {
         $period = RecruitmentPeriod::find($data['periodId'] ?? null);
-        if (!$period) {
+        if (! $period) {
             throw ApiException::notFound('Periode tidak ditemukan');
         }
         if ($period->status !== 'DIBUKA') {
@@ -250,13 +249,13 @@ class RecruitmentService
     public function findApplications(array $q)
     {
         $query = Application::query()->whereNull('deletedAt');
-        if (!empty($q['periodId'])) {
+        if (! empty($q['periodId'])) {
             $query->where('periodId', $q['periodId']);
         }
-        if (!empty($q['status'])) {
+        if (! empty($q['status'])) {
             $query->where('status', $q['status']);
         }
-        if (!empty($q['periodeId'])) {
+        if (! empty($q['periodeId'])) {
             $query->whereHas('period', fn ($p) => $p->where('periodeId', $q['periodeId']));
         }
 
@@ -286,7 +285,7 @@ class RecruitmentService
     public function applyPublic(array $data): array
     {
         $period = RecruitmentPeriod::find($data['periodId'] ?? null);
-        if (!$period) {
+        if (! $period) {
             throw ApiException::notFound('Periode rekrutmen tidak ditemukan');
         }
         if ($period->status !== 'DIBUKA') {
@@ -307,13 +306,13 @@ class RecruitmentService
         if ($namaLengkap === '') {
             throw ApiException::badRequest('Nama lengkap wajib diisi');
         }
-        if (!preg_match('/^[^\s@]+@[^\s@]+\.[^\s@]+$/', $email)) {
+        if (! preg_match('/^[^\s@]+@[^\s@]+\.[^\s@]+$/', $email)) {
             throw ApiException::badRequest('Format email tidak valid');
         }
-        if (!preg_match('/^\+?\d{9,15}$/', $noWhatsapp)) {
+        if (! preg_match('/^\+?\d{9,15}$/', $noWhatsapp)) {
             throw ApiException::badRequest('Nomor WhatsApp tidak valid');
         }
-        if (!self::jsTruthy($mataKuliahDilamar)) {
+        if (! self::jsTruthy($mataKuliahDilamar)) {
             throw ApiException::badRequest('Mata kuliah praktikum wajib diisi');
         }
         if ($tipe === 'ASISTEN_DOSEN' && $nim === '') {
@@ -380,7 +379,7 @@ class RecruitmentService
         $apps = Application::query()
             ->whereNull('deletedAt')
             ->where(function ($q) use ($key) {
-                $q->where('emailKontak', 'ilike', '%' . $key . '%')
+                $q->where('emailKontak', 'ilike', '%'.$key.'%')
                     ->orWhere('nim', 'ilike', $key);
             })
             ->with(['period:id,posisi,mataKuliah,tenggat,status'])
@@ -408,13 +407,13 @@ class RecruitmentService
     public function updateStatus(string $id, ?string $rawStatus, ?string $catatan, string $actorId): ?Application
     {
         $app = Application::query()->with('period')->find($id);
-        if (!$app) {
+        if (! $app) {
             throw ApiException::notFound('Lamaran tidak ditemukan');
         }
 
         $normalized = strtoupper(trim((string) $rawStatus));
-        if (!in_array($normalized, self::APPLICATION_STATUSES, true)) {
-            throw ApiException::badRequest('Status tidak valid. Gunakan: ' . implode(', ', self::APPLICATION_STATUSES));
+        if (! in_array($normalized, self::APPLICATION_STATUSES, true)) {
+            throw ApiException::badRequest('Status tidak valid. Gunakan: '.implode(', ', self::APPLICATION_STATUSES));
         }
         $status = $normalized;
 
@@ -448,7 +447,7 @@ class RecruitmentService
     public function markProcess(string $id, ?string $catatan, string $actorId): Application
     {
         $app = Application::find($id);
-        if (!$app) {
+        if (! $app) {
             throw ApiException::notFound('Lamaran tidak ditemukan');
         }
 
@@ -476,7 +475,7 @@ class RecruitmentService
     private function processAcceptedApplication(Application $app): void
     {
         $tipe = $app->tipe ?? $app->period?->tipe;
-        $courseName = !empty($app->period?->mataKuliah) ? $app->period->mataKuliah : $app->mataKuliahDilamar;
+        $courseName = ! empty($app->period?->mataKuliah) ? $app->period->mataKuliah : $app->mataKuliahDilamar;
         $course = $courseName
             ? MataKuliah::query()->where('nama', $courseName)->whereNull('deletedAt')->first()
             : null;
@@ -495,7 +494,7 @@ class RecruitmentService
 
         // Pelamar publik belum punya akun. Buat akun otomatis agar data yang
         // diterima langsung tersambung ke halaman instruktur dan absensi.
-        if (!$userId && $app->emailKontak && $app->namaLengkap) {
+        if (! $userId && $app->emailKontak && $app->namaLengkap) {
             $email = mb_strtolower(trim((string) $app->emailKontak));
             $nama = trim((string) $app->namaLengkap);
             $existingUser = User::where('email', $email)->first();
@@ -524,12 +523,12 @@ class RecruitmentService
             $app->update(['pelamarId' => $userId]);
         }
 
-        if (!$userId) {
+        if (! $userId) {
             return;
         }
 
         $user = User::find($userId);
-        if (!$user) {
+        if (! $user) {
             return;
         }
 
@@ -570,17 +569,11 @@ class RecruitmentService
             return Periode::query()
                 ->where('id', $app->period->periodeId)
                 ->whereNull('deletedAt')
-                ->get(['id', 'status', 'tanggalSelesai'])
+                ->get(['id', 'status', 'tanggalMulai', 'tanggalSelesai'])
                 ->first();
         }
 
-        return Periode::query()
-            ->where('status', 'AKTIF')
-            ->whereNull('deletedAt')
-            ->orderByDesc('isCurrent')
-            ->orderByDesc('createdAt')
-            ->get(['id', 'status', 'tanggalSelesai'])
-            ->first();
+        return Periode::berjalanSekarang();
     }
 
     private function acceptAsistenDosen(Application $app, MataKuliah $course): void
@@ -591,7 +584,7 @@ class RecruitmentService
         }
 
         $asistenKuliah = $course->asistenNama ?? [];
-        if (!in_array($namaAsisten, $asistenKuliah, true)) {
+        if (! in_array($namaAsisten, $asistenKuliah, true)) {
             $course->asistenNama = [...$asistenKuliah, $namaAsisten];
             $course->save();
         }
@@ -603,7 +596,7 @@ class RecruitmentService
             ->get();
         foreach ($schedules as $s) {
             $existing = $s->asistenNama ?: [];
-            if (!in_array($namaAsisten, $existing, true)) {
+            if (! in_array($namaAsisten, $existing, true)) {
                 $s->asistenNama = [...$existing, $namaAsisten];
                 $s->save();
             }

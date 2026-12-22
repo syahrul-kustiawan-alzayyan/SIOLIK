@@ -26,8 +26,20 @@ import { login } from "./helpers";
 const prisma = new PrismaClient();
 /** Lab bebas jadwal rutin, dipakai agar slot ajukan tidak bentrok. */
 const LAB_BEBAS = "D-II-02";
-/** Tanggal sekali pakai yang dipakai uji (Minggu). */
-const TANGGAL_UJI = new Date("2026-12-20T00:00:00.000Z");
+/** Tanggal Minggu mendatang (minimal sepekan lagi) agar validasi tanggal API tidak kedaluwarsa. */
+const TANGGAL_UJI = (() => {
+  const hariIni = new Intl.DateTimeFormat("en-CA", {
+    timeZone: "Asia/Jakarta",
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+  }).format(new Date());
+  const tanggal = new Date(`${hariIni}T00:00:00.000Z`);
+  let tambahHari = (7 - tanggal.getUTCDay()) % 7;
+  if (tambahHari < 7) tambahHari += 7;
+  tanggal.setUTCDate(tanggal.getUTCDate() + tambahHari);
+  return tanggal.toISOString().slice(0, 10);
+})();
 
 /** Bersihkan sisa data uji: ajukan E2E dan jadwal sekali pakai di lab bebas. */
 async function bersihkanDataUji() {
@@ -103,7 +115,7 @@ test.describe("Jadwal Tambahan", () => {
     const labBebas = opsiLab.findIndex((t) => t.startsWith("D-II-02"));
     expect(labBebas).toBeGreaterThan(0);
     await dialog.locator("#jt-lab-modal").selectOption({ index: labBebas });
-    await dialog.locator("#jt-tanggal-modal").fill("2026-12-20");
+    await dialog.locator("#jt-tanggal-modal").fill(TANGGAL_UJI);
     await dialog.locator("#jt-pertemuan-modal").fill("99");
     await dialog.locator("#jt-keterangan-modal").fill("Ajukan jadwal tambahan E2E");
 
@@ -131,7 +143,7 @@ test.describe("Jadwal Tambahan", () => {
     const labBebas = opsiLab.findIndex((t) => t.startsWith("D-II-02"));
     expect(labBebas).toBeGreaterThan(0);
     await dialog.locator("#jt-lab-modal").selectOption({ index: labBebas });
-    await dialog.locator("#jt-tanggal-modal").fill("2026-12-20");
+    await dialog.locator("#jt-tanggal-modal").fill(TANGGAL_UJI);
     await dialog.locator("#jt-pertemuan-modal").fill("99");
     await dialog.locator("#jt-keterangan-modal").fill("Ajukan sekali pakai E2E");
 
@@ -147,7 +159,11 @@ test.describe("Jadwal Tambahan", () => {
     await page.goto("/jadwal-tambahan");
     await expect(page.locator("table tbody tr").first()).toBeVisible({ timeout: 20000 });
 
-    const row = page.locator("table tbody tr").filter({ hasText: "20 Des" }).first();
+    const labelTanggal = await page.evaluate(
+      (iso) => new Date(iso).toLocaleDateString("id-ID", { day: "2-digit", month: "short" }),
+      TANGGAL_UJI,
+    );
+    const row = page.locator("table tbody tr").filter({ hasText: labelTanggal }).first();
     await expect(row).toBeVisible({ timeout: 15000 });
 
     const approve = page.waitForResponse((r) =>

@@ -30,43 +30,48 @@ class UserScope
 
     /**
      * Periode dianggap masih berjalan bila statusnya AKTIF dan tanggal
-     * kalender Jakarta hari ini belum melewati tanggal selesai.
+     * kalender Jakarta hari ini berada di antara tanggal mulai dan tanggal
+     * selesai (keduanya inklusif).
      */
-    public static function periodeBerjalan(?object $periode): bool
+    public static function periodeBerjalan(?object $periode, ?\DateTimeInterface $now = null): bool
     {
-        if (!$periode) {
+        if (! $periode) {
             return false;
         }
-        $deletedAt = $periode->deletedAt ?? ($periode['deletedAt'] ?? null);
+        $deletedAt = $periode->deletedAt ?? null;
         if ($deletedAt) {
             return false;
         }
-        $status = $periode->status ?? ($periode['status'] ?? null);
+        $status = $periode->status ?? null;
         if ($status !== 'AKTIF') {
             return false;
         }
-        $tanggalSelesai = $periode->tanggalSelesai ?? ($periode['tanggalSelesai'] ?? null);
-        if (!$tanggalSelesai) {
-            return true;
+        $tanggalMulai = $periode->tanggalMulai ?? null;
+        $tanggalSelesai = $periode->tanggalSelesai ?? null;
+        if (! $tanggalMulai || ! $tanggalSelesai) {
+            return false;
         }
-        if ($tanggalSelesai instanceof \DateTimeInterface) {
-            $end = \DateTimeImmutable::createFromInterface($tanggalSelesai);
-        } else {
-            $end = new \DateTimeImmutable((string) $tanggalSelesai, new \DateTimeZone('UTC'));
+        try {
+            $mulai = Time::startOfJakartaDay($tanggalMulai);
+            $selesai = Time::startOfJakartaDay($tanggalSelesai);
+        } catch (\Throwable) {
+            return false;
         }
-        // Batas akhir dihitung sampai akhir hari kalender tanggal selesai,
-        // sehingga periode yang selesai hari ini masih dianggap berjalan.
-        $batas = $end->modify('+1 day');
-        return $batas > new \DateTimeImmutable('now', new \DateTimeZone('UTC'));
+        $hariIni = $now
+            ? Time::startOfJakartaDay($now)
+            : Time::todayJakarta();
+
+        return $hariIni >= $mulai && $hariIni <= $selesai;
     }
 
     /** Apakah akun boleh dipakai berdasarkan periodenya? */
     public static function isPeriodeAkunAktif(object $user): bool
     {
         $terikatPeriode = ($user->scope ?? null) === 'PER_PERIODE' || self::isPerPeriodeRole($user->role ?? null);
-        if (!$terikatPeriode) {
+        if (! $terikatPeriode) {
             return true;
         }
+
         return self::periodeBerjalan($user->periode ?? null);
     }
 

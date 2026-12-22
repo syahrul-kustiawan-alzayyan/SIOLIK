@@ -16,9 +16,7 @@ class LabsService
 {
     private const MAX_FOTO_LAB = 8;
 
-    public function __construct(private AuditService $audit)
-    {
-    }
+    public function __construct(private AuditService $audit) {}
 
     /**
      * Membersihkan daftar foto lab. Hanya URL unggahan internal atau URL
@@ -27,12 +25,12 @@ class LabsService
      */
     private function sanitizeFotoUrls(mixed $value): array
     {
-        if (!is_array($value)) {
+        if (! is_array($value)) {
             throw ApiException::badRequest('Daftar foto lab tidak valid');
         }
         $urls = [];
         foreach ($value as $item) {
-            if (!is_string($item)) {
+            if (! is_string($item)) {
                 continue;
             }
             $item = trim($item);
@@ -41,13 +39,14 @@ class LabsService
             }
         }
         if (count($urls) > self::MAX_FOTO_LAB) {
-            throw ApiException::badRequest('Maksimal ' . self::MAX_FOTO_LAB . ' foto per lab');
+            throw ApiException::badRequest('Maksimal '.self::MAX_FOTO_LAB.' foto per lab');
         }
         foreach ($urls as $url) {
-            if (!str_starts_with($url, '/uploads/') && !preg_match('#^https?://#i', $url)) {
+            if (! str_starts_with($url, '/uploads/') && ! preg_match('#^https?://#i', $url)) {
                 throw ApiException::badRequest('URL foto lab tidak valid');
             }
         }
+
         return array_values($urls);
     }
 
@@ -69,6 +68,7 @@ class LabsService
         if (is_float($v) && (is_nan($v) || $v === 0.0)) {
             return false;
         }
+
         return true;
     }
 
@@ -108,10 +108,10 @@ class LabsService
             'lokasi' => $data['lokasi'] ?? null,
             'foto' => $fotoUrls[0] ?? null,
             'fotoUrls' => $fotoUrls,
-            // Lab tidak lagi terikat periode aktif; nilai eksplisit tetap
+            // Lab tidak lagi terikat periode berjalan; nilai eksplisit tetap
             // diterima untuk kompatibilitas data lama.
             'periodeId' => $data['periodeId'] ?? null,
-            'qrToken' => 'qr-' . strtolower((string) $kode) . '-' . self::nowMs(),
+            'qrToken' => 'qr-'.strtolower((string) $kode).'-'.self::nowMs(),
         ];
         if (array_key_exists('status', $data)) {
             $payload['status'] = $data['status'];
@@ -129,13 +129,14 @@ class LabsService
                 'newValue' => $lab->toArray(),
             ]);
         }
+
         return $lab;
     }
 
     public function update(string $id, array $data, ?string $actorId = null): Lab
     {
         $before = Lab::query()->find($id);
-        if (!$before) {
+        if (! $before) {
             throw ApiException::badRequest('Lab tidak ditemukan');
         }
         if (self::jsTruthy($data['kode'] ?? null) && $data['kode'] !== $before->kode) {
@@ -186,17 +187,18 @@ class LabsService
                 'newValue' => $before->toArray(),
             ]);
         }
+
         return $before;
     }
 
     public function regenerateQr(string $id, ?string $actorId = null): Lab
     {
         $lab = Lab::query()->find($id);
-        if (!$lab) {
+        if (! $lab) {
             throw ApiException::notFound('Lab tidak ditemukan');
         }
         $lab->qrVersion = (int) ($lab->qrVersion ?? 0) + 1;
-        $lab->qrToken = 'qr-' . $id . '-' . self::nowMs();
+        $lab->qrToken = 'qr-'.$id.'-'.self::nowMs();
         $lab->save();
 
         if ($actorId) {
@@ -208,13 +210,14 @@ class LabsService
                 'newValue' => ['qrVersion' => $lab->qrVersion],
             ]);
         }
+
         return $lab;
     }
 
     public function remove(string $id, ?string $actorId = null): array
     {
         $before = Lab::query()->find($id);
-        if (!$before) {
+        if (! $before) {
             throw ApiException::notFound('Lab tidak ditemukan');
         }
         $oldValue = $before->toArray();
@@ -229,6 +232,7 @@ class LabsService
                 'oldValue' => $oldValue,
             ]);
         }
+
         return ['ok' => true];
     }
 }

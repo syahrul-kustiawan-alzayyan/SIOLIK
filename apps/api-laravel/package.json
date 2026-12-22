@@ -1,19 +1,31 @@
 {
     "$schema": "https://www.schemastore.org/package.json",
+    "name": "@labops/laravel",
     "private": true,
     "type": "module",
     "scripts": {
         "build": "vite build",
-        "dev": "vite"
+        "dev": "vite",
+        "lint": "tsc --noEmit"
     },
     "devDependencies": {
-        "@tailwindcss/vite": "^4.0.0",
+        "@types/react": "^19",
+        "@types/react-dom": "^19",
+        "@vitejs/plugin-react": "^6.3.1",
         "concurrently": "^10.0.3",
         "laravel-vite-plugin": "^3.1",
-        "tailwindcss": "^4.0.0",
+        "typescript": "^5.9.3",
         "vite": "^8.0.0"
     },
     "optionalDependencies": {
         "@laravel/multiplex": "^0.4.1"
+    },
+    "dependencies": {
+        "@inertiajs/react": "^3.12.0",
+        "@labops/shared": "workspace:^",
+        "exceljs": "^4.4.0",
+        "qrcode": "^1.5.4",
+        "react": "^19",
+        "react-dom": "^19"
     }
 }

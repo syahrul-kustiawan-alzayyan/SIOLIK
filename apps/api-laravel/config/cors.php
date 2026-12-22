@@ -5,18 +5,18 @@
 | CORS (Cross-Origin Resource Sharing)
 |--------------------------------------------------------------------------
 |
-| Frontend Next.js berjalan di origin terpisah dan memakai cookie httpOnly,
-| jadi izin harus eksplisit (tidak `*`) dengan `supports_credentials`.
+| Frontend Inertia berjalan satu origin dengan Laravel. WEB_ORIGIN tetap
+| didukung untuk skenario dev lintas origin dan cookie httpOnly.
 |
 */
 
 return [
 
-    'paths' => ['*'],
+    'paths' => ['api/*'],
 
     'allowed_methods' => ['*'],
 
-    'allowed_origins' => [env('WEB_ORIGIN', 'http://localhost:3000')],
+    'allowed_origins' => [env('WEB_ORIGIN', env('APP_URL', 'http://localhost:8000'))],
 
     'allowed_origins_patterns' => [],
 

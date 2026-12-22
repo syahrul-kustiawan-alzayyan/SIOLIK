@@ -1,6 +1,8 @@
 import { expect, test } from "@playwright/test";
 import { login, pngFile } from "./helpers";
 
+const API_URL = process.env.E2E_API_URL || "http://127.0.0.1:8000/api";
+
 test.describe("Galeri foto lab", () => {
   test("koordinator dapat menambah, mengganti sampul, dan menghapus foto lab", async ({ page }) => {
     await login(page, "koordinator");
@@ -70,7 +72,7 @@ test.describe("Galeri foto lab", () => {
   });
 
   test("publik melihat semua foto unggahan pada detail lab", async ({ request }) => {
-    const loginRes = await request.post("http://localhost:4000/auth/login", {
+    const loginRes = await request.post(`${API_URL}/auth/login`, {
       data: { email: "koordinator@labops.local", password: "koord123" },
     });
     expect(loginRes.ok()).toBeTruthy();
@@ -79,7 +81,7 @@ test.describe("Galeri foto lab", () => {
     const kode = `PUB${Date.now().toString(36).toUpperCase()}`;
     const uploads: string[] = [];
     for (const name of ["uji-satu.png", "uji-dua.png", "uji-tiga.png"]) {
-      const uploaded = await request.post("http://localhost:4000/files/upload", {
+      const uploaded = await request.post(`${API_URL}/files/upload`, {
         headers: { Authorization: `Bearer ${accessToken}` },
         multipart: { file: pngFile(name) },
       });
@@ -87,7 +89,7 @@ test.describe("Galeri foto lab", () => {
       uploads.push((await uploaded.json()).url);
     }
 
-    const created = await request.post("http://localhost:4000/labs", {
+    const created = await request.post(`${API_URL}/labs`, {
       headers: { Authorization: `Bearer ${accessToken}` },
       data: {
         kode,
@@ -102,7 +104,7 @@ test.describe("Galeri foto lab", () => {
 
     expect(lab.fotoUrls).toHaveLength(3);
 
-    const removed = await request.delete(`http://localhost:4000/labs/${lab.id}`, {
+    const removed = await request.delete(`${API_URL}/labs/${lab.id}`, {
       headers: { Authorization: `Bearer ${accessToken}` },
     });
     expect(removed.ok()).toBeTruthy();

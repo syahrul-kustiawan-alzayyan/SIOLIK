@@ -7,8 +7,10 @@ test.describe("Tema SIOLIK", () => {
 
     await expect(page.getByText("SIOLIK").first()).toBeVisible();
     await expect(page.locator('img[src*="siolik-full"]')).toHaveCount(0);
-    // Logo SIOLIK dipakai di navigasi dan footer.
-    await expect(page.locator('img[src*="siolik-icon"]').first()).toBeVisible();
+    // Logo SIOLIK Digital Orbit dipakai di navigasi dan footer.
+    const logo = page.locator('img[src*="SIOLIK%20Digital%20Orbit%20Logo"]');
+    await expect(logo).toHaveCount(2);
+    await expect(logo.first()).toBeVisible();
     await expect(page.getByText("LabOps", { exact: true })).toHaveCount(0);
     await assertNoHorizontalOverflow(page);
   });

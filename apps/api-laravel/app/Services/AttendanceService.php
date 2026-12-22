@@ -39,23 +39,21 @@ class AttendanceService
     public function __construct(
         private AuditService $audit,
         private NotificationsService $notif,
-    ) {
-    }
+    ) {}
 
     /**
-     * ID periode akademik aktif, dipakai sebagai default filter data absensi.
+     * ID periode akademik yang sedang berjalan, dipakai sebagai default filter data absensi.
+     *
      * @see AttendanceService.currentPeriodeId
      */
     private function currentPeriodeId(): ?string
     {
-        return Periode::query()
-            ->where('isCurrent', true)
-            ->whereNull('deletedAt')
-            ->value('id');
+        return Periode::idBerjalanSekarang();
     }
 
     /**
      * Sesi yang sedang berjalan di lab pada waktu sekarang (zona Jakarta).
+     *
      * @see AttendanceService.findActiveSession
      */
     private function findActiveSession(string $labId, ?\DateTimeInterface $now = null): ?Schedule
@@ -115,6 +113,7 @@ class AttendanceService
     /**
      * Daftar tim pengajar selalu menampilkan instruktur di atas asisten dosen.
      * Urutan nama di dalam peran yang sama menjaga hasil tetap stabil.
+     *
      * @see sortPengajar
      */
     private function sortPengajar(array $members): array
@@ -137,7 +136,7 @@ class AttendanceService
      */
     public function scan(?string $qrToken, string $userId)
     {
-        if (!$qrToken || trim($qrToken) === '') {
+        if (! $qrToken || trim($qrToken) === '') {
             throw ApiException::badRequest('QR code tidak valid');
         }
         $now = Carbon::now();
@@ -153,20 +152,20 @@ class AttendanceService
             $today = Time::startOfJakartaDay($now);
             $inRange = $today >= Time::startOfJakartaDay($s->tanggalMulai)
                 && $today <= Time::startOfJakartaDay($s->tanggalSelesai);
-            if ($s->deletedAt || $s->status !== 'AKTIF' || !$inRange) {
+            if ($s->deletedAt || $s->status !== 'AKTIF' || ! $inRange) {
                 throw ApiException::badRequest('QR sesi tidak berlaku hari ini');
             }
             $active = $s;
         }
 
         // 2. Token statis lab (kompatibel dengan QR cetak) — tetap butuh sesi aktif + enrollment
-        if (!$active) {
+        if (! $active) {
             $lab = Lab::query()->where('qrToken', trim($qrToken))->first();
-            if (!$lab || $lab->deletedAt) {
+            if (! $lab || $lab->deletedAt) {
                 throw ApiException::badRequest('QR code tidak valid');
             }
             $active = $this->findActiveSession($lab->id, $now);
-            if (!$active) {
+            if (! $active) {
                 throw ApiException::badRequest('Tidak ada sesi praktikum yang sedang berlangsung di lab ini');
             }
         }
@@ -176,7 +175,7 @@ class AttendanceService
             ->where('scheduleId', $active->id)
             ->where('userId', $userId)
             ->first();
-        if (!$enrollment || $enrollment->deletedAt) {
+        if (! $enrollment || $enrollment->deletedAt) {
             throw ApiException::forbidden('Anda tidak terdaftar pada kelas praktikum ini');
         }
 
@@ -233,7 +232,7 @@ class AttendanceService
     public function createSessionToken(string $sesiId, string $actorId, ?array $scope = null)
     {
         $sesi = Schedule::query()->where('id', $sesiId)->first();
-        if (!$sesi || $sesi->deletedAt) {
+        if (! $sesi || $sesi->deletedAt) {
             throw ApiException::notFound('Sesi tidak ditemukan');
         }
         $now = Carbon::now();
@@ -288,7 +287,7 @@ class AttendanceService
             ->with([
                 'schedule' => fn ($q) => $q
                     ->select(['id', 'mataKuliah', 'kelas', 'jamMulai', 'jamSelesai'])
-                    ->with(['lab' => fn ($lq) => $lq->select(['kode', 'nama'])]),
+                    ->with(['lab' => fn ($lq) => $lq->select(['id', 'kode', 'nama'])]),
             ])
             ->orderByDesc('createdAt')
             ->get();
@@ -300,7 +299,7 @@ class AttendanceService
     private function teamMember(array $users, array $attendance, string $userId, string $peran): ?array
     {
         $user = $users[$userId] ?? null;
-        if (!$user) {
+        if (! $user) {
             return null;
         }
         $att = $attendance[$userId] ?? null;
@@ -320,6 +319,7 @@ class AttendanceService
     /**
      * Sesi milik instruktur pada tanggal tertentu, lengkap dengan status absensi
      * instruktur dan asisten dosen. Dipakai halaman Absensi tim pengajar.
+     *
      * @see AttendanceService.team
      */
     public function team(?string $dateStr, array $actor)
@@ -387,7 +387,7 @@ class AttendanceService
                     'email' => null,
                     'nim' => null,
                     'peran' => 'ASISTEN_DOSEN',
-                    'status' => !empty($att['status']) ? $att['status'] : null,
+                    'status' => ! empty($att['status']) ? $att['status'] : null,
                 ];
             }
 
@@ -403,7 +403,7 @@ class AttendanceService
                 'jamSelesai' => $s->jamSelesai,
                 'lab' => $s->lab,
                 'members' => $members,
-                'complete' => count($members) > 0 && count(array_filter($members, fn ($m) => !empty($m['status']))) === count($members),
+                'complete' => count($members) > 0 && count(array_filter($members, fn ($m) => ! empty($m['status']))) === count($members),
                 'ongoing' => $isToday && $nowMinutes >= $start - 10 && $nowMinutes <= $end + self::TOLERANCE_MIN,
             ];
         }
@@ -420,23 +420,24 @@ class AttendanceService
 
     /**
      * Instruktur mencatat kehadiran dirinya dan asisten dosen untuk satu pertemuan.
+     *
      * @see AttendanceService.markTeam
      */
     public function markTeam(string $sesiId, mixed $records, array $actor, ?string $dateStr = null)
     {
-        if (!is_array($records) || count($records) === 0) {
+        if (! is_array($records) || count($records) === 0) {
             throw ApiException::badRequest('Tidak ada anggota tim yang dipilih');
         }
         $day = $dateStr ? $this->parseJakartaDay($dateStr, 'Tanggal absensi tidak valid') : Time::todayJakarta();
 
         $sesi = Schedule::query()
             ->where('id', $sesiId)
-            ->with(['course' => fn ($q) => $q->select(['instrukturId', 'asistenNama'])])
+            ->with(['course' => fn ($q) => $q->select(['id', 'instrukturId', 'asistenNama'])])
             ->first();
-        if (!$sesi || $sesi->deletedAt || $sesi->status !== 'AKTIF') {
+        if (! $sesi || $sesi->deletedAt || $sesi->status !== 'AKTIF') {
             throw ApiException::notFound('Sesi tidak ditemukan');
         }
-        if (!$sesi->course) {
+        if (! $sesi->course) {
             throw ApiException::badRequest('Sesi belum tertaut dengan mata kuliah');
         }
         if (($actor['role'] ?? null) !== 'ADMIN_SYSTEM' && $sesi->course->instrukturId !== $actor['sub']) {
@@ -464,10 +465,10 @@ class AttendanceService
         $saved = [];
         foreach ($records as $record) {
             $recordUserId = $record['userId'] ?? null;
-            if (!$recordUserId || !isset($allowed[$recordUserId])) {
+            if (! $recordUserId || ! isset($allowed[$recordUserId])) {
                 throw ApiException::badRequest('Anggota tim tidak terdaftar pada mata kuliah ini');
             }
-            if (!in_array($record['status'] ?? null, self::ATTENDANCE_STATUSES, true)) {
+            if (! in_array($record['status'] ?? null, self::ATTENDANCE_STATUSES, true)) {
                 throw ApiException::badRequest('Status absensi tidak valid');
             }
             $reason = trim((string) ($record['reason'] ?? '')) !== ''
@@ -532,6 +533,7 @@ class AttendanceService
     /**
      * Instruktur membuat sesi absensi: memilih mata kuliah + kelas, menandai siapa hadir,
      * lalu menghasilkan token QR yang akan dipindai KM kelas untuk validasi.
+     *
      * @see AttendanceService.createInstrukturSession
      */
     public function createInstrukturSession(array $body, array $actor)
@@ -539,11 +541,11 @@ class AttendanceService
         if (empty($body['mataKuliahId']) || empty($body['kelas'])) {
             throw ApiException::badRequest('Mata kuliah dan kelas wajib diisi');
         }
-        if (!is_array($body['records'] ?? null) || count($body['records']) === 0) {
+        if (! is_array($body['records'] ?? null) || count($body['records']) === 0) {
             throw ApiException::badRequest('Tidak ada anggota tim yang dipilih');
         }
 
-        $day = !empty($body['tanggal'])
+        $day = ! empty($body['tanggal'])
             ? $this->parseJakartaDay($body['tanggal'], 'Tanggal absensi tidak valid')
             : Time::todayJakarta();
         $today = Time::todayJakarta();
@@ -553,7 +555,7 @@ class AttendanceService
 
         $hari = Time::dayOfWeekJakarta($day);
 
-        // Cari jadwal yang cocok: mata kuliah + kelas + hari + periode aktif
+        // Cari jadwal yang cocok: mata kuliah + kelas + hari + periode berjalan
         $sesi = Schedule::query()
             ->whereNull('deletedAt')
             ->where('status', 'AKTIF')
@@ -567,10 +569,10 @@ class AttendanceService
                 'course' => fn ($q) => $q->select(['id', 'kode', 'nama', 'instrukturId', 'asistenNama', 'prodiId']),
             ])
             ->first();
-        if (!$sesi) {
+        if (! $sesi) {
             throw ApiException::notFound('Jadwal praktikum tidak ditemukan untuk mata kuliah dan kelas ini pada hari ini');
         }
-        if (!$sesi->course) {
+        if (! $sesi->course) {
             throw ApiException::badRequest('Sesi belum tertaut dengan mata kuliah');
         }
         // Turunkan program studi dari mata kuliah sesi agar rekap insentif (yang
@@ -595,10 +597,10 @@ class AttendanceService
         $pertemuanKe = $body['pertemuanKe'] ?? null;
         foreach ($body['records'] as $record) {
             $recordUserId = $record['userId'] ?? null;
-            if (!$recordUserId || !isset($allowed[$recordUserId])) {
+            if (! $recordUserId || ! isset($allowed[$recordUserId])) {
                 throw ApiException::badRequest('Anggota tim tidak terdaftar pada mata kuliah ini');
             }
-            if (!in_array($record['status'] ?? null, self::ATTENDANCE_STATUSES, true)) {
+            if (! in_array($record['status'] ?? null, self::ATTENDANCE_STATUSES, true)) {
                 throw ApiException::badRequest('Status absensi tidak valid');
             }
             $reason = trim((string) ($record['reason'] ?? '')) !== ''
@@ -709,11 +711,12 @@ class AttendanceService
     /**
      * Validasi token QR yang dipindai KM kelas. Mengembalikan data sesi dan
      * daftar anggota yang telah ditandai oleh instruktur.
+     *
      * @see AttendanceService.validateScan
      */
     public function validateScan(?string $qrToken, string $actorId)
     {
-        if (!$qrToken || trim($qrToken) === '') {
+        if (! $qrToken || trim($qrToken) === '') {
             throw ApiException::badRequest('QR code tidak valid');
         }
         $now = Carbon::now();
@@ -727,11 +730,11 @@ class AttendanceService
                 ]),
             ])
             ->first();
-        if (!$token || !$token->expiresAt || $token->expiresAt->lte($now)) {
+        if (! $token || ! $token->expiresAt || $token->expiresAt->lte($now)) {
             throw ApiException::badRequest('QR code tidak valid atau sudah kedaluwarsa');
         }
         $s = $token->schedule;
-        if (!$s) {
+        if (! $s) {
             throw ApiException::badRequest('Sesi praktikum tidak aktif');
         }
         if ($s->deletedAt || $s->status !== 'AKTIF') {
@@ -784,7 +787,7 @@ class AttendanceService
 
         $firstMateri = null;
         foreach ($members as $m) {
-            if (!empty($m['materi'])) {
+            if (! empty($m['materi'])) {
                 $firstMateri = $m['materi'];
                 break;
             }
@@ -817,11 +820,12 @@ class AttendanceService
     /**
      * KM kelas mengonfirmasi validasi kehadiran setelah memindai QR.
      * Menandai attendance records sebagai divalidasi oleh petugas scan.
+     *
      * @see AttendanceService.confirmValidation
      */
     public function confirmValidation(?string $qrToken, string $actorId)
     {
-        if (!$qrToken || trim($qrToken) === '') {
+        if (! $qrToken || trim($qrToken) === '') {
             throw ApiException::badRequest('QR code tidak valid');
         }
         $now = Carbon::now();
@@ -830,11 +834,11 @@ class AttendanceService
             ->where('token', trim($qrToken))
             ->with('schedule')
             ->first();
-        if (!$token || !$token->expiresAt || $token->expiresAt->lte($now)) {
+        if (! $token || ! $token->expiresAt || $token->expiresAt->lte($now)) {
             throw ApiException::badRequest('QR code tidak valid atau sudah kedaluwarsa');
         }
         $s = $token->schedule;
-        if (!$s) {
+        if (! $s) {
             throw ApiException::badRequest('Sesi praktikum tidak aktif');
         }
         if ($s->deletedAt || $s->status !== 'AKTIF') {
@@ -887,6 +891,7 @@ class AttendanceService
     /**
      * Daftar mata kuliah yang diampu instruktur atau diikuti asisten dosen
      * (untuk dropdown pembuatan sesi).
+     *
      * @see AttendanceService.instrukturCourses
      */
     public function instrukturCourses(string $actorId, ?string $periodeId = null)
@@ -909,7 +914,7 @@ class AttendanceService
             ->where('status', 'AKTIF')
             ->where('tanggalSelesai', '>=', $today)
             ->when($targetPeriode, fn ($q, $p) => $q->where('periodeId', $p))
-            ->with(['lab' => fn ($q) => $q->select(['kode'])])
+            ->with(['lab' => fn ($q) => $q->select(['id', 'kode'])])
             ->orderBy('jamMulai', 'asc')
             ->get(['id', 'mataKuliahId', 'kelas', 'hari', 'jamMulai', 'jamSelesai', 'jenis', 'tanggalMulai', 'tanggalSelesai']);
 
@@ -1002,6 +1007,7 @@ class AttendanceService
     /**
      * Riwayat sesi absensi yang dibuat oleh instruktur (dikelompokkan per
      * sesi + tanggal + pertemuan).
+     *
      * @see AttendanceService.instrukturSessions
      */
     public function instrukturSessions(string $actorId, int $limit = 20, ?string $periodeId = null)
@@ -1015,7 +1021,7 @@ class AttendanceService
             ->with([
                 'sesi' => fn ($q) => $q
                     ->select(['id', 'mataKuliah', 'mataKuliahId', 'kelas', 'jamMulai', 'jamSelesai'])
-                    ->with(['lab' => fn ($lq) => $lq->select(['kode'])]),
+                    ->with(['lab' => fn ($lq) => $lq->select(['id', 'kode'])]),
                 'user' => fn ($q) => $q->select(['id', 'nama', 'role', 'subRoles']),
             ])
             ->orderByDesc('tanggal')
@@ -1025,8 +1031,8 @@ class AttendanceService
         $groups = [];
         foreach ($rows as $row) {
             $tanggal = $row->tanggal ? Time::isoDate($row->tanggal) : null;
-            $key = $row->sesiId . '|' . ($tanggal ?? '-') . '|' . ($row->pertemuanKe ?? 0);
-            if (!isset($groups[$key])) {
+            $key = $row->sesiId.'|'.($tanggal ?? '-').'|'.($row->pertemuanKe ?? 0);
+            if (! isset($groups[$key])) {
                 $groups[$key] = [
                     'key' => $key,
                     'sesiId' => $row->sesiId,
@@ -1060,7 +1066,7 @@ class AttendanceService
                 'status' => $row->status,
                 'validated' => (bool) $row->validatedAt,
             ];
-            if (!$groups[$key]['materi'] && $row->materi) {
+            if (! $groups[$key]['materi'] && $row->materi) {
                 $groups[$key]['materi'] = $row->materi;
             }
         }
@@ -1079,11 +1085,12 @@ class AttendanceService
     /**
      * Instruktur mengoreksi status kehadiran/materi pada satu sesi selama KM
      * belum memvalidasi. Setelah ada catatan tervalidasi, data bersifat baca-saja.
+     *
      * @see AttendanceService.updateInstrukturSession
      */
     public function updateInstrukturSession(string $sesiId, array $body, array $actor)
     {
-        if (!is_array($body['records'] ?? null) || count($body['records']) === 0) {
+        if (! is_array($body['records'] ?? null) || count($body['records']) === 0) {
             throw ApiException::badRequest('Tidak ada data absensi yang akan diperbarui');
         }
         if (empty($body['tanggal'])) {
@@ -1095,10 +1102,10 @@ class AttendanceService
             ->where('id', $sesiId)
             ->with(['course' => fn ($q) => $q->select(['id', 'instrukturId'])])
             ->first();
-        if (!$sesi || $sesi->deletedAt) {
+        if (! $sesi || $sesi->deletedAt) {
             throw ApiException::notFound('Sesi absensi tidak ditemukan');
         }
-        if (!$sesi->course) {
+        if (! $sesi->course) {
             throw ApiException::badRequest('Sesi belum tertaut dengan mata kuliah');
         }
 
@@ -1131,10 +1138,10 @@ class AttendanceService
         $statusById = [];
         foreach ($body['records'] as $record) {
             $recordId = $record['id'] ?? null;
-            if (!$recordId || !isset($allowedIds[$recordId])) {
+            if (! $recordId || ! isset($allowedIds[$recordId])) {
                 throw ApiException::badRequest('Catatan absensi tidak sesuai dengan sesi ini');
             }
-            if (!in_array($record['status'] ?? null, self::ATTENDANCE_STATUSES, true)) {
+            if (! in_array($record['status'] ?? null, self::ATTENDANCE_STATUSES, true)) {
                 throw ApiException::badRequest('Status absensi tidak valid');
             }
             $statusById[$recordId] = $record['status'];
@@ -1186,6 +1193,7 @@ class AttendanceService
     /**
      * Tampilkan kembali QR validasi KM untuk sesi absensi yang sudah tersimpan.
      * Hanya berlaku selama belum ada catatan yang divalidasi KM.
+     *
      * @see AttendanceService.instrukturSessionQr
      */
     public function instrukturSessionQr(string $sesiId, array $body, array $actor)
@@ -1198,14 +1206,14 @@ class AttendanceService
         $sesi = Schedule::query()
             ->where('id', $sesiId)
             ->with([
-                'lab' => fn ($q) => $q->select(['kode']),
-                'course' => fn ($q) => $q->select(['kode', 'nama', 'instrukturId']),
+                'lab' => fn ($q) => $q->select(['id', 'kode']),
+                'course' => fn ($q) => $q->select(['id', 'kode', 'nama', 'instrukturId']),
             ])
             ->first();
-        if (!$sesi || $sesi->deletedAt) {
+        if (! $sesi || $sesi->deletedAt) {
             throw ApiException::notFound('Sesi absensi tidak ditemukan');
         }
-        if (!$sesi->course) {
+        if (! $sesi->course) {
             throw ApiException::badRequest('Sesi belum tertaut dengan mata kuliah');
         }
         if (($actor['role'] ?? null) !== 'ADMIN_SYSTEM' && $sesi->course->instrukturId !== $actor['sub']) {
@@ -1237,7 +1245,7 @@ class AttendanceService
 
         $materi = null;
         foreach ($records as $r) {
-            if (!empty($r->materi)) {
+            if (! empty($r->materi)) {
                 $materi = $r->materi;
                 break;
             }
@@ -1265,6 +1273,7 @@ class AttendanceService
 
     /**
      * Status ringan untuk memantau validasi KM pada sesi yang baru dibuat.
+     *
      * @see AttendanceService.instrukturSessionStatus
      */
     public function instrukturSessionStatus(string $sesiId, array $query, array $actor)
@@ -1278,17 +1287,17 @@ class AttendanceService
 
         $sesi = Schedule::query()
             ->where('id', $sesiId)
-            ->with(['course' => fn ($q) => $q->select(['instrukturId', 'asistenNama'])])
+            ->with(['course' => fn ($q) => $q->select(['id', 'instrukturId', 'asistenNama'])])
             ->first();
-        if (!$sesi || $sesi->deletedAt) {
+        if (! $sesi || $sesi->deletedAt) {
             throw ApiException::notFound('Sesi absensi tidak ditemukan');
         }
-        if (!$sesi->course) {
+        if (! $sesi->course) {
             throw ApiException::badRequest('Sesi belum tertaut dengan mata kuliah');
         }
 
         $isOwner = $sesi->course->instrukturId === $actor['sub'];
-        if (($actor['role'] ?? null) !== 'ADMIN_SYSTEM' && !$isOwner) {
+        if (($actor['role'] ?? null) !== 'ADMIN_SYSTEM' && ! $isOwner) {
             throw ApiException::forbidden('Anda tidak terdaftar pada sesi absensi ini');
         }
 
@@ -1321,6 +1330,7 @@ class AttendanceService
      * Hapus semua catatan absensi pada satu sesi instruktur (sesiId + tanggal +
      * pertemuanKe) yang belum divalidasi KM. Soft delete (deletedAt) agar audit
      * trail tetap tercatat. Hanya instruktur pengampu / admin yang boleh.
+     *
      * @see AttendanceService.instrukturSessionDelete
      */
     public function instrukturSessionDelete(string $sesiId, array $query, array $actor)
@@ -1334,17 +1344,17 @@ class AttendanceService
 
         $sesi = Schedule::query()
             ->where('id', $sesiId)
-            ->with(['course' => fn ($q) => $q->select(['instrukturId', 'asistenNama'])])
+            ->with(['course' => fn ($q) => $q->select(['id', 'instrukturId', 'asistenNama'])])
             ->first();
-        if (!$sesi || $sesi->deletedAt) {
+        if (! $sesi || $sesi->deletedAt) {
             throw ApiException::notFound('Sesi absensi tidak ditemukan');
         }
-        if (!$sesi->course) {
+        if (! $sesi->course) {
             throw ApiException::badRequest('Sesi belum tertaut dengan mata kuliah');
         }
 
         $isOwner = $sesi->course->instrukturId === $actor['sub'];
-        if (($actor['role'] ?? null) !== 'ADMIN_SYSTEM' && !$isOwner) {
+        if (($actor['role'] ?? null) !== 'ADMIN_SYSTEM' && ! $isOwner) {
             throw ApiException::forbidden('Anda tidak terdaftar pada sesi absensi ini');
         }
 
@@ -1397,6 +1407,7 @@ class AttendanceService
 
     /**
      * Admin: KPI absensi keseluruhan.
+     *
      * @see AttendanceService.adminStats
      */
     public function adminStats(?string $periodeId = null)
@@ -1422,8 +1433,8 @@ class AttendanceService
             ->whereNull('deletedAt')
             ->when($periodeId, fn ($q, $p) => $q->where('periodeId', $p))
             ->with([
-                'sesi' => fn ($q) => $q->select(['mataKuliah', 'kelas', 'mataKuliahId']),
-                'user' => fn ($q) => $q->select(['nama', 'email', 'role', 'subRoles']),
+                'sesi' => fn ($q) => $q->select(['id', 'mataKuliah', 'kelas', 'mataKuliahId']),
+                'user' => fn ($q) => $q->select(['id', 'nama', 'email', 'role', 'subRoles']),
             ])
             ->get();
 
@@ -1431,10 +1442,10 @@ class AttendanceService
         $byCourse = [];
         foreach ($allAtts as $a) {
             $mkId = $a->sesi?->mataKuliahId;
-            if (!$mkId) {
+            if (! $mkId) {
                 continue;
             }
-            if (!isset($byCourse[$mkId])) {
+            if (! isset($byCourse[$mkId])) {
                 $byCourse[$mkId] = [
                     'kode' => $a->sesi?->mataKuliah,
                     'nama' => $a->sesi?->mataKuliah,
@@ -1477,6 +1488,7 @@ class AttendanceService
 
     /**
      * Admin: daftar mata kuliah dengan ringkasan absensi.
+     *
      * @see AttendanceService.adminCourses
      */
     public function adminCourses(?string $periodeId = null)
@@ -1485,8 +1497,8 @@ class AttendanceService
             ->whereNull('deletedAt')
             ->when($periodeId, fn ($q, $p) => $q->where('periodeId', $p))
             ->with([
-                'sesi' => fn ($q) => $q->select(['mataKuliahId', 'mataKuliah', 'kelas']),
-                'user' => fn ($q) => $q->select(['nama', 'role', 'subRoles']),
+                'sesi' => fn ($q) => $q->select(['id', 'mataKuliahId', 'mataKuliah', 'kelas']),
+                'user' => fn ($q) => $q->select(['id', 'nama', 'role', 'subRoles']),
             ])
             ->orderByDesc('scannedAt')
             ->get();
@@ -1494,10 +1506,10 @@ class AttendanceService
         $byCourse = [];
         foreach ($atts as $a) {
             $mkId = $a->sesi?->mataKuliahId;
-            if (!$mkId) {
+            if (! $mkId) {
                 continue;
             }
-            if (!isset($byCourse[$mkId])) {
+            if (! isset($byCourse[$mkId])) {
                 $byCourse[$mkId] = [
                     'id' => $mkId,
                     'kode' => $a->sesi?->mataKuliah,
@@ -1543,6 +1555,7 @@ class AttendanceService
 
     /**
      * Admin: detail absensi per mata kuliah per pertemuan (instruktur + asdos).
+     *
      * @see AttendanceService.adminCourseDetail
      */
     public function adminCourseDetail(string $courseId, ?string $periodeId = null)
@@ -1554,7 +1567,7 @@ class AttendanceService
             ->with([
                 'sesi' => fn ($q) => $q
                     ->select(['id', 'mataKuliah', 'kelas', 'hari', 'jamMulai', 'jamSelesai', 'tanggalMulai', 'tanggalSelesai'])
-                    ->with(['lab' => fn ($lq) => $lq->select(['kode'])]),
+                    ->with(['lab' => fn ($lq) => $lq->select(['id', 'kode'])]),
                 'user' => fn ($q) => $q->select(['id', 'nama', 'email', 'role', 'subRoles']),
             ])
             ->orderBy('scannedAt', 'asc')
@@ -1578,7 +1591,7 @@ class AttendanceService
                 $courseKode = (string) ($a->sesi?->mataKuliah ?? '');
             }
             $pk = $a->pertemuanKe ?? 0;
-            if (!isset($byPertemuan[$pk])) {
+            if (! isset($byPertemuan[$pk])) {
                 $byPertemuan[$pk] = ['pertemuanKe' => $pk, 'instruktur' => [], 'asdos' => []];
             }
             $peran = PeranPengajar::peran($a->user);
@@ -1586,7 +1599,7 @@ class AttendanceService
             if ($bucket) {
                 $kelas = (string) ($a->sesi?->kelas ?? '');
                 $uid = $a->userId;
-                if (!isset($byPertemuan[$pk][$bucket][$uid])) {
+                if (! isset($byPertemuan[$pk][$bucket][$uid])) {
                     $byPertemuan[$pk][$bucket][$uid] = [
                         'id' => $uid,
                         'nama' => $a->user?->nama,
@@ -1598,15 +1611,15 @@ class AttendanceService
                     if ($a->status === 'HADIR') {
                         $byPertemuan[$pk][$bucket][$uid]['status'] = 'HADIR';
                     }
-                    if ($kelas !== '' && !in_array($kelas, $byPertemuan[$pk][$bucket][$uid]['classes'], true)) {
+                    if ($kelas !== '' && ! in_array($kelas, $byPertemuan[$pk][$bucket][$uid]['classes'], true)) {
                         $byPertemuan[$pk][$bucket][$uid]['classes'][] = $kelas;
                     }
                 }
             }
 
             $tanggal = $a->tanggal ? Time::isoDate($a->tanggal) : null;
-            $key = $a->sesiId . '|' . ($tanggal ?? '-') . '|' . $pk;
-            if (!isset($riwayatMap[$key])) {
+            $key = $a->sesiId.'|'.($tanggal ?? '-').'|'.$pk;
+            if (! isset($riwayatMap[$key])) {
                 $riwayatMap[$key] = [
                     'key' => $key,
                     'sesiId' => $a->sesiId,
@@ -1620,11 +1633,11 @@ class AttendanceService
                     'members' => [],
                 ];
             }
-            if (!$riwayatMap[$key]['materi'] && $a->materi) {
+            if (! $riwayatMap[$key]['materi'] && $a->materi) {
                 $riwayatMap[$key]['materi'] = $a->materi;
             }
             $uid = $a->userId;
-            if (!isset($riwayatMap[$key]['members'][$uid])) {
+            if (! isset($riwayatMap[$key]['members'][$uid])) {
                 $riwayatMap[$key]['members'][$uid] = [
                     'attendanceId' => $a->id,
                     'id' => $uid,
@@ -1719,6 +1732,7 @@ class AttendanceService
      * Cadangan validasi: Admin System boleh mengoreksi status dan menandai
      * validasi KM/kaprodi ketika pengguna berwenang tidak sempat melakukannya.
      * Setiap perubahan menyimpan alasan dan jejak audit.
+     *
      * @see AttendanceService.adminAdjustSession
      */
     public function adminAdjustSession(array $body, array $actor)
@@ -1742,7 +1756,7 @@ class AttendanceService
             ->where('id', $body['sesiId'])
             ->get(['id', 'deletedAt'])
             ->first();
-        if (!$sesi || $sesi->deletedAt) {
+        if (! $sesi || $sesi->deletedAt) {
             throw ApiException::notFound('Sesi absensi tidak ditemukan');
         }
 
@@ -1769,10 +1783,10 @@ class AttendanceService
         $statusById = [];
         foreach ($body['records'] ?? [] as $record) {
             $recordId = $record['id'] ?? null;
-            if (!$recordId || !isset($allowedIds[$recordId])) {
+            if (! $recordId || ! isset($allowedIds[$recordId])) {
                 throw ApiException::badRequest('Catatan absensi tidak sesuai dengan sesi ini');
             }
-            if (!in_array($record['status'] ?? null, self::ATTENDANCE_STATUSES, true)) {
+            if (! in_array($record['status'] ?? null, self::ATTENDANCE_STATUSES, true)) {
                 throw ApiException::badRequest('Status absensi tidak valid');
             }
             $statusById[$recordId] = $record['status'];
@@ -1789,7 +1803,7 @@ class AttendanceService
         $needsKm = $validateKaprodi === true;
         $allHadirValidated = true;
         foreach ($hadirRows as $row) {
-            if (!$row->validatedAt) {
+            if (! $row->validatedAt) {
                 $allHadirValidated = false;
                 break;
             }
@@ -1798,7 +1812,7 @@ class AttendanceService
         if ($needsKm && $hadirRows->isEmpty()) {
             throw ApiException::badRequest('Tidak ada pengajar hadir yang dapat divalidasi kaprodi');
         }
-        if ($needsKm && !$kmAvailable) {
+        if ($needsKm && ! $kmAvailable) {
             throw ApiException::badRequest('Validasi KM harus dilakukan sebelum validasi kaprodi');
         }
 
@@ -1822,13 +1836,13 @@ class AttendanceService
 
             if ($validateKmProvided) {
                 if ($validateKm && $status === 'HADIR') {
-                    if (!$row->validatedAt) {
+                    if (! $row->validatedAt) {
                         $data['validatedBy'] = $actor['sub'];
                         $data['validatedAt'] = $now;
                         $data['validationSource'] = 'ADMIN_BACKUP';
                     }
                 }
-                if (!$validateKm) {
+                if (! $validateKm) {
                     $data['validatedBy'] = null;
                     $data['validatedAt'] = null;
                     $data['validationSource'] = null;
@@ -1842,7 +1856,7 @@ class AttendanceService
                     $data['kaprodiValidatedBy'] = $actor['sub'];
                     $data['kaprodiValidatedAt'] = $now;
                 }
-                if (!$validateKaprodi) {
+                if (! $validateKaprodi) {
                     $data['kaprodiValidatedBy'] = null;
                     $data['kaprodiValidatedAt'] = null;
                 }
@@ -1884,27 +1898,28 @@ class AttendanceService
      * Kaprodi menyetujui satu baris detail pertemuan untuk dihitung sebagai
      * insentif. Validasi KM tetap menjadi prasyarat dan kaprodi dapat membatalkan
      * persetujuan yang sudah diberikan.
+     *
      * @see AttendanceService.kaprodiValidate
      */
     public function kaprodiValidate(string $attendanceId, bool $validated, array $actor)
     {
-        if (!$attendanceId || trim($attendanceId) === '') {
+        if (! $attendanceId || trim($attendanceId) === '') {
             throw ApiException::badRequest('Catatan absensi tidak valid');
         }
         if (($actor['role'] ?? null) !== 'KAPRODI') {
             throw ApiException::forbidden('Hanya kaprodi yang dapat memvalidasi rekap');
         }
         $actorProdiId = $actor['prodiId'] ?? null;
-        if (!$actorProdiId) {
+        if (! $actorProdiId) {
             throw ApiException::forbidden('Akun kaprodi belum terhubung dengan prodi');
         }
 
         $attendance = Attendance::query()
             ->where('id', $attendanceId)
-            ->select(['id', 'deletedAt', 'status', 'qrTokenScanned', 'validatedAt', 'prodiId', 'kaprodiValidatedBy', 'kaprodiValidatedAt'])
-            ->with(['sesi.course' => fn ($q) => $q->select(['prodiId'])])
+            ->select(['id', 'sesiId', 'deletedAt', 'status', 'qrTokenScanned', 'validatedAt', 'prodiId', 'kaprodiValidatedBy', 'kaprodiValidatedAt'])
+            ->with(['sesi.course' => fn ($q) => $q->select(['id', 'prodiId'])])
             ->first();
-        if (!$attendance || $attendance->deletedAt) {
+        if (! $attendance || $attendance->deletedAt) {
             throw ApiException::notFound('Catatan absensi tidak ditemukan');
         }
 
@@ -1920,7 +1935,7 @@ class AttendanceService
             if ($attendance->status !== 'HADIR') {
                 throw ApiException::badRequest('Hanya pertemuan dengan status hadir yang dapat divalidasi');
             }
-            if (!$attendance->validatedAt) {
+            if (! $attendance->validatedAt) {
                 throw ApiException::badRequest('Pertemuan belum divalidasi KM');
             }
         }
@@ -1959,12 +1974,13 @@ class AttendanceService
      * Kaprodi menyetujui atau membatalkan satu pertemuan utuh. Satu pertemuan
      * berisi beberapa baris (instruktur + asisten) sehingga satu aksi harus
      * mencakup semua pengajar yang hadir dan sudah divalidasi KM.
+     *
      * @see AttendanceService.kaprodiValidateSession
      */
     public function kaprodiValidateSession(array $body, array $actor)
     {
         $sesiIdRaw = $body['sesiId'] ?? null;
-        if (!$sesiIdRaw || trim((string) $sesiIdRaw) === '') {
+        if (! $sesiIdRaw || trim((string) $sesiIdRaw) === '') {
             throw ApiException::badRequest('Sesi pertemuan tidak valid');
         }
         if (empty($body['tanggal'])) {
@@ -1975,16 +1991,16 @@ class AttendanceService
             throw ApiException::forbidden('Hanya kaprodi yang dapat memvalidasi rekap');
         }
         $actorProdiId = $actor['prodiId'] ?? null;
-        if (!$actorProdiId) {
+        if (! $actorProdiId) {
             throw ApiException::forbidden('Akun kaprodi belum terhubung dengan prodi');
         }
 
         $sesi = Schedule::query()
             ->where('id', $body['sesiId'])
-            ->select(['id', 'deletedAt'])
-            ->with(['course' => fn ($q) => $q->select(['prodiId'])])
+            ->select(['id', 'mataKuliahId', 'deletedAt'])
+            ->with(['course' => fn ($q) => $q->select(['id', 'prodiId'])])
             ->first();
-        if (!$sesi || $sesi->deletedAt) {
+        if (! $sesi || $sesi->deletedAt) {
             throw ApiException::notFound('Pertemuan tidak ditemukan');
         }
 
@@ -2019,7 +2035,7 @@ class AttendanceService
         }
 
         $target = $validated
-            ? $eligible->filter(fn ($r) => !$r->kaprodiValidatedAt)->values()
+            ? $eligible->filter(fn ($r) => ! $r->kaprodiValidatedAt)->values()
             : $rows->filter(fn ($r) => $r->kaprodiValidatedAt)->values();
 
         if ($target->isNotEmpty()) {
@@ -2069,17 +2085,18 @@ class AttendanceService
     /**
      * Kaprodi: rekap kehadiran tim pengajar yang dicatat instruktur, dikelompokkan
      * per mata kuliah milik prodi. Hanya catatan sesi instruktur yang dihitung.
+     *
      * @see AttendanceService.kaprodiRecap
      */
     public function kaprodiRecap(array $q, array $actor)
     {
         // Kaprodi selalu terikat prodi dari JWT.
         $prodiId = $actor['prodiId'] ?? null;
-        if (!$prodiId) {
+        if (! $prodiId) {
             throw ApiException::forbidden('Akun kaprodi belum terhubung dengan prodi');
         }
         $prodi = Prodi::query()->where('id', $prodiId)->first(['id', 'nama']);
-        if (!$prodi) {
+        if (! $prodi) {
             throw ApiException::notFound('Prodi tidak ditemukan');
         }
 
@@ -2108,7 +2125,7 @@ class AttendanceService
             ->with([
                 'sesi' => fn ($x) => $x
                     ->select(['id', 'mataKuliahId', 'kelas', 'jamMulai', 'jamSelesai'])
-                    ->with(['lab' => fn ($y) => $y->select(['kode'])]),
+                    ->with(['lab' => fn ($y) => $y->select(['id', 'kode'])]),
                 'user' => fn ($x) => $x->select(['id', 'nama', 'email', 'role', 'subRoles']),
             ])
             ->orderByDesc('tanggal')
@@ -2137,7 +2154,7 @@ class AttendanceService
             }
         }
         $namaOf = function (?string $id) use ($userById) {
-            if (!$id) {
+            if (! $id) {
                 return '—';
             }
             $nama = $userById[$id]['nama'] ?? '';
@@ -2147,7 +2164,7 @@ class AttendanceService
 
         $emptyClass = function (string $courseId, string $kelas): array {
             return [
-                'key' => $courseId . '|' . $kelas,
+                'key' => $courseId.'|'.$kelas,
                 'kelas' => $kelas,
                 'total' => 0,
                 'hadir' => 0,
@@ -2165,11 +2182,11 @@ class AttendanceService
             $classes = [];
             foreach ($c->schedules as $s) {
                 $kelas = ($s->kelas ?: '—');
-                $classes[$c->id . '|' . $kelas] = $emptyClass($c->id, $kelas);
+                $classes[$c->id.'|'.$kelas] = $emptyClass($c->id, $kelas);
             }
             // Mata kuliah tanpa jadwal tetap tampil agar rekap prodi lengkap.
             if (count($classes) === 0) {
-                $classes[$c->id . '|—'] = $emptyClass($c->id, '—');
+                $classes[$c->id.'|—'] = $emptyClass($c->id, '—');
             }
             $byCourse[$c->id] = [
                 'id' => $c->id,
@@ -2190,19 +2207,19 @@ class AttendanceService
 
         foreach ($rows as $a) {
             $courseId = $a->sesi?->mataKuliahId;
-            if (!$courseId || !isset($byCourse[$courseId])) {
+            if (! $courseId || ! isset($byCourse[$courseId])) {
                 continue;
             }
 
             $kelas = ($a->sesi->kelas ?: '—');
-            $classKey = $courseId . '|' . $kelas;
-            if (!isset($byCourse[$courseId]['classes'][$classKey])) {
+            $classKey = $courseId.'|'.$kelas;
+            if (! isset($byCourse[$courseId]['classes'][$classKey])) {
                 $byCourse[$courseId]['classes'][$classKey] = $emptyClass($courseId, $kelas);
             }
 
             $tanggal = $a->tanggal ? Time::isoDate($a->tanggal) : null;
-            $sessionKey = $a->sesiId . '|' . $kelas . '|' . ($tanggal ?? '-') . '|' . ($a->pertemuanKe ?? 0);
-            if (!isset($byCourse[$courseId]['classes'][$classKey]['sessions'][$sessionKey])) {
+            $sessionKey = $a->sesiId.'|'.$kelas.'|'.($tanggal ?? '-').'|'.($a->pertemuanKe ?? 0);
+            if (! isset($byCourse[$courseId]['classes'][$classKey]['sessions'][$sessionKey])) {
                 $byCourse[$courseId]['classes'][$classKey]['sessions'][$sessionKey] = [
                     'key' => $sessionKey,
                     'sesiId' => $a->sesiId,
@@ -2276,7 +2293,7 @@ class AttendanceService
                     if ($ck !== null) {
                         $bucket = &$bucket['classes'][$ck];
                     }
-                    if (!$bucket['lastTanggal'] || $tanggal > $bucket['lastTanggal']) {
+                    if (! $bucket['lastTanggal'] || $tanggal > $bucket['lastTanggal']) {
                         $bucket['lastTanggal'] = $tanggal;
                     }
                     unset($bucket);
@@ -2399,11 +2416,11 @@ class AttendanceService
         if ($reason === '' || trim($reason) === '') {
             throw ApiException::badRequest('Alasan wajib diisi');
         }
-        if (!in_array($status, self::ATTENDANCE_STATUSES, true)) {
+        if (! in_array($status, self::ATTENDANCE_STATUSES, true)) {
             throw ApiException::badRequest('Status absensi tidak valid');
         }
         $sesi = Schedule::query()->where('id', $sesiId)->first();
-        if (!$sesi) {
+        if (! $sesi) {
             throw ApiException::notFound('Sesi tidak ditemukan');
         }
         $day = $tanggal ? $this->parseJakartaDay($tanggal, 'Tanggal absensi tidak valid') : Time::todayJakarta();
@@ -2458,12 +2475,13 @@ class AttendanceService
 
     /**
      * Pengguna meminta koreksi absensi pada satu sesi. Alasan wajib diisi.
+     *
      * @see AttendanceService.requestCorrection
      */
     public function requestCorrection(string $sesiId, string $reason)
     {
         $sesi = Schedule::query()->where('id', $sesiId)->first();
-        if (!$sesi) {
+        if (! $sesi) {
             throw ApiException::notFound('Sesi tidak ditemukan');
         }
         if ($reason === '' || trim($reason) === '') {
@@ -2491,30 +2509,30 @@ class AttendanceService
     public function list(array $q, ?array $actor = null)
     {
         $query = Attendance::query()->whereNull('deletedAt');
-        if (!empty($q['periodeId'])) {
+        if (! empty($q['periodeId'])) {
             $query->where('periodeId', $q['periodeId']);
         }
         $isTeamViewer = ($actor['role'] ?? null) === 'INSTRUKTUR';
-        if ($isTeamViewer && !empty($actor['sub'])) {
+        if ($isTeamViewer && ! empty($actor['sub'])) {
             $sub = $actor['sub'];
             $query->where(function ($w) use ($sub) {
                 $w->where('userId', $sub)
                     ->orWhereHas('sesi.course', fn ($cq) => $cq->where('instrukturId', $sub));
             });
-        } elseif (!empty($q['userId'])) {
+        } elseif (! empty($q['userId'])) {
             $query->where('userId', $q['userId']);
         }
-        if (!empty($q['sesiId'])) {
+        if (! empty($q['sesiId'])) {
             $query->where('sesiId', $q['sesiId']);
         }
-        if (!empty($q['labId'])) {
+        if (! empty($q['labId'])) {
             $query->where('labId', $q['labId']);
         }
-        if (!empty($q['from']) || !empty($q['to'])) {
-            if (!empty($q['from'])) {
+        if (! empty($q['from']) || ! empty($q['to'])) {
+            if (! empty($q['from'])) {
                 $query->where('tanggal', '>=', Time::startOfJakartaDay($q['from']));
             }
-            if (!empty($q['to'])) {
+            if (! empty($q['to'])) {
                 $query->where('tanggal', '<=', Time::startOfJakartaDay($q['to']));
             }
         }
@@ -2523,9 +2541,9 @@ class AttendanceService
 
         $rows = $query
             ->with([
-                'user' => fn ($x) => $x->select(['nama', 'email', 'role', 'subRoles']),
+                'user' => fn ($x) => $x->select(['id', 'nama', 'email', 'role', 'subRoles']),
                 'sesi' => fn ($x) => $x->select(['id', 'mataKuliah', 'kelas', 'jamMulai', 'jamSelesai']),
-                'lab' => fn ($x) => $x->select(['kode']),
+                'lab' => fn ($x) => $x->select(['id', 'kode']),
             ])
             ->orderByDesc('scannedAt')
             ->forPage($page, $limit)
@@ -2545,7 +2563,7 @@ class AttendanceService
     public function recap(string $sesiId)
     {
         $sesi = Schedule::query()->where('id', $sesiId)->first();
-        if (!$sesi) {
+        if (! $sesi) {
             throw ApiException::notFound('Sesi tidak ditemukan');
         }
         $atts = Attendance::query()
@@ -2595,15 +2613,15 @@ class AttendanceService
      */
     public function addEnrollment(string $sesiId, string $userId, string $actorId)
     {
-        if (!$sesiId || !$userId) {
+        if (! $sesiId || ! $userId) {
             throw ApiException::badRequest('Sesi dan pengguna wajib diisi');
         }
         $sesi = Schedule::query()->where('id', $sesiId)->first();
         $user = User::query()->where('id', $userId)->first();
-        if (!$sesi || $sesi->deletedAt) {
+        if (! $sesi || $sesi->deletedAt) {
             throw ApiException::notFound('Sesi tidak ditemukan');
         }
-        if (!$user || $user->deletedAt) {
+        if (! $user || $user->deletedAt) {
             throw ApiException::notFound('Pengguna tidak ditemukan');
         }
         $enrollment = ClassEnrollment::query()
@@ -2636,7 +2654,7 @@ class AttendanceService
     public function removeEnrollment(string $id, string $actorId)
     {
         $existing = ClassEnrollment::query()->where('id', $id)->first();
-        if (!$existing) {
+        if (! $existing) {
             throw ApiException::notFound('Peserta tidak ditemukan');
         }
         $oldValue = $existing->toArray();

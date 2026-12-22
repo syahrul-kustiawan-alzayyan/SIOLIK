@@ -13,9 +13,7 @@ use App\Support\UserScope;
  */
 class AuthService
 {
-    public function __construct(private JwtService $jwt)
-    {
-    }
+    public function __construct(private JwtService $jwt) {}
 
     /**
      * Normalisasi identifier masuk: username pendek (mis. "gilang.ramadhan")
@@ -27,16 +25,18 @@ class AuthService
         if ($value === '') {
             throw ApiException::badRequest('Username atau email wajib diisi');
         }
-        $email = str_contains($value, '@') ? $value : $value . '@labops.local';
-        if (!preg_match('/^[^\s@]+@[^\s@]+\.[^\s@]+$/', $email)) {
+        $email = str_contains($value, '@') ? $value : $value.'@labops.local';
+        if (! preg_match('/^[^\s@]+@[^\s@]+\.[^\s@]+$/', $email)) {
             throw ApiException::badRequest('Format username atau email tidak valid');
         }
+
         return $email;
     }
 
     private function toSessionUser(User $user): array
     {
         $periode = $user->periode;
+
         return [
             'id' => $user->id,
             'nama' => $user->nama,
@@ -49,7 +49,7 @@ class AuthService
                 'nama' => $periode->nama,
                 'kode' => $periode->kode,
                 'status' => $periode->status,
-                'isCurrent' => (bool) $periode->isCurrent,
+                'tanggalMulai' => $periode->tanggalMulai,
                 'tanggalSelesai' => $periode->tanggalSelesai,
             ] : null,
             'prodiId' => $user->prodiId,
@@ -61,19 +61,20 @@ class AuthService
         $emailAddress = $this->normalizeIdentifier($email);
         $user = User::query()
             ->where('email', $emailAddress)
-            ->with('periode:id,nama,kode,status,isCurrent,tanggalSelesai,deletedAt')
+            ->with('periode:id,nama,kode,status,tanggalMulai,tanggalSelesai,deletedAt')
             ->first();
-        if (!$user || $user->deletedAt || $user->status !== 'ACTIVE') {
+        if (! $user || $user->deletedAt || $user->status !== 'ACTIVE') {
             throw ApiException::unauthorized('Email atau kata sandi salah');
         }
-        if (!password_verify($password, $user->passwordHash)) {
+        if (! password_verify($password, $user->passwordHash)) {
             throw ApiException::unauthorized('Email atau kata sandi salah');
         }
         // Akun per-periode otomatis tidak dapat masuk begitu periodenya berakhir.
-        if (!UserScope::isPeriodeAkunAktif($user)) {
+        if (! UserScope::isPeriodeAkunAktif($user)) {
             $user->forceFill(['status' => 'INACTIVE', 'periodeNonaktifAt' => now()])->save();
             throw ApiException::unauthorized('Periode akun Anda telah berakhir. Hubungi admin sistem.');
         }
+
         return $user;
     }
 
@@ -90,6 +91,7 @@ class AuthService
         ];
         $accessToken = $this->jwt->sign($payload, 'ACCESS');
         $refreshToken = $this->jwt->sign($payload, 'REFRESH');
+
         return ['accessToken' => $accessToken, 'refreshToken' => $refreshToken, 'user' => $this->toSessionUser($user)];
     }
 
@@ -98,25 +100,27 @@ class AuthService
     {
         $user = User::query()
             ->where('id', $userId)
-            ->with('periode:id,nama,kode,status,isCurrent,tanggalSelesai,deletedAt')
+            ->with('periode:id,nama,kode,status,tanggalMulai,tanggalSelesai,deletedAt')
             ->first();
-        if (!$user || $user->deletedAt || $user->status !== 'ACTIVE') {
+        if (! $user || $user->deletedAt || $user->status !== 'ACTIVE') {
             throw ApiException::unauthorized('Akun tidak aktif');
         }
-        if (!UserScope::isPeriodeAkunAktif($user)) {
+        if (! UserScope::isPeriodeAkunAktif($user)) {
             $user->forceFill(['status' => 'INACTIVE', 'periodeNonaktifAt' => now()])->save();
             throw ApiException::unauthorized('Periode akun Anda telah berakhir. Hubungi admin sistem.');
         }
+
         return $this->toSessionUser($user);
     }
 
     public function refreshUser(string $userId): string
     {
         $user = User::query()->find($userId);
-        if (!$user) {
+        if (! $user) {
             throw ApiException::unauthorized('Akun tidak ditemukan');
         }
         $this->me($userId);
+
         return $this->jwt->sign([
             'sub' => $user->id,
             'email' => $user->email,
@@ -131,9 +135,10 @@ class AuthService
     public function profile(string $userId): array
     {
         $user = User::query()->with('prodi:id,nama')->find($userId);
-        if (!$user) {
+        if (! $user) {
             throw ApiException::unauthorized('Akun tidak ditemukan');
         }
+
         return [
             'id' => $user->id,
             'nama' => $user->nama,
@@ -151,7 +156,7 @@ class AuthService
     public function updateProfile(string $userId, array $data): array
     {
         $before = User::query()->find($userId);
-        if (!$before) {
+        if (! $before) {
             throw ApiException::unauthorized('Akun tidak ditemukan');
         }
 
@@ -180,6 +185,7 @@ class AuthService
         }
 
         $before->fill($patch)->save();
+
         return $this->toSessionUser($before->refresh()->load('periode'));
     }
 
@@ -187,13 +193,13 @@ class AuthService
     public function changePassword(string $userId, ?string $currentPassword, ?string $newPassword): array
     {
         $user = User::query()->find($userId);
-        if (!$user) {
+        if (! $user) {
             throw ApiException::unauthorized('Akun tidak ditemukan');
         }
-        if (!password_verify($currentPassword ?? '', $user->passwordHash)) {
+        if (! password_verify($currentPassword ?? '', $user->passwordHash)) {
             throw ApiException::badRequest('Kata sandi saat ini salah');
         }
-        if (!$newPassword || mb_strlen($newPassword) < 6) {
+        if (! $newPassword || mb_strlen($newPassword) < 6) {
             throw ApiException::badRequest('Kata sandi baru minimal 6 karakter');
         }
         if ($newPassword === $currentPassword) {
@@ -201,6 +207,7 @@ class AuthService
         }
         $user->passwordHash = password_hash($newPassword, PASSWORD_BCRYPT);
         $user->save();
+
         return ['ok' => true];
     }
 }

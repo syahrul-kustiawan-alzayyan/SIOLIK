@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use App\Models\Concerns\HasCuid;
+use App\Support\UserScope;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 
@@ -27,7 +28,6 @@ class Periode extends Model
         return [
             'tanggalMulai' => 'datetime',
             'tanggalSelesai' => 'datetime',
-            'isCurrent' => 'boolean',
             'deletedAt' => 'datetime',
             'createdAt' => 'datetime',
             'updatedAt' => 'datetime',
@@ -37,6 +37,34 @@ class Periode extends Model
     public function scopeNotDeleted($q)
     {
         return $q->whereNull('deletedAt');
+    }
+
+    /**
+     * Periode akademik yang sedang berjalan hari ini (status AKTIF dan rentang
+     * tanggal mencakup kalender Jakarta hari ini). Bila ada rentang yang
+     * tumpang tindih, periode dengan tanggal mulai terbaru dipakai.
+     */
+    public static function berjalanSekarang(): ?self
+    {
+        $rows = static::query()
+            ->where('status', 'AKTIF')
+            ->whereNull('deletedAt')
+            ->orderByDesc('tanggalMulai')
+            ->orderByDesc('createdAt')
+            ->get();
+
+        foreach ($rows as $periode) {
+            if (UserScope::periodeBerjalan($periode)) {
+                return $periode;
+            }
+        }
+
+        return null;
+    }
+
+    public static function idBerjalanSekarang(): ?string
+    {
+        return static::berjalanSekarang()?->id;
     }
 
     public function schedules(): HasMany

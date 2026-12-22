@@ -28,8 +28,7 @@ class BookingsService
     public function __construct(
         private AuditService $audit,
         private NotificationsService $notif,
-    ) {
-    }
+    ) {}
 
     /**
      * Cek ketersediaan lab untuk slot tanggal/jam tertentu.
@@ -38,7 +37,7 @@ class BookingsService
      */
     public function checkAvailability(?string $labId, mixed $tanggal, ?string $jamMulai, ?string $jamSelesai, ?string $excludeId = null): array
     {
-        if (!$labId) {
+        if (! $labId) {
             return ['ok' => false, 'reason' => 'Lab wajib dipilih'];
         }
         if (Time::parseTimeToMinutes($jamMulai ?? '') >= Time::parseTimeToMinutes($jamSelesai ?? '')) {
@@ -52,7 +51,7 @@ class BookingsService
         }
 
         $lab = Lab::find($labId);
-        if (!$lab || $lab->deletedAt || $lab->status !== 'AKTIF') {
+        if (! $lab || $lab->deletedAt || $lab->status !== 'AKTIF') {
             return ['ok' => false, 'reason' => 'Lab tidak tersedia'];
         }
 
@@ -101,23 +100,23 @@ class BookingsService
         $sub = $actor['sub'] ?? null;
         if ($role === 'INSTRUKTUR' && $sub) {
             $query->where('peminjamId', $sub);
-        } elseif (!empty($q['peminjamId'])) {
+        } elseif (! empty($q['peminjamId'])) {
             $query->where('peminjamId', $q['peminjamId']);
         }
-        if (!empty($q['labId'])) {
+        if (! empty($q['labId'])) {
             $query->where('labId', $q['labId']);
         }
-        if (!empty($q['status'])) {
+        if (! empty($q['status'])) {
             $query->where('status', $q['status']);
         }
-        if (!empty($q['periodeId'])) {
+        if (! empty($q['periodeId'])) {
             $query->where('periodeId', $q['periodeId']);
         }
-        if (!empty($q['from']) || !empty($q['to'])) {
-            if (!empty($q['from'])) {
+        if (! empty($q['from']) || ! empty($q['to'])) {
+            if (! empty($q['from'])) {
                 $query->where('tanggal', '>=', Time::startOfJakartaDay($q['from']));
             }
-            if (!empty($q['to'])) {
+            if (! empty($q['to'])) {
                 $query->where('tanggal', '<=', Time::addDays(Time::startOfJakartaDay($q['to']), 1));
             }
         }
@@ -145,7 +144,7 @@ class BookingsService
                 'pemroses:id,nama',
             ])
             ->find($id);
-        if (!$booking || $booking->deletedAt) {
+        if (! $booking || $booking->deletedAt) {
             throw ApiException::notFound('Peminjaman tidak ditemukan');
         }
         $role = $actor['role'] ?? null;
@@ -164,28 +163,28 @@ class BookingsService
             throw ApiException::badRequest('Lab dan keperluan wajib diisi');
         }
         $av = $this->checkAvailability($data['labId'], $tanggal, $data['jamMulai'] ?? null, $data['jamSelesai'] ?? null);
-        if (!$av['ok']) {
+        if (! $av['ok']) {
             throw ApiException::badRequest($av['reason']);
         }
 
         $isManager = $actorRole === 'ADMIN_SYSTEM' || $actorRole === 'COORDINATOR';
-        $peminjamId = $isManager && !empty($data['peminjamId']) ? $data['peminjamId'] : $actorId;
-        $status = $isManager && !empty($data['status']) ? $data['status'] : 'DIAJUKAN';
-        if (!in_array($status, ['DIAJUKAN', 'DISETUJUI'], true)) {
+        $peminjamId = $isManager && ! empty($data['peminjamId']) ? $data['peminjamId'] : $actorId;
+        $status = $isManager && ! empty($data['status']) ? $data['status'] : 'DIAJUKAN';
+        if (! in_array($status, ['DIAJUKAN', 'DISETUJUI'], true)) {
             throw ApiException::badRequest('Status awal tidak valid');
         }
 
         $booking = Booking::create([
             'peminjamId' => $peminjamId,
-            'periodeId' => !empty($data['periodeId']) ? $data['periodeId'] : $this->currentPeriodeId(),
+            'periodeId' => ! empty($data['periodeId']) ? $data['periodeId'] : $this->currentPeriodeId(),
             'labId' => $data['labId'],
             'tanggal' => $tanggal,
             'jamMulai' => $data['jamMulai'],
             'jamSelesai' => $data['jamSelesai'],
             'keperluan' => $data['keperluan'],
-            'jumlahPeserta' => !empty($data['jumlahPeserta']) ? (int) $data['jumlahPeserta'] : null,
-            'kebutuhanKhusus' => !empty($data['kebutuhanKhusus']) ? $data['kebutuhanKhusus'] : null,
-            'lampiranUrl' => !empty($data['lampiranUrl']) ? $data['lampiranUrl'] : null,
+            'jumlahPeserta' => ! empty($data['jumlahPeserta']) ? (int) $data['jumlahPeserta'] : null,
+            'kebutuhanKhusus' => ! empty($data['kebutuhanKhusus']) ? $data['kebutuhanKhusus'] : null,
+            'lampiranUrl' => ! empty($data['lampiranUrl']) ? $data['lampiranUrl'] : null,
             'status' => $status,
             'pemrosesId' => $status === 'DISETUJUI' ? $actorId : null,
         ]);
@@ -200,7 +199,7 @@ class BookingsService
 
         if ($status === 'DIAJUKAN') {
             foreach ($this->coordinatorIds() as $coordinatorId) {
-                $this->notif->create($coordinatorId, 'PEMINJAMAN_BARU', 'Pengajuan peminjaman baru: ' . $data['keperluan']);
+                $this->notif->create($coordinatorId, 'PEMINJAMAN_BARU', 'Pengajuan peminjaman baru: '.$data['keperluan']);
             }
         }
         if ($status === 'DISETUJUI') {
@@ -219,9 +218,9 @@ class BookingsService
             for ($j = 0; $j < 6; $j++) {
                 $suffix .= self::BASE36[random_int(0, 35)];
             }
-            $kode = 'PJM-' . $stamp . '-' . strtoupper($suffix);
+            $kode = 'PJM-'.$stamp.'-'.strtoupper($suffix);
             $exists = Booking::query()->where('kodePengajuan', $kode)->exists();
-            if (!$exists) {
+            if (! $exists) {
                 return $kode;
             }
         }
@@ -229,13 +228,10 @@ class BookingsService
         throw ApiException::badRequest('Gagal membuat kode pengajuan, coba lagi');
     }
 
-    /** ID periode akademik aktif, dipakai sebagai default peminjaman baru. */
+    /** ID periode akademik yang sedang berjalan, dipakai sebagai default peminjaman baru. */
     private function currentPeriodeId(): ?string
     {
-        return Periode::query()
-            ->where('isCurrent', true)
-            ->whereNull('deletedAt')
-            ->value('id');
+        return Periode::idBerjalanSekarang();
     }
 
     /** ID akun koordinator/admin aktif (penerima notifikasi pengajuan baru). */
@@ -265,7 +261,7 @@ class BookingsService
             throw ApiException::badRequest('Tanggal pemakaian sudah lewat');
         }
         $av = $this->checkAvailability($data['labId'] ?? null, $tanggal, $data['jamMulai'] ?? null, $data['jamSelesai'] ?? null);
-        if (!$av['ok']) {
+        if (! $av['ok']) {
             throw ApiException::badRequest($av['reason']);
         }
 
@@ -283,13 +279,13 @@ class BookingsService
             'jamMulai' => $data['jamMulai'],
             'jamSelesai' => $data['jamSelesai'],
             'keperluan' => trim((string) ($data['keperluan'] ?? '')),
-            'jumlahPeserta' => !empty($data['jumlahPeserta']) ? (int) $data['jumlahPeserta'] : null,
+            'jumlahPeserta' => ! empty($data['jumlahPeserta']) ? (int) $data['jumlahPeserta'] : null,
             'kebutuhanKhusus' => $this->nullableTrim($data['kebutuhanKhusus'] ?? null),
             'status' => 'DIAJUKAN',
         ]);
 
         foreach ($this->coordinatorIds() as $coordinatorId) {
-            $this->notif->create($coordinatorId, 'PEMINJAMAN_BARU', 'Pengajuan peminjaman publik: ' . $booking->keperluan);
+            $this->notif->create($coordinatorId, 'PEMINJAMAN_BARU', 'Pengajuan peminjaman publik: '.$booking->keperluan);
         }
 
         return [
@@ -318,7 +314,7 @@ class BookingsService
         }
 
         $hasKey = (bool) $kode || (bool) $email;
-        if (!$hasKey) {
+        if (! $hasKey) {
             throw ApiException::badRequest('Masukkan email untuk mencari status pengajuan.');
         }
 
@@ -353,14 +349,14 @@ class BookingsService
         // Transaksi + update bersyarat mencegah double-approve saat dua koordinator menekan bersamaan.
         $result = DB::transaction(function () use ($id, $actorId) {
             $b = Booking::find($id);
-            if (!$b || $b->deletedAt) {
+            if (! $b || $b->deletedAt) {
                 throw ApiException::notFound('Peminjaman tidak ditemukan');
             }
             if ($b->status !== 'DIAJUKAN') {
                 throw ApiException::badRequest('Hanya pengajuan berstatus Diajukan yang dapat disetujui');
             }
             $av = $this->checkAvailability($b->labId, $b->tanggal, $b->jamMulai, $b->jamSelesai, $id);
-            if (!$av['ok']) {
+            if (! $av['ok']) {
                 throw ApiException::conflict($av['reason']);
             }
             $claimed = Booking::query()
@@ -390,11 +386,11 @@ class BookingsService
 
     public function reject(string $id, ?string $alasan, string $actorId)
     {
-        if (!$alasan || trim($alasan) === '') {
+        if (! $alasan || trim($alasan) === '') {
             throw ApiException::badRequest('Alasan penolakan wajib diisi');
         }
         $b = Booking::find($id);
-        if (!$b || $b->deletedAt) {
+        if (! $b || $b->deletedAt) {
             throw ApiException::notFound('Peminjaman tidak ditemukan');
         }
         if ($b->status !== 'DIAJUKAN') {
@@ -416,7 +412,7 @@ class BookingsService
             'newValue' => $b->toArray(),
         ]);
         if ($b->peminjamId) {
-            $this->notif->create($b->peminjamId, 'PEMINJAMAN_DITOLAK', 'Peminjaman lab ditolak: ' . $alasan);
+            $this->notif->create($b->peminjamId, 'PEMINJAMAN_DITOLAK', 'Peminjaman lab ditolak: '.$alasan);
         }
 
         return $b;
@@ -425,13 +421,13 @@ class BookingsService
     public function cancel(string $id, string $actorId, string $actorRole)
     {
         $b = Booking::find($id);
-        if (!$b || $b->deletedAt) {
+        if (! $b || $b->deletedAt) {
             throw ApiException::notFound('Peminjaman tidak ditemukan');
         }
         if ($b->peminjamId !== $actorId && $actorRole !== 'ADMIN_SYSTEM' && $actorRole !== 'COORDINATOR') {
             throw ApiException::forbidden('Tidak berhak');
         }
-        if (!in_array($b->status, ['DIAJUKAN', 'DISETUJUI'], true)) {
+        if (! in_array($b->status, ['DIAJUKAN', 'DISETUJUI'], true)) {
             throw ApiException::badRequest('Peminjaman tidak dapat dibatalkan');
         }
         if (Time::startOfJakartaDay($b->tanggal) < Time::todayJakarta()) {
@@ -463,7 +459,7 @@ class BookingsService
     public function markComplete(string $id, string $actorId)
     {
         $b = Booking::find($id);
-        if (!$b) {
+        if (! $b) {
             throw ApiException::notFound('Peminjaman tidak ditemukan');
         }
         if ($b->status !== 'DISETUJUI') {

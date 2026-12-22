@@ -32,9 +32,10 @@ class UsersPeriodeSyncService
     public function sinkronPeriode(string $periodeId, string $pemicu = 'perubahan-periode'): array
     {
         $periode = Periode::query()->find($periodeId);
-        if (!$periode) {
+        if (! $periode) {
             return ['nonaktif' => 0, 'aktif' => 0];
         }
+
         return $this->terapkanPeriode($periode, $pemicu);
     }
 
@@ -51,6 +52,7 @@ class UsersPeriodeSyncService
             return null;
         }
         Cache::put(self::THROTTLE_KEY, $sekarangMs, 60);
+
         return $this->sinkronSemuaPeriode('daftar-pengguna');
     }
 
@@ -73,16 +75,17 @@ class UsersPeriodeSyncService
             ->where('scope', 'PER_PERIODE')
             ->where('status', 'ACTIVE')
             ->whereNull('deletedAt')
-            ->with('periode:id,status,tanggalSelesai,deletedAt')
+            ->with('periode:id,status,tanggalMulai,tanggalSelesai,deletedAt')
             ->get();
         $idsSudah = $periodes->pluck('id')->all();
         $perluNonaktif = $masihAktif->filter(function (User $u) use ($idsSudah) {
-            $yatim = !$u->periode || !UserScope::periodeBerjalan($u->periode);
-            if (!$yatim) {
+            $yatim = ! $u->periode || ! UserScope::periodeBerjalan($u->periode);
+            if (! $yatim) {
                 return false;
             }
+
             // Hindari penghitungan ganda dengan periode yang sudah diproses di atas.
-            return !$u->periodeId || !in_array($u->periodeId, $idsSudah, true) || !$u->periode;
+            return ! $u->periodeId || ! in_array($u->periodeId, $idsSudah, true) || ! $u->periode;
         });
         if ($perluNonaktif->isNotEmpty()) {
             User::query()
@@ -97,6 +100,7 @@ class UsersPeriodeSyncService
         if ($aktif > 0) {
             Log::info("{$aktif} akun instruktur/asisten diaktifkan kembali [{$pemicu}]");
         }
+
         return ['nonaktif' => $nonaktif, 'aktif' => $aktif];
     }
 
@@ -127,7 +131,7 @@ class UsersPeriodeSyncService
     {
         $berjalan = UserScope::periodeBerjalan($periode);
 
-        if (!$berjalan) {
+        if (! $berjalan) {
             // Nonaktifkan akun per-periode yang masih aktif dan belum terhapus.
             $akun = User::query()
                 ->where('scope', 'PER_PERIODE')
@@ -144,6 +148,7 @@ class UsersPeriodeSyncService
             // Jejak aksi otomatis tidak masuk audit log (butuh aktor manual);
             // buktinya adalah periodeNonaktifAt pada tiap akun.
             Log::warning("{$akun->count()} akun instruktur/asisten dinonaktifkan otomatis: periode {$periode->nama} berakhir [{$pemicu}]");
+
             return ['nonaktif' => $akun->count(), 'aktif' => 0];
         }
 
@@ -163,6 +168,7 @@ class UsersPeriodeSyncService
             ->whereIn('id', $akun->all())
             ->update(['status' => 'ACTIVE', 'periodeNonaktifAt' => null]);
         Log::info("{$akun->count()} akun instruktur/asisten diaktifkan kembali: periode {$periode->nama} berjalan lagi [{$pemicu}]");
+
         return ['nonaktif' => 0, 'aktif' => $akun->count()];
     }
 }

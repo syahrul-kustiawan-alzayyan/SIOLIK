@@ -1,7 +1,8 @@
 # SIOLIK — Sistem Informasi Operasional Laboratorium Ilmu Komputer
 
 Sistem operasional Laboratorium Ilmu Komputer, Institut Teknologi Garut. Nama sebelumnya: LabOps.
-Monorepo pnpm + Turborepo: Next.js (web) dan Laravel (API) dengan PostgreSQL/Prisma.
+Aplikasi tunggal **Laravel 13 + Inertia.js + React 19** dengan PostgreSQL/Prisma.
+Frontend dibangun dengan Vite dan dirender di server Laravel; produksi tidak memerlukan runtime Node.js.
 
 ## Fitur
 
@@ -18,21 +19,19 @@ Monorepo pnpm + Turborepo: Next.js (web) dan Laravel (API) dengan PostgreSQL/Pri
 
 ## Struktur
 
-- `apps/web` — Next.js App Router (port 3000)
-- `apps/api-laravel` — Laravel 13 API (port 4000), pengganti NestJS
-- `packages/shared` — enum domain bersama
+- `apps/api-laravel` — aplikasi Laravel 13: API (`/api`), halaman Inertia + React, dan aset Vite
+- `packages/shared` — enum domain bersama untuk frontend
 - `prisma` — schema (sumber kebenaran skema database), migrasi, seed
-- `e2e` — pengujian Playwright
+- `e2e` — pengujian Playwright terhadap aplikasi Laravel
 
 Enum domain saat ini didefinisikan di Prisma schema dan dipakai langsung oleh
-web maupun API. Paket `packages/shared` menyediakan enum bersama beserta path
-alias di kedua app, tetapi belum dipakai sebagai sumber kebenaran.
+frontend. Paket `packages/shared` menyediakan enum bersama beserta path alias,
+tetapi belum dipakai sebagai sumber kebenaran.
 
 ## Prasyarat
 
-- Node.js 20+
-- pnpm 9+
-- PHP 8.3+ (ekstensi `pdo_pgsql` aktif) dan Composer 2+ untuk API Laravel
+- PHP 8.3+ (ekstensi `pdo_pgsql` aktif) dan Composer 2+
+- Node.js 20+ dan pnpm 9+ (hanya untuk build aset Vite dan pengujian; bukan runtime produksi)
 - PostgreSQL 18 di port 5433, DB `labops`, user `labops`
 
 ## PostgreSQL di mesin ini
@@ -58,15 +57,18 @@ Matikan dengan `scripts/stop-postgres.ps1`.
 
 ## Konfigurasi
 
-Salin `.env.example` menjadi `.env` di root (untuk Prisma/seed). API Laravel
-memakai `apps/api-laravel/.env` sendiri:
+Salin `.env.example` menjadi `.env` di root (untuk Prisma/seed/E2E) dan
+`apps/api-laravel/.env.example` menjadi `apps/api-laravel/.env`:
 
 ```env
+# .env (root)
 DATABASE_URL="postgresql://labops:labops@localhost:5433/labops?schema=public"
 ```
 
 ```env
 # apps/api-laravel/.env (contoh — lihat apps/api-laravel/.env.example)
+APP_URL=http://localhost:8000
+INERTIA_SSR_ENABLED=false
 DB_CONNECTION=pgsql
 DB_HOST=127.0.0.1
 DB_PORT=5433
@@ -75,13 +77,8 @@ DB_USERNAME=labops
 DB_PASSWORD=labops
 JWT_SECRET="ganti-dengan-rahasia-acak-minimal-32-karakter"
 JWT_REFRESH_SECRET="ganti-dengan-rahasia-refresh-acak-minimal-32-karakter"
-WEB_ORIGIN="http://localhost:3000"
-```
-
-Web memakai `apps/web/.env.local`:
-
-```env
-NEXT_PUBLIC_API_URL="http://localhost:4000"
+WEB_ORIGIN="http://localhost:8000"
+PORT=8000
 ```
 
 ## Menjalankan (dev)
@@ -90,10 +87,14 @@ NEXT_PUBLIC_API_URL="http://localhost:4000"
 pnpm install
 pnpm db:migrate
 pnpm db:seed
-pnpm api:install    # composer install di apps/api-laravel (sekali saja)
-pnpm api:dev        # API Laravel :4000
-pnpm dev            # web :3000 (turbo)
+pnpm api:install                          # composer install di apps/api-laravel (sekali saja)
+pnpm --filter @labops/laravel build       # bangun aset Vite
+pnpm api:dev                              # Laravel + Inertia di http://127.0.0.1:8000
 ```
+
+Untuk hot reload frontend, jalankan Vite dev server di terminal terpisah
+(`pnpm --filter @labops/laravel dev`) atau gunakan `pnpm dev` (menjalankan
+server Laravel, queue, dan Vite sekaligus).
 
 Jalankan scheduler Laravel (rekonsiliasi periode 00.20 WIB & pengingat
 peminjaman 08.00 WIB) di terminal terpisah:
@@ -102,7 +103,7 @@ peminjaman 08.00 WIB) di terminal terpisah:
 pnpm api:schedule
 ```
 
-Buka http://localhost:3000. Halaman publik menampilkan jadwal; login untuk mengelola.
+Buka http://127.0.0.1:8000. Halaman publik menampilkan jadwal; login untuk mengelola.
 
 ### Seed data
 
@@ -129,18 +130,69 @@ Jadwal diimpor dari `jadwal penggunaan lab 2026-2027 ganjil - Copy - Copy.xlsx`:
 python prisma/parse_excel.py   # opsional, regenerasi data jadwal
 ```
 
-## Build produksi
+## Build & deploy cPanel
+
+Produksi hanya menjalankan PHP/Laravel; **tidak ada runtime Node.js** di server.
+Aset frontend dibangun sekali di mesin lokal lalu diunggah bersama aplikasi.
+
+### 1. Build aset di lokal
 
 ```powershell
-pnpm --filter @labops/web build
-pnpm --filter @labops/web start
-
-# API Laravel: arahkan web server (Nginx/Apache) ke apps/api-laravel/public,
-# atau untuk uji cepat:
-php apps/api-laravel/artisan serve --port=4000
-php apps/api-laravel/artisan config:cache
-php apps/api-laravel/artisan route:cache
+pnpm install
+pnpm --filter @labops/laravel build
 ```
+
+Perintah ini menghasilkan `apps/api-laravel/public/build/` (termasuk
+`manifest.json`) yang dipakai Inertia untuk memuat React/CSS/font.
+
+### 2. Unggah ke cPanel
+
+1. Unggah isi `apps/api-laravel` ke direktori di luar `public_html`, misalnya
+   `/home/USER/siolik`, **termasuk `public/build`** hasil build lokal.
+2. Jika Composer tersedia di cPanel, jalankan
+   `composer install --no-dev --optimize-autoloader`; jika tidak, unggah juga
+   folder `vendor` hasil `composer install --no-dev --optimize-autoloader` lokal.
+3. Arahkan **Document Root** domain/subdomain ke `/home/USER/siolik/public`.
+   Jangan arahkan ke root proyek. `public/.htaccess` sudah mengatur rewrite ke
+   `index.php`; pastikan `mod_rewrite` dan `AllowOverride All` aktif.
+4. Salin `apps/api-laravel/.env.example` menjadi `.env`, lalu sesuaikan:
+
+   ```env
+   APP_ENV=production
+   APP_DEBUG=false
+   APP_URL=https://domain-anda.ac.id
+   INERTIA_SSR_ENABLED=false
+   DB_CONNECTION=pgsql
+   DB_HOST=127.0.0.1
+   DB_PORT=5432
+   DB_DATABASE=nama_db
+   DB_USERNAME=user_db
+   DB_PASSWORD=kata_sandi_db
+   SESSION_DRIVER=cookie
+   WEB_ORIGIN=https://domain-anda.ac.id
+   ```
+
+   Isi `APP_KEY` (dari `php artisan key:generate --show` di lokal atau
+   `php artisan key:generate` di server) serta `JWT_SECRET` dan
+   `JWT_REFRESH_SECRET` dengan nilai acak minimal 32 karakter.
+5. Buat `storage`, `bootstrap/cache`, dan `public/uploads` dapat ditulis
+   (izin `775`). Unggahan runtime disimpan di `public/uploads`.
+6. Opsional, cache konfigurasi/rute/view dari terminal cPanel:
+
+   ```sh
+   php artisan config:cache
+   php artisan route:cache
+   php artisan view:cache
+   ```
+
+7. Scheduler (opsional) lewat cron cPanel:
+
+   ```text
+   * * * * * cd /home/USER/siolik && php artisan schedule:run >> /dev/null 2>&1
+   ```
+
+Jangan menjalankan `vite`, `npm`, atau server Node di produksi. Untuk uji cepat
+lokal, `php apps/api-laravel/artisan serve --port=8000` sudah cukup setelah build.
 
 ## Akun demo
 
@@ -250,7 +302,6 @@ Path di bawah ini identik dengan API sebelumnya, sehingga frontend tidak berubah
 - `POST /periode`
 - `PUT  /periode/:id`
 - `DELETE /periode/:id`
-- `POST /periode/:id/current`
 
 ### Labs
 - `GET  /labs`
@@ -392,9 +443,12 @@ pnpm exec playwright test --project=chromium
 pnpm exec playwright test e2e/bookings.spec.ts
 ```
 
-Konfigurasi ada di `playwright.config.ts`. API dan web dijalankan otomatis
-(`webServer`), dan server yang sudah berjalan akan dipakai ulang. Pastikan database
-sudah dimigrasi dan di-seed sebelum menjalankan test.
+Konfigurasi ada di `playwright.config.ts`. Server Laravel dijalankan otomatis
+(`webServer`) di `http://127.0.0.1:8000` dan dipakai ulang bila sudah berjalan;
+web dan API berada di origin yang sama. Pastikan database sudah dimigrasi dan
+di-seed, lalu siapkan `.env` root (atau set `DATABASE_URL`) sebelum menjalankan
+test. Spesifikasi dapat diarahkan ke server lain lewat `E2E_WEB_URL` dan
+`E2E_API_URL`.
 
 Laporan HTML tersimpan di `playwright-report/`, artefak kegagalan di `test-results/`.
 
@@ -428,3 +482,4 @@ Laporan HTML tersimpan di `playwright-report/`, artefak kegagalan di `test-resul
 | 4 — QA | selesai | Playwright E2E desktop + mobile, build produksi, dokumentasi |
 | 5 — Prodi & periode | selesai | Role kaprodi, prodi, periode akademik, filter per periode |
 | 6 — Port API ke Laravel | selesai | `apps/api` (NestJS) diganti `apps/api-laravel` (Laravel 13); parity 124/124 endpoint; frontend tidak berubah |
+| 7 — Migrasi Inertia | selesai | Seluruh 38 halaman Next.js dipindahkan ke Laravel + Inertia/React; aplikasi tunggal siap deploy cPanel tanpa runtime Node |

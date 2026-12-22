@@ -228,11 +228,10 @@ Route::middleware('auth.jwt')->prefix('prodi')->group(function () {
 // ── Periode ─────────────────────────────────────────────────────────────────
 Route::middleware('auth.jwt')->prefix('periode')->group(function () {
     Route::get('/', [Controllers\PeriodeController::class, 'index']);
-    Route::post('/', [Controllers\PeriodeController::class, 'store'])->middleware('roles:ADMIN_SYSTEM,COORDINATOR');
-    Route::get('/{id}', [Controllers\PeriodeController::class, 'show']);
-    Route::put('/{id}', [Controllers\PeriodeController::class, 'update'])->middleware('roles:ADMIN_SYSTEM,COORDINATOR');
-    Route::delete('/{id}', [Controllers\PeriodeController::class, 'destroy'])->middleware('roles:ADMIN_SYSTEM,COORDINATOR');
-    Route::post('/{id}/current', [Controllers\PeriodeController::class, 'setCurrent'])->middleware('roles:ADMIN_SYSTEM,COORDINATOR');
+    Route::get('/{id}', [Controllers\PeriodeController::class, 'show'])->middleware('roles:ADMIN_SYSTEM');
+    Route::post('/', [Controllers\PeriodeController::class, 'store'])->middleware('roles:ADMIN_SYSTEM');
+    Route::put('/{id}', [Controllers\PeriodeController::class, 'update'])->middleware('roles:ADMIN_SYSTEM');
+    Route::delete('/{id}', [Controllers\PeriodeController::class, 'destroy'])->middleware('roles:ADMIN_SYSTEM');
 });
 
 // ── Audit logs ──────────────────────────────────────────────────────────────

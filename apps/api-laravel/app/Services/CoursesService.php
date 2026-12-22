@@ -21,9 +21,7 @@ class CoursesService
     /** Hanya instruktur yang merupakan akun pengguna; dosen & asisten berupa data teks. */
     private const PERSONEL_ROLES = ['INSTRUKTUR'];
 
-    public function __construct(private AuditService $audit)
-    {
-    }
+    public function __construct(private AuditService $audit) {}
 
     /** Semu-truthy ala JavaScript (null, false, '' = falsy; '0' = truthy). */
     private static function jsTruthy(mixed $v): bool
@@ -37,13 +35,14 @@ class CoursesService
         if (is_float($v) && (is_nan($v) || $v === 0.0)) {
             return false;
         }
+
         return true;
     }
 
     /** Setara Number() JavaScript: bilangan floats, atau null untuk NaN. */
     private static function jsNumber(mixed $v, bool $present = true): ?float
     {
-        if (!$present) {
+        if (! $present) {
             return null; // Number(undefined) = NaN
         }
         if ($v === null) {
@@ -60,8 +59,10 @@ class CoursesService
             if ($t === '') {
                 return 0.0; // Number('') = 0
             }
+
             return is_numeric($t) ? (float) $t : null;
         }
+
         return null;
     }
 
@@ -84,6 +85,7 @@ class CoursesService
                 // JavaScript: new Date('') = Invalid Date (NaN).
                 return null;
             }
+
             return Time::startOfJakartaDay($v);
         } catch (\Throwable) {
             return null;
@@ -96,9 +98,10 @@ class CoursesService
         if (($actor['role'] ?? null) !== 'KAPRODI') {
             return null; // undefined di NestJS: tanpa batasan prodi
         }
-        if (!self::jsTruthy($actor['prodiId'] ?? null)) {
+        if (! self::jsTruthy($actor['prodiId'] ?? null)) {
             throw ApiException::forbidden('Akun kaprodi belum terhubung dengan prodi');
         }
+
         return $actor['prodiId'];
     }
 
@@ -143,8 +146,8 @@ class CoursesService
         $search = trim((string) ($q['search'] ?? ''));
         if ($search !== '') {
             $query->where(function ($w) use ($search) {
-                $w->where('kode', 'ilike', '%' . $search . '%')
-                    ->orWhere('nama', 'ilike', '%' . $search . '%');
+                $w->where('kode', 'ilike', '%'.$search.'%')
+                    ->orWhere('nama', 'ilike', '%'.$search.'%');
             });
         }
 
@@ -167,9 +170,10 @@ class CoursesService
             ->when($scopedProdiId, fn ($q) => $q->where('prodiId', $scopedProdiId))
             ->with($this->courseIncludes())
             ->first();
-        if (!$course) {
+        if (! $course) {
             throw ApiException::notFound('Mata kuliah tidak ditemukan');
         }
+
         return $this->attachAsisten([$course])[0];
     }
 
@@ -221,6 +225,7 @@ class CoursesService
             foreach ($kelas as $k) {
                 Schedule::create($this->toSchedule($course, $k, $periodeId, $instrukturNama));
             }
+
             return $course->id;
         });
 
@@ -247,7 +252,7 @@ class CoursesService
     public function update(string $id, array $data, ?string $actorId = null): array
     {
         $existing = MataKuliah::query()->where('id', $id)->whereNull('deletedAt')->first();
-        if (!$existing) {
+        if (! $existing) {
             throw ApiException::notFound('Mata kuliah tidak ditemukan');
         }
 
@@ -282,7 +287,7 @@ class CoursesService
             ? $this->cleanIds($data['asistenNama'])
             : $existing->asistenNama;
         $status = array_key_exists('status', $data) ? $data['status'] : $existing->status;
-        if (!in_array($status, ['AKTIF', 'NONAKTIF'], true)) {
+        if (! in_array($status, ['AKTIF', 'NONAKTIF'], true)) {
             throw ApiException::badRequest('Status mata kuliah tidak valid');
         }
         $prodiId = array_key_exists('prodiId', $data)
@@ -347,12 +352,12 @@ class CoursesService
     public function remove(string $id, ?string $actorId = null): array
     {
         $existing = MataKuliah::query()->where('id', $id)->whereNull('deletedAt')->first();
-        if (!$existing) {
+        if (! $existing) {
             throw ApiException::notFound('Mata kuliah tidak ditemukan');
         }
 
         $oldValue = $existing->toArray();
-        $now = new \DateTime();
+        $now = new \DateTime;
 
         // Prisma's updateMany/update automatically sets `updatedAt`; mirror that
         // here because the query builder does not.
@@ -375,6 +380,7 @@ class CoursesService
                 'oldValue' => $oldValue,
             ]);
         }
+
         return ['ok' => true];
     }
 
@@ -409,6 +415,7 @@ class CoursesService
                 ],
             ]);
         }
+
         return $created;
     }
 
@@ -420,7 +427,7 @@ class CoursesService
             ->where('mataKuliahId', $courseId)
             ->whereNull('deletedAt')
             ->first();
-        if (!$existing) {
+        if (! $existing) {
             throw ApiException::notFound('Kelas tidak ditemukan pada mata kuliah ini');
         }
 
@@ -459,6 +466,7 @@ class CoursesService
                 'newValue' => $existing->toArray(),
             ]);
         }
+
         return $existing;
     }
 
@@ -469,11 +477,11 @@ class CoursesService
             ->where('mataKuliahId', $courseId)
             ->whereNull('deletedAt')
             ->first();
-        if (!$existing) {
+        if (! $existing) {
             throw ApiException::notFound('Kelas tidak ditemukan pada mata kuliah ini');
         }
         $oldValue = $existing->toArray();
-        $existing->forceFill(['status' => 'DIBATALKAN', 'deletedAt' => new \DateTime()])->save();
+        $existing->forceFill(['status' => 'DIBATALKAN', 'deletedAt' => new \DateTime])->save();
 
         if ($actorId) {
             $this->audit->log([
@@ -484,6 +492,7 @@ class CoursesService
                 'oldValue' => $oldValue,
             ]);
         }
+
         return ['ok' => true];
     }
 
@@ -501,7 +510,7 @@ class CoursesService
         if ($email === '') {
             throw ApiException::badRequest('Email personel wajib diisi');
         }
-        if (!in_array($tipe, self::PERSONEL_ROLES, true)) {
+        if (! in_array($tipe, self::PERSONEL_ROLES, true)) {
             throw ApiException::badRequest('Hanya instruktur yang dapat dibuat sebagai akun pengguna');
         }
 
@@ -518,7 +527,7 @@ class CoursesService
 
         $role = 'INSTRUKTUR';
         $periodeId = UserScope::isPerPeriodeRole($role) ? $this->currentPeriodeId() : null;
-        if (UserScope::isPerPeriodeRole($role) && !$periodeId) {
+        if (UserScope::isPerPeriodeRole($role) && ! $periodeId) {
             throw ApiException::badRequest('Belum ada periode akademik yang sedang berjalan');
         }
 
@@ -565,9 +574,10 @@ class CoursesService
     private function requireCourse(string $id): MataKuliah
     {
         $course = MataKuliah::query()->where('id', $id)->whereNull('deletedAt')->first();
-        if (!$course) {
+        if (! $course) {
             throw ApiException::notFound('Mata kuliah tidak ditemukan');
         }
+
         return $course;
     }
 
@@ -589,13 +599,14 @@ class CoursesService
                 );
             });
             $data['kelas'] = array_values($schedules);
+
             return $data;
         }, $courses);
     }
 
     private function cleanIds(mixed $input): array
     {
-        if (!is_array($input)) {
+        if (! is_array($input)) {
             return [];
         }
         $out = [];
@@ -608,6 +619,7 @@ class CoursesService
                 $out[] = $s;
             }
         }
+
         return array_values(array_unique($out));
     }
 
@@ -620,20 +632,21 @@ class CoursesService
         if ($n === null || $n != (int) $n || $n < $min || $n > $max) {
             throw ApiException::badRequest("{$label} harus berupa angka {$min} sampai {$max}");
         }
+
         return (int) $n;
     }
 
     private function validatePersonel(?string $instrukturId): void
     {
         // dosenNama & asistenNama adalah teks data (bukan User), skip validasi user
-        if (!$instrukturId) {
+        if (! $instrukturId) {
             return;
         }
         $user = User::query()
             ->where('id', $instrukturId)
             ->whereNull('deletedAt')
             ->exists();
-        if (!$user) {
+        if (! $user) {
             throw ApiException::badRequest('Instruktur tidak ditemukan atau sudah nonaktif');
         }
     }
@@ -660,7 +673,7 @@ class CoursesService
                 throw ApiException::badRequest("Lab untuk kelas {$nama} wajib dipilih");
             }
             $lab = Lab::query()->where('id', $labId)->whereNull('deletedAt')->exists();
-            if (!$lab) {
+            if (! $lab) {
                 throw ApiException::badRequest("Lab untuk kelas {$nama} tidak ditemukan");
             }
 
@@ -672,7 +685,7 @@ class CoursesService
 
             $jamMulai = trim((string) (self::jsTruthy($row['jamMulai'] ?? null) ? $row['jamMulai'] : ''));
             $jamSelesai = trim((string) (self::jsTruthy($row['jamSelesai'] ?? null) ? $row['jamSelesai'] : ''));
-            if (!preg_match('/^\d{1,2}:\d{2}$/', $jamMulai) || !preg_match('/^\d{1,2}:\d{2}$/', $jamSelesai)) {
+            if (! preg_match('/^\d{1,2}:\d{2}$/', $jamMulai) || ! preg_match('/^\d{1,2}:\d{2}$/', $jamSelesai)) {
                 throw ApiException::badRequest("Jam kelas {$nama} tidak valid");
             }
             if (ScheduleConflict::timeToMin($jamMulai) >= ScheduleConflict::timeToMin($jamSelesai)) {
@@ -719,6 +732,7 @@ class CoursesService
                 }
             }
         }
+
         return $out;
     }
 
@@ -781,9 +795,10 @@ class CoursesService
     /** Nama instruktur (akun pengguna) berdasarkan ID, atau null. */
     private function instrukturName(?string $id): ?string
     {
-        if (!$id) {
+        if (! $id) {
             return null;
         }
+
         return User::query()
             ->where('id', $id)
             ->whereNull('deletedAt')
@@ -793,17 +808,6 @@ class CoursesService
     /** ID periode akademik yang sedang berjalan, dipakai sebagai default data baru. */
     private function currentPeriodeId(): ?string
     {
-        $candidates = Periode::query()
-            ->where('status', 'AKTIF')
-            ->whereNull('deletedAt')
-            ->orderByDesc('isCurrent')
-            ->orderByDesc('createdAt')
-            ->get(['id', 'status', 'tanggalSelesai', 'deletedAt']);
-        foreach ($candidates as $p) {
-            if (UserScope::periodeBerjalan($p)) {
-                return $p->id;
-            }
-        }
-        return null;
+        return Periode::idBerjalanSekarang();
     }
 }

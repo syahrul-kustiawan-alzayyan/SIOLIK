@@ -6,7 +6,7 @@ import * as path from "node:path";
 import { readFile } from "node:fs/promises";
 import { ACCOUNTS, assertNoHorizontalOverflow, login } from "./helpers";
 
-const API_URL = process.env.E2E_API_URL || "http://localhost:4000";
+const API_URL = process.env.E2E_API_URL || "http://127.0.0.1:8000/api";
 
 /**
  * Muat DATABASE_URL dari .env proyek agar PrismaClient bisa terhubung langsung

@@ -162,6 +162,9 @@ test.describe("Dasbor kaprodi", () => {
           await expect(page.getByRole("heading", { name: "Mata Kuliah Prodi" })).toBeVisible();
           await expect(page.locator(".course-card-enhanced:not(.is-skeleton)").first()).toBeVisible();
           await expect(page.getByText("Program studi", { exact: true })).toHaveCount(0);
+          // Kaprodi hanya membaca: tidak ada aksi tambah, edit, atau hapus mata kuliah.
+          await expect(page.getByRole("button", { name: /tambah mata kuliah/i })).toHaveCount(0);
+          await expect(page.locator(".course-icon-btn")).toHaveCount(0);
           const codes = (await page.locator(".course-kode-badge").allInnerTexts()).map((s) => s.trim());
           const ownCodes =
             role === "kaprodiTif"
@@ -189,7 +192,7 @@ test.describe("Dasbor kaprodi", () => {
 
   test("API kaprodi hanya membaca mata kuliah prodi sendiri", async ({ browser }) => {
     test.setTimeout(60_000);
-    const api = process.env.E2E_API_URL || "http://localhost:4000";
+    const api = process.env.E2E_API_URL || "http://127.0.0.1:8000/api";
     const ownContext = await browser.newContext();
     const otherContext = await browser.newContext();
     const adminContext = await browser.newContext();
@@ -227,6 +230,18 @@ test.describe("Dasbor kaprodi", () => {
       for (const course of ownCourses) expect(tifCodes).toContain(course.kode);
       for (const course of otherCourses) expect(sisCodes).toContain(course.kode);
       for (const course of ownRecap.courses) expect(tifCodes).toContain(course.kode);
+
+      // Kaprodi tidak boleh menambah mata kuliah; hanya koordinator/admin sistem.
+      const createCourseRes = await ownContext.request.post(`${api}/courses`, {
+        data: {
+          kode: "E2E-KAPRODI",
+          nama: "Mata kuliah tidak boleh dibuat kaprodi",
+          sks: 2,
+          semester: 4,
+          prodiId: ownMe.prodiId,
+        },
+      });
+      expect(createCourseRes.status(), "kaprodi tidak boleh menambah mata kuliah").toBe(403);
 
       // Memaksa prodi lain lewat query tidak boleh membuka data prodi tersebut.
       const forcedRes = await ownContext.request.get(`${api}/courses?prodiId=${encodeURIComponent(otherMe.prodiId)}`);

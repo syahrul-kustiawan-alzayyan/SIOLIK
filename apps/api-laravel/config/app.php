@@ -72,8 +72,8 @@ return [
     | SIOLIK API
     |--------------------------------------------------------------------------
     |
-    | Rahasia JWT (access & refresh) dan origin frontend Next.js untuk CORS
-    | serta pengaturan cookie httpOnly.
+    | Rahasia JWT (access & refresh) dan origin frontend (WEB_ORIGIN) untuk
+    | CORS serta pengaturan cookie httpOnly.
     |
     */
 
@@ -81,7 +81,7 @@ return [
 
     'jwt_refresh_secret' => env('JWT_REFRESH_SECRET'),
 
-    'web_origin' => env('WEB_ORIGIN', 'http://localhost:3000'),
+    'web_origin' => env('WEB_ORIGIN', env('APP_URL', 'http://localhost:8000')),
 
     /*
     |--------------------------------------------------------------------------

@@ -349,7 +349,7 @@ T00 Baseline
   - data instruktur yang sudah dimuat
 - Jangan memanggil `/reports/dashboard` untuk `USER`; endpoint itu tidak mengizinkan role `USER`.
 - Untuk `USER`, hitung chart dari `/bookings` dan `/schedules/mine`.
-- Pastikan periode aktif ikut terbawa.
+- Pastikan periode berjalan ikut terbawa.
 
 **Acceptance:**
 - Adapter tidak melakukan fetch sendiri.

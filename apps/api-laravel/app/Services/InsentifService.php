@@ -10,6 +10,7 @@ use App\Models\Periode;
 use App\Models\Prodi;
 use App\Support\PeranPengajar;
 use App\Support\Time;
+use Illuminate\Database\Eloquent\Model;
 
 /**
  * Port dari apps/api/src/insentif/insentif.service.ts.
@@ -33,9 +34,7 @@ class InsentifService
 
     private const BULAN_REGEX = '/^\d{4}-(0[1-9]|1[0-2])$/';
 
-    public function __construct(private AuditService $audit)
-    {
-    }
+    public function __construct(private AuditService $audit) {}
 
     /**
      * Instruktur/asdos lebih baru memakai `role` langsung; akun lama menyimpan
@@ -69,8 +68,8 @@ class InsentifService
     /**
      * Cakupan data per peran. Mengembalikan ['prodiIds' => [], 'prodis' => [], 'selfId' => ?string].
      *
-     * @param array{sub?: string, role?: string, prodiId?: string|null} $actor
-     * @param array<string, mixed> $q
+     * @param  array{sub?: string, role?: string, prodiId?: string|null}  $actor
+     * @param  array<string, mixed>  $q
      */
     private function resolveScope(array $actor, array $q): array
     {
@@ -84,7 +83,7 @@ class InsentifService
                 ->where('id', $actor['prodiId'])
                 ->whereNull('deletedAt')
                 ->first(['id', 'kode', 'nama']);
-            if (!$prodi) {
+            if (! $prodi) {
                 throw ApiException::forbidden('Program studi akun tidak ditemukan');
             }
 
@@ -95,7 +94,7 @@ class InsentifService
             // Pengajar hanya melihat barisnya sendiri. Akun lama belum selalu memiliki
             // prodiId, sehingga cakupan prodi diambil dari seluruh prodi bila kosong.
             $query = Prodi::query()->whereNull('deletedAt');
-            if (!empty($actor['prodiId'])) {
+            if (! empty($actor['prodiId'])) {
                 $query->where('id', $actor['prodiId']);
             } else {
                 $query->orderBy('nama');
@@ -116,9 +115,9 @@ class InsentifService
                 ->map(fn (Prodi $p) => $this->prodiRef($p))
                 ->values()
                 ->all();
-            if (!empty($q['prodiId'])) {
+            if (! empty($q['prodiId'])) {
                 $selected = array_values(array_filter($prodis, fn (array $p) => $p['id'] === $q['prodiId']));
-                if (!$selected) {
+                if (! $selected) {
                     throw ApiException::notFound('Prodi tidak ditemukan');
                 }
 
@@ -137,28 +136,25 @@ class InsentifService
     }
 
     /**
-     * @return array{id: string, kode: string, nama: string, isCurrent: bool}
+     * @return array{id: string, kode: string, nama: string}
      */
     private function resolvePeriode(?string $periodeId): array
     {
-        $select = ['id', 'kode', 'nama', 'isCurrent'];
+        $select = ['id', 'kode', 'nama'];
 
         if ($periodeId) {
             $found = Periode::query()
                 ->where('id', $periodeId)
                 ->whereNull('deletedAt')
                 ->first($select);
-            if (!$found) {
+            if (! $found) {
                 throw ApiException::notFound('Periode tidak ditemukan');
             }
 
             return $this->periodeRef($found);
         }
 
-        $current = Periode::query()
-            ->where('isCurrent', true)
-            ->whereNull('deletedAt')
-            ->first($select);
+        $current = Periode::berjalanSekarang();
         if ($current) {
             return $this->periodeRef($current);
         }
@@ -167,7 +163,7 @@ class InsentifService
             ->whereNull('deletedAt')
             ->orderByDesc('tanggalMulai')
             ->first($select);
-        if (!$latest) {
+        if (! $latest) {
             throw ApiException::notFound('Periode belum tersedia');
         }
 
@@ -180,13 +176,12 @@ class InsentifService
             'id' => $periode->id,
             'kode' => $periode->kode,
             'nama' => $periode->nama,
-            'isCurrent' => (bool) $periode->isCurrent,
         ];
     }
 
     /**
-     * @param array<string, mixed> $actor
-     * @param array<string, mixed> $q
+     * @param  array<string, mixed>  $actor
+     * @param  array<string, mixed>  $q
      */
     private function meta(array $actor, array $q): array
     {
@@ -196,7 +191,7 @@ class InsentifService
         $periodes = Periode::query()
             ->whereNull('deletedAt')
             ->orderByDesc('tanggalMulai')
-            ->get(['id', 'kode', 'nama', 'isCurrent'])
+            ->get(['id', 'kode', 'nama'])
             ->map(fn (Periode $p) => $this->periodeRef($p))
             ->values()
             ->all();
@@ -232,7 +227,7 @@ class InsentifService
     }
 
     /**
-     * @param IncentiveRate&\Illuminate\Database\Eloquent\Model $rate
+     * @param  IncentiveRate&Model  $rate
      */
     private function serializeRate($rate): array
     {
@@ -262,11 +257,11 @@ class InsentifService
      */
     private function rateRelation($rate, string $relation): ?array
     {
-        if (!$rate->relationLoaded($relation)) {
+        if (! $rate->relationLoaded($relation)) {
             return null;
         }
         $related = $rate->getRelation($relation);
-        if (!$related) {
+        if (! $related) {
             return null;
         }
 
@@ -274,8 +269,8 @@ class InsentifService
     }
 
     /**
-     * @param array<string, mixed> $actor
-     * @param array<string, mixed> $q
+     * @param  array<string, mixed>  $actor
+     * @param  array<string, mixed>  $q
      */
     public function rates(array $actor, array $q): array
     {
@@ -322,8 +317,8 @@ class InsentifService
     }
 
     /**
-     * @param array<string, mixed> $actor
-     * @param array<string, mixed> $body
+     * @param  array<string, mixed>  $actor
+     * @param  array<string, mixed>  $body
      */
     public function upsertRate(array $actor, array $body)
     {
@@ -333,13 +328,13 @@ class InsentifService
         $scope = $this->resolveScope($actor, []);
 
         $periodeId = $body['periodeId'] ?? null;
-        if (!is_string($periodeId) || $periodeId === '') {
+        if (! is_string($periodeId) || $periodeId === '') {
             throw ApiException::badRequest('Periode wajib dipilih');
         }
         $this->resolvePeriode($periodeId);
 
         $peran = $body['peran'] ?? null;
-        if (!in_array($peran, self::PERAN, true)) {
+        if (! in_array($peran, self::PERAN, true)) {
             throw ApiException::badRequest('Peran harus INSTRUKTUR atau ASISTEN_DOSEN');
         }
 
@@ -349,13 +344,13 @@ class InsentifService
         $nominal = null;
         if ($hasNominal) {
             $nominal = $this->parseNominal($body['nominalPerPertemuan'], 'Nominal harus bilangan bulat tidak negatif');
-        } elseif (!$hasTransportasi) {
+        } elseif (! $hasTransportasi) {
             throw ApiException::badRequest('Nominal wajib diisi');
         }
 
         $mataKuliahId = null;
-        if (!empty($body['mataKuliahId'])) {
-            if (!is_string($body['mataKuliahId'])) {
+        if (! empty($body['mataKuliahId'])) {
+            if (! is_string($body['mataKuliahId'])) {
                 throw ApiException::badRequest('Mata kuliah tidak valid');
             }
             $course = MataKuliah::query()
@@ -363,7 +358,7 @@ class InsentifService
                 ->whereNull('deletedAt')
                 ->where('prodiId', $scope['prodiIds'][0])
                 ->first(['id']);
-            if (!$course) {
+            if (! $course) {
                 throw ApiException::notFound('Mata kuliah tidak ditemukan');
             }
             $mataKuliahId = $course->id;
@@ -431,7 +426,7 @@ class InsentifService
     private function parseNominal(mixed $raw, string $message): int
     {
         $value = is_numeric($raw) ? (float) $raw : NAN;
-        if (!is_finite($value) || floor($value) != $value || $value < 0) {
+        if (! is_finite($value) || floor($value) != $value || $value < 0) {
             throw ApiException::badRequest($message);
         }
 
@@ -439,7 +434,7 @@ class InsentifService
     }
 
     /**
-     * @param array<string, mixed> $actor
+     * @param  array<string, mixed>  $actor
      */
     public function removeRate(array $actor, string $id): array
     {
@@ -447,7 +442,7 @@ class InsentifService
             throw ApiException::forbidden('Hanya kepala prodi yang dapat mengatur tarif insentif');
         }
         $rate = IncentiveRate::query()->where('id', $id)->whereNull('deletedAt')->first();
-        if (!$rate) {
+        if (! $rate) {
             throw ApiException::notFound('Tarif insentif tidak ditemukan');
         }
         if (empty($actor['prodiId']) || $rate->prodiId !== $actor['prodiId']) {
@@ -467,8 +462,8 @@ class InsentifService
     }
 
     /**
-     * @param array<string, mixed> $actor
-     * @param array<string, mixed> $q
+     * @param  array<string, mixed>  $actor
+     * @param  array<string, mixed>  $q
      */
     public function rekap(array $actor, array $q): array
     {
@@ -483,23 +478,23 @@ class InsentifService
             ->whereIn('Attendance.prodiId', $scope['prodiIds'])
             ->where('Attendance.periodeId', $common['periodeId']);
 
-        if (!empty($q['mataKuliahId'])) {
+        if (! empty($q['mataKuliahId'])) {
             $course = MataKuliah::query()
                 ->where('id', $q['mataKuliahId'])
                 ->whereNull('deletedAt')
                 ->whereIn('prodiId', $scope['prodiIds'])
                 ->first(['id']);
-            if (!$course) {
+            if (! $course) {
                 throw ApiException::notFound('Mata kuliah tidak ditemukan');
             }
             $query->whereHas('sesi', fn ($sesi) => $sesi->where('mataKuliahId', $course->id));
         }
-        if (!empty($scope['selfId'])) {
+        if (! empty($scope['selfId'])) {
             $query->where('userId', $scope['selfId']);
         }
 
-        if (!empty($q['bulan'])) {
-            if (!preg_match(self::BULAN_REGEX, (string) $q['bulan'])) {
+        if (! empty($q['bulan'])) {
+            if (! preg_match(self::BULAN_REGEX, (string) $q['bulan'])) {
                 throw ApiException::badRequest('Bulan harus berformat YYYY-MM');
             }
             [$year, $month] = array_map('intval', explode('-', (string) $q['bulan']));
@@ -513,10 +508,10 @@ class InsentifService
         if ($dariRaw !== null || $sampaiRaw !== null) {
             $dari = $dariRaw !== null ? $this->numberOrNull($dariRaw) : null;
             $sampai = $sampaiRaw !== null ? $this->numberOrNull($sampaiRaw) : null;
-            if ($dari !== null && (!is_finite($dari) || floor($dari) != $dari || $dari < 1)) {
+            if ($dari !== null && (! is_finite($dari) || floor($dari) != $dari || $dari < 1)) {
                 throw ApiException::badRequest('Pertemuan dari harus bilangan bulat positif');
             }
-            if ($sampai !== null && (!is_finite($sampai) || floor($sampai) != $sampai || $sampai < 1)) {
+            if ($sampai !== null && (! is_finite($sampai) || floor($sampai) != $sampai || $sampai < 1)) {
                 throw ApiException::badRequest('Pertemuan sampai harus bilangan bulat positif');
             }
             if ($dari !== null && $sampai !== null && $dari > $sampai) {
@@ -554,7 +549,7 @@ class InsentifService
         foreach ($rates as $r) {
             $rateMap[$this->scopeKey($r->prodiId, $r->mataKuliahId, $common['periodeId'], (string) $r->peran)]
                 = $r->nominalPerPertemuan;
-            if ($r->peran === 'INSTRUKTUR' && !$r->mataKuliahId && ($r->nominalTransportasi ?? 0) > 0) {
+            if ($r->peran === 'INSTRUKTUR' && ! $r->mataKuliahId && ($r->nominalTransportasi ?? 0) > 0) {
                 $transportMap[$r->prodiId] = $r->nominalTransportasi;
             }
         }
@@ -565,7 +560,7 @@ class InsentifService
         foreach ($attendances as $a) {
             $peran = PeranPengajar::peran($a->user);
             $course = $a->sesi?->course;
-            if (!$peran || !$course) {
+            if (! $peran || ! $course) {
                 continue;
             }
 
@@ -581,7 +576,7 @@ class InsentifService
             $seenMeeting[$meetingKey] = true;
 
             $bucketKey = implode('|', [$a->userId, $course->id, $peran]);
-            if (!isset($buckets[$bucketKey])) {
+            if (! isset($buckets[$bucketKey])) {
                 $buckets[$bucketKey] = [
                     'key' => $bucketKey,
                     'prodiId' => $a->prodiId ?: ($course->prodiId ?: ''),
@@ -683,7 +678,7 @@ class InsentifService
                 continue;
             }
             $uid = $row['user']['id'];
-            if (!isset($hariTransportasi[$uid])) {
+            if (! isset($hariTransportasi[$uid])) {
                 $hariTransportasi[$uid] = ['tarif' => $row['tarifTransportasi'], 'tanggal' => []];
             } elseif ($row['tarifTransportasi'] > $hariTransportasi[$uid]['tarif']) {
                 $hariTransportasi[$uid]['tarif'] = $row['tarifTransportasi'];
@@ -723,8 +718,8 @@ class InsentifService
      * Berkas Excel memakai data rekap yang sama dengan layar, sehingga filter
      * prodi, mata kuliah, bulan, dan pencarian selalu identik dengan tampilan.
      *
-     * @param array<string, mixed> $actor
-     * @param array<string, mixed> $q
+     * @param  array<string, mixed>  $actor
+     * @param  array<string, mixed>  $q
      * @return array{buffer: string, filename: string}
      */
     public function exportXlsx(array $actor, array $q): array

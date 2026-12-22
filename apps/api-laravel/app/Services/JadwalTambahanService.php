@@ -18,9 +18,7 @@ use App\Support\Time;
  */
 class JadwalTambahanService
 {
-    public function __construct(private NotificationsService $notif)
-    {
-    }
+    public function __construct(private NotificationsService $notif) {}
 
     public function findAll(array $q, array $actor): array
     {
@@ -29,10 +27,10 @@ class JadwalTambahanService
             // Instruktur/asisten hanya melihat ajuan milik sendiri.
             $query->where('instrukturId', $actor['sub'] ?? null);
         }
-        if (!empty($q['status'])) {
+        if (! empty($q['status'])) {
             $query->where('status', $q['status']);
         }
-        if (!empty($q['periodeId'])) {
+        if (! empty($q['periodeId'])) {
             // Saat periode dipilih, tampilkan hanya ajuan dari periode tersebut.
             // Ajuan tanpa periode (legacy) tidak ditampilkan di tampilan periode
             // tertentu agar tidak muncul di setiap semester.
@@ -56,9 +54,9 @@ class JadwalTambahanService
     }
 
     /**
-     * @param array $dto       data body (sudah divalidasi DTO-nya)
-     * @param array $actor     {sub, role, nama}
-     * @param string|null $periodeId periode dari query parameter
+     * @param  array  $dto  data body (sudah divalidasi DTO-nya)
+     * @param  array  $actor  {sub, role, nama}
+     * @param  string|null  $periodeId  periode dari query parameter
      */
     public function create(array $dto, array $actor, ?string $periodeId): array
     {
@@ -71,7 +69,7 @@ class JadwalTambahanService
         if (empty($dto['tanggal'])) {
             throw ApiException::badRequest('Tanggal pelaksanaan wajib diisi.');
         }
-        if (!isset($dto['pertemuanKe']) || $dto['pertemuanKe'] === null) {
+        if (! isset($dto['pertemuanKe']) || $dto['pertemuanKe'] === null) {
             throw ApiException::badRequest('Pertemuan ke wajib diisi.');
         }
         try {
@@ -89,17 +87,17 @@ class JadwalTambahanService
 
         // Validasi mata kuliah (bila dikirim) benar-benar diampu pengaju.
         $mataKuliahNama = $dto['mataKuliah'] ?? null;
-        if (!empty($dto['mataKuliahId'])) {
+        if (! empty($dto['mataKuliahId'])) {
             $course = MataKuliah::query()
                 ->where('id', $dto['mataKuliahId'])
                 ->whereNull('deletedAt')
                 ->where('status', 'AKTIF')
                 ->first(['id', 'nama', 'instrukturId', 'asistenNama']);
-            if (!$course) {
+            if (! $course) {
                 throw ApiException::notFound('Mata kuliah tidak ditemukan.');
             }
             $milik = $role === 'ADMIN_SYSTEM' || $course->instrukturId === ($actor['sub'] ?? null);
-            if (!$milik) {
+            if (! $milik) {
                 throw ApiException::forbidden('Mata kuliah ini bukan milik Anda.');
             }
             // Nama resmi dari database agar konsisten dengan halaman kelas.
@@ -118,21 +116,17 @@ class JadwalTambahanService
             $item = $conflict['item'];
             $detail = $conflict['type'] === 'jadwal'
                 ? "bentrok dengan jadwal {$item->mataKuliah} Kelas {$item->kelas}"
-                : 'bentrok dengan peminjaman lab ' . ($item->kodePengajuan ?? $item->id);
+                : 'bentrok dengan peminjaman lab '.($item->kodePengajuan ?? $item->id);
             throw ApiException::badRequest(
                 "Jadwal tidak tersedia: {$detail} pada {$dto['jamMulai']}–{$dto['jamSelesai']}.",
             );
         }
 
-        // Default ke periode aktif bila pengaju tidak memilih periode, agar
+        // Default ke periode berjalan bila pengaju tidak memilih periode, agar
         // data jadwal tambahan selalu tercatat periode-nya.
         $periodeAkhirId = $periodeId ?: null;
-        if (!$periodeAkhirId) {
-            $current = Periode::query()
-                ->where('isCurrent', true)
-                ->whereNull('deletedAt')
-                ->first(['id']);
-            $periodeAkhirId = $current?->id;
+        if (! $periodeAkhirId) {
+            $periodeAkhirId = Periode::idBerjalanSekarang();
         }
 
         $created = JadwalTambahan::create([
@@ -178,13 +172,13 @@ class JadwalTambahanService
         $existing = JadwalTambahan::query()
             ->with(['instruktur:id,nama,email', 'lab:id,kode,nama'])
             ->find($id);
-        if (!$existing || $existing->deletedAt) {
+        if (! $existing || $existing->deletedAt) {
             throw ApiException::notFound('Ajukan jadwal tambahan tidak ditemukan.');
         }
         if ($existing->status !== 'DIAJUKAN') {
             throw ApiException::badRequest('Ajukan sudah diproses sebelumnya.');
         }
-        if (!$existing->tanggal) {
+        if (! $existing->tanggal) {
             throw ApiException::badRequest('Ajukan tanpa tanggal tidak dapat disetujui.');
         }
 
@@ -206,9 +200,13 @@ class JadwalTambahanService
             );
         }
 
-        $periode = Periode::query()
-            ->where('isCurrent', true)
-            ->first(['id', 'nama']);
+        $periode = Periode::berjalanSekarang();
+        if (! $periode && $existing->periodeId) {
+            $periode = Periode::query()
+                ->where('id', $existing->periodeId)
+                ->whereNull('deletedAt')
+                ->first();
+        }
 
         // Ambil mata kuliah & asisten bila ajukan dibuat dari halaman kelas absensi.
         $course = $existing->mataKuliahId
@@ -248,7 +246,7 @@ class JadwalTambahanService
             'status' => 'DISETUJUI',
             'penginjauId' => $reviewerId,
             'alasanKeputusan' => $catatan ?? null,
-            // Catat periode aktif pada ajukan bila belum terisi.
+            // Catat periode berjalan pada ajukan bila belum terisi.
             'periodeId' => $periode?->id ?? $existing->periodeId,
         ])->save();
 
@@ -261,6 +259,7 @@ class JadwalTambahanService
         // Prisma update tanpa include: field skalar saja + jadwalId.
         $updated = $existing->fresh()->toArray();
         $updated['jadwalId'] = $jadwal->id;
+
         return $updated;
     }
 
@@ -269,7 +268,7 @@ class JadwalTambahanService
         $existing = JadwalTambahan::query()
             ->with(['instruktur:id,nama,email', 'lab:id,kode,nama'])
             ->find($id);
-        if (!$existing || $existing->deletedAt) {
+        if (! $existing || $existing->deletedAt) {
             throw ApiException::notFound('Ajukan jadwal tambahan tidak ditemukan.');
         }
         if ($existing->status !== 'DIAJUKAN') {

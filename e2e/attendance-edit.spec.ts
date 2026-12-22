@@ -1,7 +1,7 @@
 import { expect, test } from "@playwright/test";
 import { login, logout, pickCourseWithSchedule } from "./helpers";
 
-const API_URL = process.env.E2E_API_URL || "http://localhost:4000";
+const API_URL = process.env.E2E_API_URL || "http://127.0.0.1:8000/api";
 
 test.describe("Koreksi riwayat absensi", () => {
   test("instruktur dapat mengedit absensi sebelum validasi dan terkunci setelah validasi KM", async ({ page }) => {

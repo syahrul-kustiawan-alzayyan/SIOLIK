@@ -11,8 +11,9 @@ mengarang endpoint, pesan error, atau aturan bisnis baru.
   **JANGAN membuat migrasi.** Skema: tabel PascalCase (`User`, `Booking`,
   `MataKuliah`, `JadwalTambahan`, `AuditLog`, ...), kolom camelCase
   (`deletedAt`, `createdAt`, `jamMulai`, ...).
-- Frontend Next.js (`apps/web`) tidak boleh berubah: bentuk JSON respons
-  harus PERSIS sama dengan NestJS (key camelCase, termasuk relasi nested).
+- Frontend React kini dirender oleh Laravel lewat Inertia
+  (`apps/api-laravel/resources/js`): bentuk JSON respons harus tetap sama
+  dengan port NestJS (key camelCase, termasuk relasi nested).
 
 ## Model
 

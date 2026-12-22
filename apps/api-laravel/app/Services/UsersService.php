@@ -32,23 +32,22 @@ class UsersService
         'periodeId', 'periodeNonaktifAt', 'prodiId', 'createdAt',
     ];
 
-    public function __construct(private AuditService $audit)
-    {
-    }
+    public function __construct(private AuditService $audit) {}
 
     /** Pastikan periode untuk akun per-periode ada dan masih berjalan. */
     private function assertPeriodeUsable(?string $periodeId): Periode
     {
-        if (!$periodeId) {
+        if (! $periodeId) {
             throw ApiException::badRequest('Pengguna periode (instruktur/asisten dosen) wajib memilih periode');
         }
         $periode = Periode::query()->find($periodeId);
-        if (!$periode || $periode->deletedAt) {
+        if (! $periode || $periode->deletedAt) {
             throw ApiException::notFound('Periode tidak ditemukan');
         }
-        if (!UserScope::periodeBerjalan($periode)) {
+        if (! UserScope::periodeBerjalan($periode)) {
             throw ApiException::badRequest("Periode {$periode->nama} sudah berakhir. Pilih periode yang masih berjalan.");
         }
+
         return $periode;
     }
 
@@ -61,28 +60,31 @@ class UsersService
         if (UserScope::isPerPeriodeRole($role)) {
             return $this->assertPeriodeUsable($periodeId)->id;
         }
+
         return null;
     }
 
     private function normalizeRole(mixed $role): string
     {
         $value = $role ? (string) $role : 'INSTRUKTUR';
-        if (!in_array($value, self::VALID_ROLES, true)) {
+        if (! in_array($value, self::VALID_ROLES, true)) {
             throw ApiException::badRequest("Peran {$value} tidak dikenal");
         }
+
         return $value;
     }
 
     private function normalizeSubRoles(mixed $subRoles): array
     {
-        if (!is_array($subRoles)) {
+        if (! is_array($subRoles)) {
             return [];
         }
         $unique = array_values(array_unique(array_filter(array_map('strval', $subRoles), fn ($s) => $s !== '')));
         $invalid = array_values(array_diff($unique, self::VALID_SUBROLES));
         if (count($invalid) > 0) {
-            throw ApiException::badRequest('Sub-peran tidak dikenal: ' . implode(', ', $invalid));
+            throw ApiException::badRequest('Sub-peran tidak dikenal: '.implode(', ', $invalid));
         }
+
         return $unique;
     }
 
@@ -93,7 +95,7 @@ class UsersService
             return;
         }
         $manageableRoles = ['INSTRUKTUR'];
-        if ($targetRole && !in_array($targetRole, $manageableRoles, true)) {
+        if ($targetRole && ! in_array($targetRole, $manageableRoles, true)) {
             throw ApiException::forbidden('Koordinator hanya dapat mengelola akun instruktur');
         }
         if ($subRoles && array_values(array_diff($subRoles, self::PROVISIONABLE_SUBROLES))) {
@@ -107,13 +109,13 @@ class UsersService
         $pageSize = min((int) ($q['pageSize'] ?? 20) ?: 20, 100);
 
         $query = User::query()->whereNull('deletedAt');
-        if (!empty($q['role'])) {
+        if (! empty($q['role'])) {
             $query->where('role', $q['role']);
         }
-        if (!empty($q['status'])) {
+        if (! empty($q['status'])) {
             $query->where('status', $q['status']);
         }
-        if (!empty($q['prodiId'])) {
+        if (! empty($q['prodiId'])) {
             $query->where('prodiId', $q['prodiId']);
         }
 
@@ -132,7 +134,7 @@ class UsersService
             $query->where('scope', $scopeDiminta);
         }
 
-        if (!empty($q['search'])) {
+        if (! empty($q['search'])) {
             $s = $q['search'];
             $query->where(function ($w) use ($s) {
                 $w->where('nama', 'ilike', "%{$s}%")
@@ -142,7 +144,7 @@ class UsersService
         }
         // Filter periode hanya menyaring akun per-periode; akun tetap tidak ikut
         // tersaring agar tetap terlihat pada semua periode.
-        if (!empty($q['periodeId'])) {
+        if (! empty($q['periodeId'])) {
             $periodeId = $q['periodeId'];
             $query->where(function ($w) use ($periodeId) {
                 $w->where(function ($w2) use ($periodeId) {
@@ -152,7 +154,7 @@ class UsersService
         }
 
         $rows = $query
-            ->with('periode:id,nama,kode,status,isCurrent,tanggalMulai,tanggalSelesai')
+            ->with('periode:id,nama,kode,status,tanggalMulai,tanggalSelesai,deletedAt')
             ->orderByDesc('createdAt')
             ->forPage($page, $pageSize)
             ->get();
@@ -169,6 +171,7 @@ class UsersService
                 ? UserScope::periodeBerjalan($user->periode)
                 : null,
         );
+
         return $user;
     }
 
@@ -179,7 +182,7 @@ class UsersService
     public function findDosen(array $q = [], ?array $actor = null): array
     {
         $scopeProdiId = ($actor['role'] ?? null) === 'KAPRODI' ? ($actor['prodiId'] ?? null) : null;
-        if (($actor['role'] ?? null) === 'KAPRODI' && !$scopeProdiId) {
+        if (($actor['role'] ?? null) === 'KAPRODI' && ! $scopeProdiId) {
             throw ApiException::forbidden('Akun kaprodi belum terhubung dengan prodi');
         }
 
@@ -191,7 +194,7 @@ class UsersService
         if ($scopeProdiId) {
             $query->where('prodiId', $scopeProdiId);
         }
-        if (!empty($q['periodeId'])) {
+        if (! empty($q['periodeId'])) {
             $query->where('periodeId', $q['periodeId']);
         }
         $courses = $query->get();
@@ -202,7 +205,7 @@ class UsersService
             if ($nama === '') {
                 continue;
             }
-            if (!isset($grouped[$nama])) {
+            if (! isset($grouped[$nama])) {
                 $grouped[$nama] = ['prodiMap' => [], 'mataKuliah' => [], 'asistenSet' => []];
             }
             $grouped[$nama]['mataKuliah'][] = $course;
@@ -230,6 +233,7 @@ class UsersService
             $totalSks = 0;
             $mataKuliah = array_map(function (MataKuliah $c) use (&$totalSks) {
                 $totalSks += (int) ($c->sks ?? 0);
+
                 return [
                     'id' => $c->id,
                     'kode' => $c->kode,
@@ -267,8 +271,9 @@ class UsersService
     public function findOne(string $id): ?array
     {
         $user = User::query()
-            ->with('periode:id,nama,kode,status,isCurrent,tanggalMulai,tanggalSelesai')
+            ->with('periode:id,nama,kode,status,tanggalMulai,tanggalSelesai,deletedAt')
             ->find($id);
+
         return $user ? $this->withPeriodeStatus($user)->toArray() : null;
     }
 
@@ -295,9 +300,9 @@ class UsersService
             'periodeId' => $periodeId,
         ]);
         $user->save();
-        $user->load('periode:id,nama,kode,status,isCurrent,tanggalMulai,tanggalSelesai');
+        $user->load('periode:id,nama,kode,status,tanggalMulai,tanggalSelesai');
 
-        if (!empty($actor['id'])) {
+        if (! empty($actor['id'])) {
             $this->audit->log([
                 'actorId' => $actor['id'],
                 'action' => 'CREATE_USER',
@@ -306,13 +311,14 @@ class UsersService
                 'newValue' => $user->toArray(),
             ]);
         }
+
         return $this->withPeriodeStatus($user)->toArray();
     }
 
     public function update(string $id, array $data, ?array $actor = null): array
     {
         $before = User::query()->with('periode')->find($id);
-        if (!$before) {
+        if (! $before) {
             throw ApiException::notFound('Akun tidak ditemukan');
         }
 
@@ -333,26 +339,26 @@ class UsersService
         $periodeId = null;
         $periodeFinal = null;
         if (UserScope::isPerPeriodeRole($role)) {
-            if ($periodeDiubah || $peranDiubah || !$before->periodeId) {
+            if ($periodeDiubah || $peranDiubah || ! $before->periodeId) {
                 $periodeFinal = $this->assertPeriodeUsable(
                     array_key_exists('periodeId', $data) ? ($data['periodeId'] ?: null) : $before->periodeId,
                 );
             } else {
                 $periodeFinal = $before->periode ?: Periode::query()->find($before->periodeId);
             }
-            if (!$periodeFinal) {
+            if (! $periodeFinal) {
                 throw ApiException::notFound('Periode tidak ditemukan');
             }
             $periodeId = $periodeFinal->id;
         }
 
-        $periodeFinalBerjalan = !UserScope::isPerPeriodeRole($role)
+        $periodeFinalBerjalan = ! UserScope::isPerPeriodeRole($role)
             ? true
             : ($periodeFinal ? UserScope::periodeBerjalan($periodeFinal) : false);
 
-        if (($data['status'] ?? null) === 'ACTIVE' && UserScope::isPerPeriodeRole($role) && !$periodeFinalBerjalan) {
+        if (($data['status'] ?? null) === 'ACTIVE' && UserScope::isPerPeriodeRole($role) && ! $periodeFinalBerjalan) {
             throw ApiException::badRequest(
-                'Periode ' . ($periodeFinal?->nama ?? '') . ' sudah berakhir. Pilih periode yang masih berjalan.',
+                'Periode '.($periodeFinal?->nama ?? '').' sudah berakhir. Pilih periode yang masih berjalan.',
             );
         }
 
@@ -362,7 +368,7 @@ class UsersService
         $aktifKembaliOtomatis =
             $wasAutoInactive &&
             $periodeFinalBerjalan &&
-            (!array_key_exists('status', $data) || $data['status'] === 'ACTIVE');
+            (! array_key_exists('status', $data) || $data['status'] === 'ACTIVE');
 
         $patch = [
             'role' => $role,
@@ -392,9 +398,9 @@ class UsersService
         $old = ['role' => $before->role, 'scope' => $before->scope, 'status' => $before->status, 'periodeId' => $before->periodeId];
 
         $before->fill($patch)->save();
-        $user = $before->refresh()->load('periode:id,nama,kode,status,isCurrent,tanggalMulai,tanggalSelesai');
+        $user = $before->refresh()->load('periode:id,nama,kode,status,tanggalMulai,tanggalSelesai');
 
-        if (!empty($actor['id'])) {
+        if (! empty($actor['id'])) {
             $this->audit->log([
                 'actorId' => $actor['id'],
                 'action' => 'UPDATE_USER',
@@ -408,6 +414,7 @@ class UsersService
         $result = $this->withPeriodeStatus($user)->toArray();
         $result['peranDiubah'] = $peranDiubah;
         $result['periodeId'] = $periodeId;
+
         return $result;
     }
 
@@ -418,7 +425,7 @@ class UsersService
     public function activate(string $id, array $data = [], ?array $actor = null): array
     {
         $before = User::query()->find($id);
-        if (!$before) {
+        if (! $before) {
             throw ApiException::notFound('Akun tidak ditemukan');
         }
         $this->assertCoordinatorScope($actor, $before->role);
@@ -432,9 +439,9 @@ class UsersService
 
         $oldStatus = $before->status;
         $before->fill(['status' => 'ACTIVE', 'periodeNonaktifAt' => null, 'periodeId' => $periodeId])->save();
-        $user = $before->refresh()->load('periode:id,nama,kode,status,isCurrent,tanggalMulai,tanggalSelesai');
+        $user = $before->refresh()->load('periode:id,nama,kode,status,tanggalMulai,tanggalSelesai');
 
-        if (!empty($actor['id'])) {
+        if (! empty($actor['id'])) {
             $this->audit->log([
                 'actorId' => $actor['id'],
                 'action' => 'ACTIVATE_USER',
@@ -444,13 +451,14 @@ class UsersService
                 'newValue' => ['status' => 'ACTIVE', 'periodeId' => $periodeId],
             ]);
         }
+
         return $user->toArray();
     }
 
     public function deactivate(string $id, ?array $actor = null): array
     {
         $before = User::query()->find($id);
-        if (!$before) {
+        if (! $before) {
             throw ApiException::notFound('Akun tidak ditemukan');
         }
         $this->assertCoordinatorScope($actor, $before->role);
@@ -459,7 +467,7 @@ class UsersService
         $oldStatus = $before->status;
         $before->fill(['status' => 'INACTIVE', 'periodeNonaktifAt' => null])->save();
 
-        if (!empty($actor['id'])) {
+        if (! empty($actor['id'])) {
             $this->audit->log([
                 'actorId' => $actor['id'],
                 'action' => 'DEACTIVATE_USER',
@@ -469,6 +477,7 @@ class UsersService
                 'newValue' => ['status' => 'INACTIVE'],
             ]);
         }
+
         return ['ok' => true];
     }
 
@@ -478,7 +487,7 @@ class UsersService
         $this->assertCoordinatorScope($actor, $before?->role);
         $before->passwordHash = password_hash($newPassword, PASSWORD_BCRYPT);
         $before->save();
-        if (!empty($actor['id'])) {
+        if (! empty($actor['id'])) {
             $this->audit->log([
                 'actorId' => $actor['id'],
                 'action' => 'RESET_PASSWORD',
@@ -486,6 +495,7 @@ class UsersService
                 'objectId' => $id,
             ]);
         }
+
         return ['ok' => true];
     }
 
@@ -510,6 +520,7 @@ class UsersService
                 $results[] = ['row' => $i + 1, 'email' => $r['email'], 'status' => 'error', 'message' => $e->getMessage() ?: 'Gagal'];
             }
         }
+
         return $results;
     }
 }

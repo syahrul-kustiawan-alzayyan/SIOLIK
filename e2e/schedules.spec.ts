@@ -98,10 +98,25 @@ test.describe("Jadwal sekali pakai", () => {
       select: { id: true },
     });
     expect(lab, "lab uji D-II-02 harus ada").not.toBeNull();
-    const periode = await prisma.periode.findFirst({
-      where: { isCurrent: true, deletedAt: null },
-      select: { id: true },
+    // Periode berjalan = status AKTIF dan tanggal kalender Jakarta hari ini
+    // berada di dalam rentang tanggalMulai..tanggalSelesai (inklusif).
+    const todayWib = new Intl.DateTimeFormat("en-CA", {
+      timeZone: "Asia/Jakarta",
+      year: "numeric",
+      month: "2-digit",
+      day: "2-digit",
+    }).format(new Date());
+    const activePeriods = await prisma.periode.findMany({
+      where: { status: "AKTIF", deletedAt: null },
+      orderBy: { tanggalMulai: "desc" },
+      select: { id: true, tanggalMulai: true, tanggalSelesai: true },
     });
+    const periode =
+      activePeriods.find(
+        (p) =>
+          p.tanggalMulai.toISOString().slice(0, 10) <= todayWib &&
+          todayWib <= p.tanggalSelesai.toISOString().slice(0, 10),
+      ) ?? activePeriods[0];
     const day = new Date(
       Date.UTC(tanggal.getFullYear(), tanggal.getMonth(), tanggal.getDate()),
     );

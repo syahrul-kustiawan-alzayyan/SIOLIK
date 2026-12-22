@@ -15,9 +15,7 @@ use App\Support\Time;
  */
 class SchedulesService
 {
-    public function __construct(private AuditService $audit)
-    {
-    }
+    public function __construct(private AuditService $audit) {}
 
     /**
      * Jadwal sekali pakai (mis. jadwal tambahan yang disetujui) hanya berlaku
@@ -27,6 +25,7 @@ class SchedulesService
     private static function masihBerlaku(): \Closure
     {
         $today = Time::todayJakarta();
+
         return static function ($q) use ($today) {
             $q->where('jenis', 'PRAKTIKUM_RUTIN')
                 ->orWhere('tanggalSelesai', '>=', $today);
@@ -45,13 +44,14 @@ class SchedulesService
         if (is_float($v) && (is_nan($v) || $v === 0.0)) {
             return false;
         }
+
         return true;
     }
 
     /** Setara Number() JavaScript: bilangan floats, atau null untuk NaN. */
     private static function jsNumber(mixed $v, bool $present = true): ?float
     {
-        if (!$present) {
+        if (! $present) {
             return null; // Number(undefined) = NaN
         }
         if ($v === null) {
@@ -68,8 +68,10 @@ class SchedulesService
             if ($t === '') {
                 return 0.0; // Number('') = 0
             }
+
             return is_numeric($t) ? (float) $t : null;
         }
+
         return null;
     }
 
@@ -92,6 +94,7 @@ class SchedulesService
                 // JavaScript: new Date('') = Invalid Date (NaN).
                 return null;
             }
+
             return Time::startOfJakartaDay($v);
         } catch (\Throwable) {
             return null;
@@ -101,9 +104,10 @@ class SchedulesService
     /** `(data.asistenNama || []).filter(Boolean)`. */
     private static function filterAsistenNama(mixed $input): array
     {
-        if (!is_array($input)) {
+        if (! is_array($input)) {
             return [];
         }
+
         return array_values(array_filter($input, static fn ($v) => self::jsTruthy($v)));
     }
 
@@ -116,6 +120,7 @@ class SchedulesService
                 static fn ($nama) => ['nama' => $nama],
                 $s->asistenNama ?? [],
             );
+
             return $data;
         }, $schedules);
     }
@@ -181,9 +186,10 @@ class SchedulesService
                 ]),
             ])
             ->find($id);
-        if (!$s) {
+        if (! $s) {
             return null;
         }
+
         return $this->attachAsisten([$s])[0];
     }
 
@@ -193,7 +199,7 @@ class SchedulesService
      */
     public function findMine(string $userId, ?string $periodeId = null): array
     {
-        // Default ke periode aktif agar jadwal periode lama tidak tercampur.
+        // Default ke periode berjalan agar jadwal periode lama tidak tercampur.
         $targetPeriode = $periodeId ?? $this->currentPeriodeId();
 
         $schedules = Schedule::query()
@@ -217,13 +223,10 @@ class SchedulesService
         return $this->attachAsisten($schedules->all());
     }
 
-    /** ID periode akademik aktif, dipakai sebagai default jadwal baru. */
+    /** ID periode akademik yang sedang berjalan, dipakai sebagai default jadwal baru. */
     private function currentPeriodeId(): ?string
     {
-        return Periode::query()
-            ->where('isCurrent', true)
-            ->whereNull('deletedAt')
-            ->value('id');
+        return Periode::idBerjalanSekarang();
     }
 
     public function create(array $data, ?string $actorId = null): Schedule
@@ -257,7 +260,7 @@ class SchedulesService
         ]);
         if ($c['conflict']) {
             throw ApiException::badRequest(
-                'Bentrok dengan ' . ($c['type'] === 'jadwal' ? 'jadwal' : 'peminjaman') . ' lain pada lab & jam yang sama',
+                'Bentrok dengan '.($c['type'] === 'jadwal' ? 'jadwal' : 'peminjaman').' lain pada lab & jam yang sama',
             );
         }
 
@@ -291,13 +294,14 @@ class SchedulesService
                 'newValue' => $sch->toArray(),
             ]);
         }
+
         return $sch;
     }
 
     public function update(string $id, array $data, ?string $actorId = null): Schedule
     {
         $existing = Schedule::query()->find($id);
-        if (!$existing || $existing->deletedAt) {
+        if (! $existing || $existing->deletedAt) {
             throw ApiException::notFound('Jadwal tidak ditemukan');
         }
 
@@ -332,7 +336,7 @@ class SchedulesService
         ]);
         if ($c['conflict']) {
             throw ApiException::badRequest(
-                'Bentrok dengan ' . ($c['type'] === 'jadwal' ? 'jadwal' : 'peminjaman') . ' lain',
+                'Bentrok dengan '.($c['type'] === 'jadwal' ? 'jadwal' : 'peminjaman').' lain',
             );
         }
 
@@ -371,13 +375,14 @@ class SchedulesService
                 'newValue' => $existing->toArray(),
             ]);
         }
+
         return $existing;
     }
 
     public function remove(string $id, ?string $actorId = null): array
     {
         $existing = Schedule::query()->find($id);
-        if (!$existing) {
+        if (! $existing) {
             throw ApiException::notFound('Jadwal tidak ditemukan');
         }
         $oldValue = $existing->toArray();
@@ -392,15 +397,17 @@ class SchedulesService
                 'oldValue' => $oldValue,
             ]);
         }
+
         return ['ok' => true];
     }
 
     public function duplicate(string $id, array $params, ?string $actorId = null): Schedule
     {
         $src = Schedule::query()->find($id);
-        if (!$src) {
+        if (! $src) {
             throw ApiException::notFound('Jadwal tidak ditemukan');
         }
+
         // Catatan: seperti NestJS, duplicate tidak membawa daftar asisten.
         return $this->create([
             'labId' => $src->labId,
@@ -425,7 +432,7 @@ class SchedulesService
             $r = is_array($raw) ? $raw : [];
             try {
                 $lab = Lab::query()->where('kode', $r['labKode'] ?? null)->first();
-                if (!$lab) {
+                if (! $lab) {
                     throw ApiException::badRequest('Lab tidak ditemukan');
                 }
                 $pengampuNama = null;
@@ -457,6 +464,7 @@ class SchedulesService
                 $results[] = ['row' => $i + 1, 'status' => 'error', 'message' => $message !== '' ? $message : 'Gagal'];
             }
         }
+
         return $results;
     }
 }

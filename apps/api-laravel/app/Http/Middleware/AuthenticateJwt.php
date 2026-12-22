@@ -15,37 +15,36 @@ use Symfony\Component\HttpFoundation\Response;
  */
 class AuthenticateJwt
 {
-    public function __construct(private JwtService $jwt)
-    {
-    }
+    public function __construct(private JwtService $jwt) {}
 
     public function handle(Request $request, \Closure $next): Response
     {
         $token = $request->cookie('access_token');
-        if (!$token) {
+        if (! $token) {
             return $this->jsonError('Silakan masuk terlebih dahulu', 401);
         }
 
         $payload = $this->jwt->verify($token, 'ACCESS');
-        if (!$payload) {
+        if (! $payload) {
             return $this->jsonError('Sesi kedaluwarsa, silakan masuk kembali', 401);
         }
 
         $user = User::query()
             ->where('id', $payload['sub'] ?? null)
-            ->with('periode:id,status,tanggalSelesai,deletedAt')
+            ->with('periode:id,status,tanggalMulai,tanggalSelesai,deletedAt')
             ->first();
 
-        if (!$user || $user->deletedAt || $user->status !== 'ACTIVE') {
+        if (! $user || $user->deletedAt || $user->status !== 'ACTIVE') {
             return $this->jsonError('Akun tidak aktif', 401);
         }
 
         // Akun per-periode langsung kehilangan akses saat periodenya berakhir.
-        if (!UserScope::isPeriodeAkunAktif($user)) {
+        if (! UserScope::isPeriodeAkunAktif($user)) {
             $user->forceFill([
                 'status' => 'INACTIVE',
                 'periodeNonaktifAt' => now(),
             ])->save();
+
             return $this->jsonError('Periode akun Anda telah berakhir. Hubungi admin sistem.', 401);
         }
 

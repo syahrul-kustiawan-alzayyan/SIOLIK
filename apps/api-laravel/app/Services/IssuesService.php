@@ -3,9 +3,9 @@
 namespace App\Services;
 
 use App\Exceptions\ApiException;
+use App\Models\InventoryItem;
 use App\Models\Issue;
 use App\Models\IssueHistory;
-use App\Models\InventoryItem;
 use App\Models\Lab;
 use App\Models\Periode;
 use App\Models\Schedule;
@@ -32,16 +32,12 @@ class IssuesService
     public function __construct(
         private AuditService $audit,
         private NotificationsService $notif,
-    ) {
-    }
+    ) {}
 
-    /** ID periode akademik yang sedang aktif, dipakai untuk mengaitkan tiket baru. */
+    /** ID periode akademik yang sedang berjalan, dipakai untuk mengaitkan tiket baru. */
     private function currentPeriodeId(): ?string
     {
-        return Periode::query()
-            ->where('isCurrent', true)
-            ->whereNull('deletedAt')
-            ->value('id');
+        return Periode::idBerjalanSekarang();
     }
 
     /**
@@ -87,9 +83,9 @@ class IssuesService
             for ($j = 0; $j < 4; $j++) {
                 $suffix .= self::BASE36[random_int(0, 35)];
             }
-            $nomorTiket = 'KDL-' . $stamp . '-' . strtoupper($suffix);
+            $nomorTiket = 'KDL-'.$stamp.'-'.strtoupper($suffix);
             $exists = Issue::query()->where('nomorTiket', $nomorTiket)->exists();
-            if (!$exists) {
+            if (! $exists) {
                 return $nomorTiket;
             }
         }
@@ -105,26 +101,26 @@ class IssuesService
         $sub = $actor['sub'] ?? null;
         if ($role === 'INSTRUKTUR' && $sub) {
             $query->where('pelaporId', $sub);
-        } elseif (!empty($q['pelaporId'])) {
+        } elseif (! empty($q['pelaporId'])) {
             $query->where('pelaporId', $q['pelaporId']);
         }
         if ($role === 'KAPRODI') {
             $prodiId = $actor['prodiId'] ?? null;
-            if (!$prodiId) {
+            if (! $prodiId) {
                 throw ApiException::forbidden('Akun kaprodi belum terhubung dengan program studi.');
             }
             $this->applyKaprodiScope($query, $this->kaprodiIssueScope($prodiId), $prodiId);
         }
-        if (!empty($q['status'])) {
+        if (! empty($q['status'])) {
             $query->where('status', $q['status']);
         }
-        if (!empty($q['labId'])) {
+        if (! empty($q['labId'])) {
             $query->where('labId', $q['labId']);
         }
-        if (!empty($q['urgensi'])) {
+        if (! empty($q['urgensi'])) {
             $query->where('urgensi', $q['urgensi']);
         }
-        if (!empty($q['periodeId'])) {
+        if (! empty($q['periodeId'])) {
             $query->where('periodeId', $q['periodeId']);
         }
 
@@ -156,7 +152,7 @@ class IssuesService
                 'history' => fn ($q) => $q->orderBy('createdAt'),
             ])
             ->find($id);
-        if (!$issue || $issue->deletedAt) {
+        if (! $issue || $issue->deletedAt) {
             throw ApiException::notFound('Tiket tidak ditemukan');
         }
 
@@ -167,12 +163,12 @@ class IssuesService
         }
         if ($role === 'KAPRODI') {
             $prodiId = $actor['prodiId'] ?? null;
-            if (!$prodiId) {
+            if (! $prodiId) {
                 throw ApiException::forbidden('Akun kaprodi belum terhubung dengan program studi.');
             }
             $check = Issue::query()->where('id', $id)->whereNull('deletedAt');
             $this->applyKaprodiScope($check, $this->kaprodiIssueScope($prodiId), $prodiId);
-            if (!$check->exists()) {
+            if (! $check->exists()) {
                 throw ApiException::forbidden('Tidak berhak melihat tiket ini');
             }
         }
@@ -181,7 +177,7 @@ class IssuesService
         $actorIds = $history->pluck('actorId')->unique()->values()->all();
         $actors = $actorIds !== []
             ? User::query()->whereIn('id', $actorIds)->pluck('nama', 'id')
-            : new Collection();
+            : new Collection;
 
         $data = $issue->toArray();
         $data['history'] = $history->map(function (IssueHistory $h) use ($actors) {
@@ -202,8 +198,8 @@ class IssuesService
             'nomorTiket' => $nomorTiket,
             'pelaporId' => $actorId,
             'labId' => $data['labId'] ?? null,
-            'periodeId' => !empty($data['periodeId']) ? $data['periodeId'] : $this->currentPeriodeId(),
-            'itemId' => !empty($data['itemId']) ? $data['itemId'] : null,
+            'periodeId' => ! empty($data['periodeId']) ? $data['periodeId'] : $this->currentPeriodeId(),
+            'itemId' => ! empty($data['itemId']) ? $data['itemId'] : null,
             'kategori' => $data['kategori'] ?? null,
             'urgensi' => $urgensi,
             'deskripsi' => $data['deskripsi'] ?? null,
@@ -212,7 +208,7 @@ class IssuesService
             'dueAt' => Time::addDays(Time::todayJakarta(), self::SLA_DAYS[$urgensi] ?? 3),
         ]);
 
-        if (!empty($data['itemId'])) {
+        if (! empty($data['itemId'])) {
             InventoryItem::query()->where('id', $data['itemId'])->update(['kondisi' => 'RUSAK']);
         }
 
@@ -232,7 +228,7 @@ class IssuesService
         ]);
 
         foreach ($this->coordinatorIds() as $coordinatorId) {
-            $this->notif->create($coordinatorId, 'KENDALA_BARU', 'Kendala baru: ' . $issue->nomorTiket . ' (' . $issue->kategori . ')');
+            $this->notif->create($coordinatorId, 'KENDALA_BARU', 'Kendala baru: '.$issue->nomorTiket.' ('.$issue->kategori.')');
         }
 
         return $issue;
@@ -242,7 +238,7 @@ class IssuesService
     public function createPublic(array $data)
     {
         $lab = Lab::find($data['labId'] ?? null);
-        if (!$lab || $lab->deletedAt || $lab->status !== 'AKTIF') {
+        if (! $lab || $lab->deletedAt || $lab->status !== 'AKTIF') {
             throw ApiException::badRequest('Lab tidak tersedia');
         }
 
@@ -262,7 +258,7 @@ class IssuesService
             'emailPelapor' => $this->nullableTrim($data['email'] ?? null),
             'nim' => $this->nullableTrim($data['nim'] ?? null),
             'labId' => $data['labId'],
-            'periodeId' => !empty($data['periodeId']) ? $data['periodeId'] : $this->currentPeriodeId(),
+            'periodeId' => ! empty($data['periodeId']) ? $data['periodeId'] : $this->currentPeriodeId(),
             'kategori' => $data['kategori'] ?? null,
             'urgensi' => $urgensi,
             'deskripsi' => trim((string) ($data['deskripsi'] ?? '')),
@@ -284,7 +280,7 @@ class IssuesService
         ]);
 
         foreach ($this->coordinatorIds() as $coordinatorId) {
-            $this->notif->create($coordinatorId, 'KENDALA_BARU', 'Kendala publik: ' . $issue->nomorTiket . ' (' . $issue->kategori . ')');
+            $this->notif->create($coordinatorId, 'KENDALA_BARU', 'Kendala publik: '.$issue->nomorTiket.' ('.$issue->kategori.')');
         }
 
         return [
@@ -311,7 +307,7 @@ class IssuesService
         }
 
         // Harus ada setidaknya satu kunci pencarian
-        if (!$nomorTiket && !$email && !$nim) {
+        if (! $nomorTiket && ! $email && ! $nim) {
             throw ApiException::badRequest('Masukkan nomor tiket, email, atau NIM untuk mencari status.');
         }
 
@@ -342,7 +338,7 @@ class IssuesService
     public function verify(string $id, ?string $penanggungJawabId, ?string $catatan, string $actorId)
     {
         $issue = Issue::find($id);
-        if (!$issue) {
+        if (! $issue) {
             throw ApiException::notFound('Tiket tidak ditemukan');
         }
         if ($issue->status !== 'BARU') {
@@ -350,7 +346,7 @@ class IssuesService
         }
         if ($penanggungJawabId) {
             $assignee = User::find($penanggungJawabId);
-            if (!$assignee || $assignee->deletedAt) {
+            if (! $assignee || $assignee->deletedAt) {
                 throw ApiException::badRequest('Penanggung jawab tidak valid');
             }
         }
@@ -377,10 +373,10 @@ class IssuesService
         ]);
 
         if ($penanggungJawabId) {
-            $this->notif->create($penanggungJawabId, 'KENDALA_DITUGASKAN', 'Anda ditugaskan menangani ' . $issue->nomorTiket);
+            $this->notif->create($penanggungJawabId, 'KENDALA_DITUGASKAN', 'Anda ditugaskan menangani '.$issue->nomorTiket);
         }
         if ($issue->pelaporId) {
-            $this->notif->create($issue->pelaporId, 'KENDALA_DIVERIFIKASI', 'Kendala ' . $issue->nomorTiket . ' telah diverifikasi');
+            $this->notif->create($issue->pelaporId, 'KENDALA_DIVERIFIKASI', 'Kendala '.$issue->nomorTiket.' telah diverifikasi');
         }
 
         return $issue;
@@ -389,7 +385,7 @@ class IssuesService
     public function updateStatus(string $id, ?string $status, ?string $catatan, string $actorId)
     {
         $issue = Issue::find($id);
-        if (!$issue) {
+        if (! $issue) {
             throw ApiException::notFound('Tiket tidak ditemukan');
         }
         $oldStatus = $issue->status;
@@ -399,8 +395,8 @@ class IssuesService
             'SELESAI' => [],
             'BARU' => ['DIVERIFIKASI'],
         ];
-        if (!in_array($status, $allowed[$oldStatus] ?? [], true)) {
-            throw ApiException::badRequest('Transisi status dari ' . $oldStatus . ' ke ' . $status . ' tidak diizinkan');
+        if (! in_array($status, $allowed[$oldStatus] ?? [], true)) {
+            throw ApiException::badRequest('Transisi status dari '.$oldStatus.' ke '.$status.' tidak diizinkan');
         }
 
         $issue->status = $status;
@@ -426,7 +422,7 @@ class IssuesService
         ]);
 
         if ($issue->pelaporId) {
-            $this->notif->create($issue->pelaporId, 'KENDALA_STATUS', 'Kendala ' . $issue->nomorTiket . ' berstatus ' . $status);
+            $this->notif->create($issue->pelaporId, 'KENDALA_STATUS', 'Kendala '.$issue->nomorTiket.' berstatus '.$status);
         }
 
         return $issue;
@@ -435,7 +431,7 @@ class IssuesService
     public function reopen(string $id, ?string $catatan, array $actor)
     {
         $issue = Issue::find($id);
-        if (!$issue) {
+        if (! $issue) {
             throw ApiException::notFound('Tiket tidak ditemukan');
         }
         $sub = $actor['sub'] ?? null;
@@ -465,7 +461,7 @@ class IssuesService
         ]);
 
         foreach ($this->coordinatorIds() as $coordinatorId) {
-            $this->notif->create($coordinatorId, 'KENDALA_REOPEN', 'Kendala ' . $issue->nomorTiket . ' dibuka kembali');
+            $this->notif->create($coordinatorId, 'KENDALA_REOPEN', 'Kendala '.$issue->nomorTiket.' dibuka kembali');
         }
 
         return $issue;

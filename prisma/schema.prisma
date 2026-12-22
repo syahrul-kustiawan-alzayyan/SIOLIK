@@ -194,7 +194,6 @@ model Periode {
   tanggalMulai DateTime
   tanggalSelesai DateTime
   status      PeriodeStatus @default(AKTIF)
-  isCurrent   Boolean  @default(false)
   deletedAt   DateTime?
   createdAt   DateTime @default(now())
   updatedAt   DateTime @updatedAt
@@ -212,7 +211,6 @@ model Periode {
   jadwalTambahan JadwalTambahan[]
 
   @@index([kode])
-  @@index([isCurrent])
 }
 
 model Lab {
