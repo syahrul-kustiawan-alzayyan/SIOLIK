@@ -1,7 +1,7 @@
 # Konvensi Port NestJS → Laravel (SIOLIK API)
 
 Dokumen ini WAJIB dipatuhi saat memodul port dari `apps/api` (NestJS) ke
-`apps/api-laravel` (Laravel). Sumber NestJS adalah acuan perilaku; JANGAN
+`apps` (Laravel). Sumber NestJS adalah acuan perilaku; JANGAN
 mengarang endpoint, pesan error, atau aturan bisnis baru.
 
 ## Konteks
@@ -12,7 +12,7 @@ mengarang endpoint, pesan error, atau aturan bisnis baru.
   `MataKuliah`, `JadwalTambahan`, `AuditLog`, ...), kolom camelCase
   (`deletedAt`, `createdAt`, `jamMulai`, ...).
 - Frontend React kini dirender oleh Laravel lewat Inertia
-  (`apps/api-laravel/resources/js`): bentuk JSON respons harus tetap sama
+  (`apps/resources/js`): bentuk JSON respons harus tetap sama
   dengan port NestJS (key camelCase, termasuk relasi nested).
 
 ## Model

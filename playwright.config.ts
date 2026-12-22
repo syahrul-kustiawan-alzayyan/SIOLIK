@@ -37,7 +37,7 @@ export default defineConfig({
   webServer: [
     {
       command: "php artisan serve --port=8000 --no-reload",
-      cwd: "apps/api-laravel",
+      cwd: "apps",
       url: `${API_URL}/health`,
       reuseExistingServer: !isCI,
       timeout: 120_000,

@@ -20,7 +20,7 @@ Frontend dibangun dengan Vite dan dirender di server Laravel; produksi tidak mem
 
 ## Struktur
 
-- `apps/api-laravel` — aplikasi Laravel 13: API (`/api`), halaman Inertia + React, dan aset Vite
+- `apps` — aplikasi Laravel 13: API (`/api`), halaman Inertia + React, dan aset Vite
 - `packages/shared` — enum domain bersama untuk frontend
 - `prisma` — schema (sumber kebenaran skema database), migrasi, seed
 - `e2e` — pengujian Playwright terhadap aplikasi Laravel
@@ -59,7 +59,7 @@ Matikan dengan `scripts/stop-postgres.ps1`.
 ## Konfigurasi
 
 Salin `.env.example` menjadi `.env` di root (untuk Prisma/seed/E2E) dan
-`apps/api-laravel/.env.example` menjadi `apps/api-laravel/.env`:
+`apps/.env.example` menjadi `apps/.env`:
 
 ```env
 # .env (root)
@@ -67,7 +67,7 @@ DATABASE_URL="postgresql://labops:labops@localhost:5433/labops?schema=public"
 ```
 
 ```env
-# apps/api-laravel/.env (contoh — lihat apps/api-laravel/.env.example)
+# apps/.env (contoh — lihat apps/.env.example)
 APP_URL=http://localhost:8000
 INERTIA_SSR_ENABLED=false
 DB_CONNECTION=pgsql
@@ -86,7 +86,7 @@ PORT=8000
 
 ```powershell
 pnpm install
-pnpm api:install                          # composer install di apps/api-laravel (sekali saja)
+pnpm api:install                          # composer install di apps (sekali saja)
 pnpm exec prisma migrate deploy           # terapkan migrasi database yang ada
 pnpm db:generate                          # generate Prisma client
 pnpm db:seed
@@ -144,12 +144,12 @@ pnpm install
 pnpm --filter @labops/laravel build
 ```
 
-Perintah ini menghasilkan `apps/api-laravel/public/build/` (termasuk
+Perintah ini menghasilkan `apps/public/build/` (termasuk
 `manifest.json`) yang dipakai Inertia untuk memuat React/CSS/font.
 
 ### 2. Unggah ke cPanel
 
-1. Unggah isi `apps/api-laravel` ke direktori di luar `public_html`, misalnya
+1. Unggah isi `apps` ke direktori di luar `public_html`, misalnya
    `/home/USER/siolik`, **termasuk `public/build`** hasil build lokal.
 2. Jika Composer tersedia di cPanel, jalankan
    `composer install --no-dev --optimize-autoloader`; jika tidak, unggah juga
@@ -157,7 +157,7 @@ Perintah ini menghasilkan `apps/api-laravel/public/build/` (termasuk
 3. Arahkan **Document Root** domain/subdomain ke `/home/USER/siolik/public`.
    Jangan arahkan ke root proyek. `public/.htaccess` sudah mengatur rewrite ke
    `index.php`; pastikan `mod_rewrite` dan `AllowOverride All` aktif.
-4. Salin `apps/api-laravel/.env.example` menjadi `.env`, lalu sesuaikan:
+4. Salin `apps/.env.example` menjadi `.env`, lalu sesuaikan:
 
    ```env
    APP_ENV=production
@@ -194,7 +194,7 @@ Perintah ini menghasilkan `apps/api-laravel/public/build/` (termasuk
    ```
 
 Jangan menjalankan `vite`, `npm`, atau server Node di produksi. Untuk uji cepat
-lokal, `php apps/api-laravel/artisan serve --port=8000` sudah cukup setelah build.
+lokal, `php apps/artisan serve --port=8000` sudah cukup setelah build.
 
 ## Akun demo
 
@@ -502,7 +502,7 @@ Laporan HTML tersimpan di `playwright-report/`, artefak kegagalan di `test-resul
 
 - Semua tanggal operasional dinormalisasi ke `Asia/Jakarta`; nilai `hari` disimpan
   sebagai tengah malam UTC yang mewakili tanggal kalender Jakarta. Utilitas
-  bersama ada di `apps/api-laravel/app/Support/Time.php`.
+  bersama ada di `apps/app/Support/Time.php`.
 - Skema database tetap dikelola Prisma (`prisma/schema.prisma` adalah sumber
   kebenaran tabel & seed); API Laravel memakai tabel yang sama apa adanya
   (tanpa migrasi Laravel).
@@ -521,7 +521,7 @@ Laporan HTML tersimpan di `playwright-report/`, artefak kegagalan di `test-resul
 - Sinkronisasi akun per-periode menonaktifkan akun yang periodenya berakhir/
   nonaktif dan mengaktifkan kembali akun yang sebelumnya dinonaktifkan otomatis
   saat periodenya berjalan lagi, tanpa mengubah penonaktifan manual.
-- Penyimpanan berkas memakai driver lokal (`apps/api-laravel/public/uploads`,
+- Penyimpanan berkas memakai driver lokal (`apps/public/uploads`,
   disajikan pada `/uploads/:filename`) dengan whitelist tipe MIME dan ekstensi.
 - Sistem desain: CSS kustom bertema petrol/amber, bukan template admin generik.
 
@@ -535,5 +535,5 @@ Laporan HTML tersimpan di `playwright-report/`, artefak kegagalan di `test-resul
 | 3 — UI/UX | selesai | Sistem desain petrol/amber, rail shell, timetable, mobile nav, PWA |
 | 4 — QA | selesai | Playwright E2E desktop + mobile, build produksi, dokumentasi |
 | 5 — Prodi & periode | selesai | Role kaprodi, prodi, periode akademik, filter per periode |
-| 6 — Port API ke Laravel | selesai | `apps/api` (NestJS) diganti `apps/api-laravel` (Laravel 13); parity 124/124 endpoint; frontend tidak berubah |
+| 6 — Port API ke Laravel | selesai | `apps/api` (NestJS) diganti `apps` (Laravel 13); parity 124/124 endpoint; frontend tidak berubah |
 | 7 — Migrasi Inertia | selesai | Seluruh 38 halaman Next.js dipindahkan ke Laravel + Inertia/React; aplikasi tunggal siap deploy cPanel tanpa runtime Node |

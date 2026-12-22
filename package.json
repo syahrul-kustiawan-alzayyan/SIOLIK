@@ -3,10 +3,10 @@
   "private": true,
   "version": "0.1.0",
   "scripts": {
-    "dev": "cd apps/api-laravel && php artisan dev",
+    "dev": "cd apps && php artisan dev",
     "build": "pnpm --filter @labops/laravel build",
     "lint": "pnpm --filter @labops/laravel lint",
-    "test": "php apps/api-laravel/artisan test --compact",
+    "test": "php apps/artisan test --compact",
     "test:e2e": "playwright test",
     "test:e2e:ui": "playwright test --ui",
     "test:e2e:install": "playwright install chromium",
@@ -14,9 +14,9 @@
     "db:seed": "prisma db seed",
     "db:seed:attendance": "node prisma/seed_demo_attendance.js",
     "db:generate": "prisma generate",
-    "api:dev": "cd apps/api-laravel && php artisan serve --port=8000 --no-reload",
-    "api:schedule": "cd apps/api-laravel && php artisan schedule:work",
-    "api:install": "composer install --working-dir=apps/api-laravel"
+    "api:dev": "cd apps && php artisan serve --port=8000 --no-reload",
+    "api:schedule": "cd apps && php artisan schedule:work",
+    "api:install": "composer install --working-dir=apps"
   },
   "workspaces": [
     "apps/*",

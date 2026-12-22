@@ -20,9 +20,9 @@ runtime Node.js**.
 # dari root proyek
 pnpm install
 pnpm --filter @labops/laravel build
-copy apps\api-laravel\.env.example apps\api-laravel\.env
+copy apps\.env.example apps\.env
 
-cd apps/api-laravel
+cd apps
 php artisan key:generate
 php artisan serve --port=8000
 ```
@@ -61,7 +61,7 @@ php artisan schedule:work
 
 Build aset di lokal (`pnpm --filter @labops/laravel build`), unggah proyek
 termasuk `public/build` dan `vendor` (atau jalankan `composer install --no-dev`
-di server), lalu arahkan document root ke `apps/api-laravel/public`. Set
+di server), lalu arahkan document root ke `apps/public`. Set
 `INERTIA_SSR_ENABLED=false` di `.env`; detail langkah lengkap ada di README
 root. Tidak perlu menjalankan Node/Vite di server.
 
