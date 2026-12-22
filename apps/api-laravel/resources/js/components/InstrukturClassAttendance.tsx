@@ -683,12 +683,12 @@ export default function InstrukturClassAttendance({
                                   {initials(m.nama)}
                                 </span>
                                 <div className="team-member-info">
-                                  <strong>{m.nama}</strong>
+                                  <strong>{m.nama ?? "-"}</strong>
                                   <span>Status kehadiran</span>
                                 </div>
                                 <select
                                   className="input team-status-select"
-                                  aria-label={`Status ${m.nama}`}
+                                  aria-label={`Status ${m.nama ?? "-"}`}
                                   value={editStatus[m.attendanceId] || m.status}
                                   onChange={(e) =>
                                     setEditStatus((prev) => ({
@@ -761,7 +761,7 @@ export default function InstrukturClassAttendance({
                                 className={`class-member ${
                                   m.status === "HADIR" ? "is-present" : "is-absent"
                                 }`}
-                                title={`${m.nama} · ${
+                                title={`${m.nama ?? "-"} · ${
                                   m.status === "HADIR" ? "Hadir" : "Tidak hadir"
                                 }`}
                               >

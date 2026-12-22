@@ -1,5 +1,6 @@
-/** Dua huruf awal nama untuk avatar. */
-export function initials(name: string) {
+/** Dua huruf awal nama untuk avatar. Aman untuk nama null/undefined. */
+export function initials(name?: string | null) {
+  if (!name) return "";
   return name
     .replace(/[^\p{L}\s]/gu, "")
     .split(/\s+/)
