@@ -48,12 +48,16 @@ class SecurityHeaders
         }
 
         // Dev: izinkan Vite/HMR (script inline + websocket) tanpa membuka origin asing.
+        // Port Vite harus eksplisit; Vite diarahkan ke 127.0.0.1 lewat vite.config.js
+        // karena host IPv6 literal bermasalah di beberapa implementasi CSP.
+        $vite = 'http://localhost:5173 http://127.0.0.1:5173';
+
         return "default-src 'self'; "
-            ."script-src 'self' 'unsafe-inline' 'unsafe-eval' http://localhost:* http://127.0.0.1:* http://[::1]:*; "
-            ."style-src 'self' 'unsafe-inline'; "
+            ."script-src 'self' 'unsafe-inline' 'unsafe-eval' {$vite}; "
+            ."style-src 'self' 'unsafe-inline' {$vite}; "
             ."img-src 'self' data: blob:; "
             ."font-src 'self' data:; "
-            ."connect-src 'self' ws: wss: http://localhost:* http://127.0.0.1:* http://[::1]:*; "
+            ."connect-src 'self' ws: wss: {$vite}; "
             ."frame-ancestors 'none'; "
             ."base-uri 'self'; "
             ."form-action 'self'; "

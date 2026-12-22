@@ -24,6 +24,10 @@ export default defineConfig({
         },
     },
     server: {
+        // IPv4 eksplisit agar hot file memakai http://127.0.0.1:5173.
+        // Host IPv6 literal sulit dinyatakan di CSP dan browser bisa
+        // memblokir aset Vite ketika halaman dibuka lewat 127.0.0.1.
+        host: '127.0.0.1',
         watch: {
             ignored: ['**/storage/framework/views/**'],
         },
