@@ -7737,6 +7737,9 @@ select.mk-input {
 .ui-modal[data-tone="danger"] .ui-modal-head {
   border-top-color: var(--danger);
 }
+.ui-modal[data-tone="ok"] .ui-modal-head {
+  border-top-color: var(--ok);
+}
 .ui-modal-heading {
   min-width: 0;
   flex: 1 1 auto;
@@ -7753,6 +7756,9 @@ select.mk-input {
 }
 .ui-modal[data-tone="danger"] .ui-modal-eyebrow {
   color: var(--danger);
+}
+.ui-modal[data-tone="ok"] .ui-modal-eyebrow {
+  color: var(--ok);
 }
 .ui-modal-title {
   margin: 0;
@@ -7825,6 +7831,11 @@ select.mk-input {
   border-color: rgba(192, 52, 43, 0.16);
   background: var(--danger-050);
   color: var(--danger);
+}
+.ui-confirm-icon.ok {
+  border-color: rgba(15, 122, 90, 0.18);
+  background: var(--ok-050);
+  color: var(--ok);
 }
 .ui-confirm-copy {
   font-size: 14px;

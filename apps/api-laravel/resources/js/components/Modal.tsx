@@ -4,7 +4,7 @@ import { useCallback, useEffect, useId, useRef, useState } from "react";
 import { Icon } from "@/components/Icon";
 
 export type ModalSize = "sm" | "md" | "lg" | "xl";
-export type ModalTone = "default" | "danger";
+export type ModalTone = "default" | "danger" | "ok";
 
 type ModalProps = {
   open: boolean;

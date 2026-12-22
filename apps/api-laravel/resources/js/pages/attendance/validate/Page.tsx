@@ -3,7 +3,9 @@
 import { useEffect, useRef, useState } from "react";
 import { api } from "@/lib/api";
 import { Icon } from "@/components/Icon";
-import { BrandIcon } from "@/components/Brand";
+import { PublicShell } from "@/components/PublicShell";
+import { PublicPageHero } from "@/components/PublicPageHero";
+import { Modal } from "@/components/Modal";
 import { RoleBadge } from "@/components/RoleBadge";
 import { sortPengajar } from "@/lib/sort-pengajar";
 import { initials } from "@/lib/format";
@@ -56,7 +58,7 @@ function formatTime(value?: string | null) {
   });
 }
 
-/** Halaman validasi absensi QR untuk KM kelas: tanpa login, dioptimalkan untuk ponsel. */
+/** Halaman validasi absensi QR untuk KM kelas: tanpa login, setema halaman informasi. */
 export default function ValidateAttendancePage() {
   const [qrToken, setQrToken] = useState("");
   const [result, setResult] = useState<ValidationResult | null>(null);
@@ -64,6 +66,7 @@ export default function ValidateAttendancePage() {
   const [loading, setLoading] = useState(false);
   const [manualOpen, setManualOpen] = useState(false);
   const [msg, setMsg] = useState<string | null>(null);
+  const [successOpen, setSuccessOpen] = useState(false);
   const [today, setToday] = useState("");
 
   useEffect(() => {
@@ -97,6 +100,7 @@ export default function ValidateAttendancePage() {
     if (!value) return;
     setMsg(null);
     setResult(null);
+    setSuccessOpen(false);
     setLoading(true);
     try {
       const data = await api<ValidationResult>("/attendance/validate", {
@@ -137,6 +141,7 @@ export default function ValidateAttendancePage() {
             }
           : prev,
       );
+      setSuccessOpen(true);
     } catch (e: any) {
       setMsg(e.message);
     } finally {
@@ -148,6 +153,8 @@ export default function ValidateAttendancePage() {
     setResult(null);
     setQrToken("");
     setMsg(null);
+    setManualOpen(false);
+    setSuccessOpen(false);
   }
 
   const members = sortPengajar(result?.members ?? []);
@@ -157,21 +164,18 @@ export default function ValidateAttendancePage() {
   const sesi = result?.sesi;
 
   return (
-    <div className="kmv">
-      <header className="topbar kmv-topbar">
-        <div className="topbar-context">
-          <span className="kmv-brand-ico" aria-hidden="true">
-            <BrandIcon size={24} priority />
-          </span>
-          <span className="topbar-title">Validasi KM</span>
-          {today && <span className="topbar-date">{today}</span>}
-        </div>
+    <PublicShell>
+      <PublicPageHero
+        eyebrow="Kehadiran praktikum"
+        title="Validasi KM kelas"
+        note="Halaman ini dibuka oleh KM kelas saat memindai QR sesi dari instruktur. Tidak perlu masuk — periksa daftar tim, lalu konfirmasi kehadiran."
+      >
         <span className="badge badge-plain">
           <Icon name="shield" size={12} /> Tanpa login
         </span>
-      </header>
+      </PublicPageHero>
 
-      <main className="kmv-main">
+      <section className="feature-band info-body">
         <div className="kmv-wrap">
           {msg && (
             <div className="alert alert-danger" role="alert">
@@ -181,79 +185,82 @@ export default function ValidateAttendancePage() {
 
           {!result ? (
             <>
-              <div className="page-header kmv-page-head">
-                <div>
-                  <h1 className="page-title">{loading ? "Memeriksa QR…" : "Pindai QR dari instruktur"}</h1>
-                  <p className="page-subtitle">
-                    {loading
-                      ? "Sebentar, data sesi dan kehadiran tim sedang dimuat."
-                      : "KM kelas memvalidasi kehadiran tim pengajar lewat QR code sesi yang ditampilkan instruktur."}
-                  </p>
-                </div>
-              </div>
-
-              {loading ? (
-                <div className="card kmv-loading" role="status" aria-live="polite">
-                  <span className="kmv-spinner" aria-hidden="true" />
-                  <p>Memeriksa token QR…</p>
-                </div>
-              ) : (
-                <div className="card">
-                  <div className="kmv-scan">
-                    <span className="kmv-scan-visual" aria-hidden="true">
-                      <Icon name="qr" size={26} />
-                    </span>
-                    <div>
-                      <h2 className="card-title">Buka lewat kamera ponsel</h2>
-                      <p className="card-note">
-                        Arahkan kamera ponsel ke QR code sesi di layar lab. Tautan hasil pindai langsung membuka
-                        halaman ini lengkap dengan data kehadiran tim.
-                      </p>
-                    </div>
+              <div className="card">
+                <div className="card-head">
+                  <div>
+                    <h2 className="card-title">{loading ? "Memeriksa QR…" : "Pindai QR dari instruktur"}</h2>
+                    <p className="card-note">
+                      {loading
+                        ? "Sebentar, data sesi dan kehadiran tim sedang dimuat."
+                        : "Arahkan kamera ponsel ke QR code sesi di layar lab. Tautan hasil pindai langsung membuka halaman ini."}
+                    </p>
                   </div>
-
-                  {manualOpen ? (
-                    <form
-                      className="kmv-manual"
-                      onSubmit={(e) => {
-                        e.preventDefault();
-                        verify(qrToken);
-                      }}
-                    >
-                      <div className="field">
-                        <label htmlFor="kmv-token">Token QR</label>
-                        <input
-                          id="kmv-token"
-                          className="input"
-                          value={qrToken}
-                          onChange={(e) => setQrToken(e.target.value)}
-                          placeholder="Tempel token dari QR"
-                          autoCapitalize="none"
-                          autoCorrect="off"
-                          spellCheck={false}
-                          autoComplete="off"
-                          inputMode="text"
-                          required
-                        />
-                        <span className="field-hint">
-                          Isian ini hanya cadangan bila tautan QR tidak membawa token.
-                        </span>
-                      </div>
-                      <button className="btn btn-full" type="submit" disabled={!qrToken.trim()}>
-                        <Icon name="qr" size={15} /> Verifikasi token
-                      </button>
-                    </form>
-                  ) : (
-                    <button
-                      type="button"
-                      className="btn btn-secondary btn-full"
-                      onClick={() => setManualOpen(true)}
-                    >
-                      <Icon name="qr" size={15} /> Masukkan token manual
-                    </button>
-                  )}
+                  <span className="badge badge-plain">{today}</span>
                 </div>
-              )}
+
+                {loading ? (
+                  <div className="kmv-loading" role="status" aria-live="polite">
+                    <span className="kmv-spinner" aria-hidden="true" />
+                    <p>Memeriksa token QR…</p>
+                  </div>
+                ) : (
+                  <>
+                    <div className="kmv-scan">
+                      <span className="kmv-scan-visual" aria-hidden="true">
+                        <Icon name="qr" size={26} />
+                      </span>
+                      <div>
+                        <h3 className="card-title">Buka lewat kamera ponsel</h3>
+                        <p className="card-note">
+                          QR code berisi tautan aman ke halaman ini. Setelah dipindai, token diverifikasi otomatis
+                          dan daftar tim pengajar tampil untuk diperiksa.
+                        </p>
+                      </div>
+                    </div>
+
+                    {manualOpen ? (
+                      <form
+                        className="kmv-manual"
+                        onSubmit={(e) => {
+                          e.preventDefault();
+                          verify(qrToken);
+                        }}
+                      >
+                        <div className="field">
+                          <label htmlFor="kmv-token">Token QR</label>
+                          <input
+                            id="kmv-token"
+                            className="input"
+                            value={qrToken}
+                            onChange={(e) => setQrToken(e.target.value)}
+                            placeholder="Tempel token dari QR"
+                            autoCapitalize="none"
+                            autoCorrect="off"
+                            spellCheck={false}
+                            autoComplete="off"
+                            inputMode="text"
+                            required
+                          />
+                          <span className="field-hint">
+                            Isian ini hanya cadangan bila tautan QR tidak membawa token.
+                          </span>
+                        </div>
+                        <button className="btn btn-full" type="submit" disabled={!qrToken.trim()}>
+                          <Icon name="qr" size={15} /> Verifikasi token
+                        </button>
+                      </form>
+                    ) : (
+                      <button
+                        type="button"
+                        className="btn btn-secondary btn-full"
+                        onClick={() => setManualOpen(true)}
+                      >
+                        <Icon name="qr" size={15} /> Masukkan token manual
+                      </button>
+                    )}
+                  </>
+                )}
+              </div>
 
               <div className="card">
                 <h2 className="card-title">Cara validasi</h2>
@@ -439,7 +446,62 @@ export default function ValidateAttendancePage() {
             </>
           )}
         </div>
-      </main>
-    </div>
+
+        {successOpen && result && (
+          <Modal
+            open
+            onClose={() => setSuccessOpen(false)}
+            title="Validasi berhasil"
+            eyebrow="Kehadiran tercatat"
+            subtitle={
+              <>
+                Kehadiran tim pengajar untuk <strong>{result.sesi?.mataKuliah}</strong>
+                {result.pertemuanKe != null ? ` (pertemuan ${result.pertemuanKe})` : ""} sudah
+                dikonfirmasi.
+              </>
+            }
+            size="sm"
+            tone="ok"
+            footer={
+              <>
+                <button
+                  type="button"
+                  className="btn btn-secondary"
+                  onClick={() => {
+                    setSuccessOpen(false);
+                    reset();
+                  }}
+                >
+                  Validasi QR lain
+                </button>
+                <button data-autofocus type="button" className="btn" onClick={() => setSuccessOpen(false)}>
+                  Selesai
+                </button>
+              </>
+            }
+          >
+            <div className="ui-confirm">
+              <span className="ui-confirm-icon ok" aria-hidden="true">
+                <Icon name="check" size={20} strokeWidth={2.5} />
+              </span>
+              <div className="ui-confirm-copy">
+                <div className="validate-detail">
+                  <div className="validate-field">
+                    <span className="validate-label">Hadir</span>
+                    <span className="validate-value">
+                      {totalHadir} dari {totalMembers} anggota
+                    </span>
+                  </div>
+                  <div className="validate-field">
+                    <span className="validate-label">Waktu scan</span>
+                    <span className="validate-value">{formatTime(result.scannedAt)}</span>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </Modal>
+        )}
+      </section>
+    </PublicShell>
   );
 }
