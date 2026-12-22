@@ -355,8 +355,11 @@ export default function InsentifPage() {
       if (!pertemuan.length) continue;
 
       // Pisahkan peran sejak awal: satu orang yang pernah menjadi instruktur
-      // dan asisten tidak digabung dalam satu grup.
-      const key = `${row.user.id}|${row.peran}`;
+      // dan asisten tidak digabung dalam satu grup. Asisten dosen tidak punya
+      // user id, jadi pakai nama sebagai identitas pengganti.
+      const key = row.user.id
+        ? `${row.user.id}|${row.peran}`
+        : `${row.user.nama}|${row.peran}`;
       let person = map.get(key);
       if (!person) {
         person = {
@@ -439,7 +442,7 @@ export default function InsentifPage() {
     let totalTransport = 0;
     let belumDiaturCount = 0;
     for (const person of people) {
-      userIds.add(person.user.id);
+      if (person.user.id) userIds.add(person.user.id);
       totalPertemuan += person.pertemuanCount;
       totalNominal += person.total;
       totalTransport += person.transportTotal;
@@ -534,11 +537,11 @@ export default function InsentifPage() {
                   <td colSpan={tableColspan}>
                     <div className="insentif-person-head">
                       <span className="insentif-avatar" aria-hidden="true">
-                        {person.user.nama.slice(0, 1).toUpperCase()}
+                        {person.user.nama ? person.user.nama.slice(0, 1).toUpperCase() : "-"}
                       </span>
                       <span className="insentif-person-id">
                         <strong>{person.user.nama}</strong>
-                        <span className="krec-sub">{person.user.email}</span>
+                        <span className="krec-sub">{person.user.email || "-"}</span>
                       </span>
                       {showProdiFilter && (
                         <span className="insentif-person-prodi">{person.prodi?.nama || "-"}</span>

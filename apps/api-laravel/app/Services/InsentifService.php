@@ -490,7 +490,15 @@ class InsentifService
             $query->whereHas('sesi', fn ($sesi) => $sesi->where('mataKuliahId', $course->id));
         }
         if (! empty($scope['selfId'])) {
-            $query->where('userId', $scope['selfId']);
+            // Instruktur melihat barisnya sendiri (userId) dan baris asisten
+            // dosen (userId null) dari mata kuliah yang ia ampu.
+            $query->where(function ($q) use ($scope) {
+                $q->where('Attendance.userId', $scope['selfId'])
+                    ->orWhere(function ($q2) use ($scope) {
+                        $q2->whereNull('Attendance.userId')
+                            ->whereHas('sesi.course', fn ($c) => $c->where('instrukturId', $scope['selfId']));
+                    });
+            });
         }
 
         if (! empty($q['bulan'])) {
