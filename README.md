@@ -7,6 +7,7 @@ Frontend dibangun dengan Vite dan dirender di server Laravel; produksi tidak mem
 ## Fitur
 
 - **Jadwal lab** — peta lab × jam, filter per lab/hari/semester, pencegahan konflik sesi.
+- **Jadwal tambahan** — pengajuan jadwal pengganti/tambahan, persetujuan koordinator, dan tampil sebagai jadwal sekali pakai.
 - **Peminjaman** — pengajuan, pengecekan slot otomatis, persetujuan koordinator, penolakan dengan alasan, pembatalan, penyelesaian. Pengajuan juga bisa dilakukan tanpa akun lewat halaman publik.
 - **Kendala** — tiket bernomor, penanggung jawab, riwayat status, tenggat SLA per urgensi, lampiran foto. Pelaporan juga tersedia tanpa akun.
 - **Absensi** — token QR per sesi (berlaku 15 menit), QR statis lab sebagai cadangan, peserta kelas terdaftar, rekap dan koreksi sebelum divalidasi KM, serta persetujuan kaprodi per pertemuan sebelum masuk insentif.
@@ -85,9 +86,10 @@ PORT=8000
 
 ```powershell
 pnpm install
-pnpm db:migrate
-pnpm db:seed
 pnpm api:install                          # composer install di apps/api-laravel (sekali saja)
+pnpm exec prisma migrate deploy           # terapkan migrasi database yang ada
+pnpm db:generate                          # generate Prisma client
+pnpm db:seed
 pnpm --filter @labops/laravel build       # bangun aset Vite
 pnpm api:dev                              # Laravel + Inertia di http://127.0.0.1:8000
 ```
@@ -238,6 +240,7 @@ rekrutmen/insentif, bukan sebagai `User.role`.
 | --- | --- | --- |
 | `/` | publik | Landing + peta jadwal lab |
 | `/login` | publik | Masuk, tombol akun demo |
+| `/informasi/galeri` | publik | Galeri foto & dokumentasi laboratorium |
 | `/informasi/jadwal` | publik | Jadwal lab terbuka |
 | `/informasi/peminjaman` | publik | Pengajuan peminjaman tanpa login |
 | `/informasi/kendala` | publik | Pelaporan kendala tanpa login |
@@ -246,17 +249,23 @@ rekrutmen/insentif, bukan sebagai `User.role`.
 | `/koordinator` | admin, koordinator | Dasbor khusus koordinator |
 | `/kaprodi` | admin, kaprodi | Dasbor program studi |
 | `/instruktur` | instruktur | Dasbor pengajar |
+| `/instruktur/matakuliah` | instruktur | Mata kuliah yang diampu |
 | `/schedules` | semua peran | Jadwal lab, filter, detail sesi |
+| `/jadwal-tambahan` | admin, koordinator, instruktur | Pengajuan & persetujuan jadwal tambahan |
 | `/bookings` | admin, koordinator, instruktur | Pengajuan & persetujuan peminjaman |
 | `/issues` | admin, koordinator, kaprodi | Tiket kendala, triage, riwayat |
 | `/attendance` | admin, kaprodi, instruktur | Scan QR sesi, rekap |
 | `/attendance/admin` | admin | Statistik & rekap absensi |
-| `/attendance/validate` | semua peran | Hanya dibuka dari QR KM kelas; tanpa menu |
+| `/attendance/class/:courseId/:kelas` | admin, kaprodi, instruktur | Kelas absensi & riwayat sesi |
+| `/attendance/class/:courseId/:kelas/sesi` | admin, kaprodi, instruktur | Buat sesi absensi |
+| `/attendance/rekap/:courseId` | admin, kaprodi, instruktur | Rekap absensi mata kuliah |
+| `/attendance/validate` | publik (dari QR KM) | Halaman validasi QR KM kelas; tanpa menu |
 | `/inventory` | admin, koordinator | Aset, kondisi, mutasi |
 | `/staff` | admin, koordinator, kaprodi | Instruktur, asisten & dosen pengampu |
 | `/dosen` | admin, koordinator, kaprodi | Daftar dosen pengampu, prodi, dan mata kuliah |
 | `/recruitment` | admin, koordinator, kaprodi | Periode & lamaran asisten |
 | `/notifications` | semua peran | Daftar notifikasi |
+| `/profile` | semua peran | Profil dan ganti kata sandi |
 | `/courses` | admin, koordinator, kaprodi | Manajemen mata kuliah & kelas |
 | `/labs` | admin, koordinator | Manajemen lab & token QR |
 | `/reports` | admin | Laporan & analitik |
@@ -264,29 +273,41 @@ rekrutmen/insentif, bukan sebagai `User.role`.
 | `/insentif` | admin, kaprodi, instruktur | Rekap insentif, tarif, ekspor Excel |
 | `/audit` | admin | Jejak audit |
 | `/users` | admin | Manajemen pengguna |
+| `/periode` | admin | Manajemen periode akademik |
+| `/bugs` | admin | Pantau bug sistem |
+| `/konten` | admin | Kelola konten halaman publik |
+| `/pengaturan` | admin | Pengaturan situs |
 
 ## Endpoint API
 
 API Laravel memvalidasi JWT (cookie `access_token`) lalu mengecek ulang status
 pengguna ke database lewat middleware `auth.jwt`. Middleware `roles:...`
-membatasi akses per peran. Endpoint di bawah `/public/*` tidak memakai guard.
-Path di bawah ini identik dengan API sebelumnya, sehingga frontend tidak berubah.
+membatasi akses per peran. Semua path di bawah ini dipanggil dengan prefix
+`/api` (mis. `/api/auth/login`). Endpoint `/api/public/*`, `GET /labs`,
+`GET /labs/:id`, `GET /schedules`, `GET /schedules/:id`, serta validasi absensi
+`POST /attendance/validate` dan `/attendance/validate/confirm` tidak memakai
+guard. Path API identik dengan implementasi sebelumnya.
 
 ### Auth
 - `POST /auth/login` `{ email, password }`
 - `POST /auth/refresh`
 - `POST /auth/logout`
 - `GET  /auth/me`
+- `GET  /auth/profile`
+- `PATCH /auth/profile` `{ nama, email }`
+- `PATCH /auth/password` `{ currentPassword, newPassword }`
 
 ### Users
-- `GET  /users?search=&role=&status=&page=&pageSize=`
+- `GET  /users?search=&role=&status=&periodeId=&page=&pageSize=`
 - `GET  /users/dosen` — daftar dosen (data teks mata kuliah) + prodi & mata kuliah yang diampu (kaprodi otomatis dibatasi ke prodinya)
 - `GET  /users/:id`
 - `POST /users` `{ nama, email, password, role?, periodeId? }`
 - `PUT  /users/:id`
 - `PATCH /users/:id/deactivate`
+- `PATCH /users/:id/activate`
 - `PATCH /users/:id/reset-password` `{ password }`
 - `POST /users/import` `{ rows: [...] }`
+- `POST /users/periode-sync` — sinkronkan status akun per-periode dengan periode berjalan
 
 ### Prodi
 - `GET  /prodi`
@@ -297,11 +318,11 @@ Path di bawah ini identik dengan API sebelumnya, sehingga frontend tidak berubah
 - `POST /prodi/:id/kaprodi`
 
 ### Periode
-- `GET  /periode`
-- `GET  /periode/:id`
-- `POST /periode`
-- `PUT  /periode/:id`
-- `DELETE /periode/:id`
+- `GET  /periode` — semua pengguna terautentikasi; tiap item memuat `berjalan`
+- `GET  /periode/:id` — admin sistem
+- `POST /periode` — admin sistem
+- `PUT  /periode/:id` — admin sistem (`kode` tidak dapat diubah)
+- `DELETE /periode/:id` — admin sistem; ditolak bila masih memiliki data terkait
 
 ### Labs
 - `GET  /labs`
@@ -354,8 +375,11 @@ Path di bawah ini identik dengan API sebelumnya, sehingga frontend tidak berubah
 - `POST /attendance/instruktur/session` — buat sesi absensi instruktur
 - `PATCH /attendance/instruktur/sessions/:sesiId`
 - `POST /attendance/instruktur/sessions/:sesiId/qr` — tampilkan ulang QR validasi
-- `POST /attendance/validate` — pindai QR validasi KM
-- `POST /attendance/validate/confirm`
+- `GET  /attendance/instruktur/sessions/:sesiId/status`
+- `DELETE /attendance/instruktur/sessions/:sesiId`
+- `POST /attendance/validate` — pindai QR validasi KM (publik)
+- `POST /attendance/validate/confirm` — konfirmasi validasi KM (publik)
+- `GET  /attendance/kaprodi/recap`
 - `POST /attendance/kaprodi/validate` `{ attendanceId, validated }` — setujui atau batalkan validasi kaprodi per baris pertemuan
 - `POST /attendance/kaprodi/validate-session` `{ sesiId, tanggal, pertemuanKe, validated }` — setujui atau batalkan seluruh pengajar eligible pada satu pertemuan
 - `GET  /attendance/recap/:sesiId`
@@ -365,6 +389,7 @@ Path di bawah ini identik dengan API sebelumnya, sehingga frontend tidak berubah
 - `GET  /attendance/admin/stats`
 - `GET  /attendance/admin/courses`
 - `GET  /attendance/admin/courses/:courseId`
+- `POST /attendance/admin/adjust` — koreksi absensi oleh admin sistem
 - `GET  /attendance/instruktur/courses`
 - `GET  /attendance/instruktur/sessions`
 
@@ -409,7 +434,24 @@ Path di bawah ini identik dengan API sebelumnya, sehingga frontend tidak berubah
 - `GET  /recruitment/applications/mine`
 - `POST /recruitment/applications`
 - `PATCH /recruitment/applications/:id/status` `{ status, catatan? }`
-- `PATCH /recruitment/applications/:id/interview` `{ tanggal }`
+- `PATCH /recruitment/applications/:id/process` `{ catatan? }` — tandai lamaran masuk tahap proses
+
+### Konten, bug, jadwal tambahan
+- `GET  /content` — konten halaman publik (admin sistem)
+- `PUT  /content` — simpan konten halaman publik (admin sistem)
+- `GET  /content/settings` — pengaturan situs (admin sistem)
+- `PUT  /content/settings` — simpan pengaturan situs (admin sistem)
+- `GET  /system-bugs?status=&severity=&search=&page=&limit=`
+- `GET  /system-bugs/stats`
+- `POST /system-bugs` `{ title, description, severity?, page?, errorMessage?, reportedByName?, stackTrace? }` — lapor bug (admin, koordinator, instruktur)
+- `GET  /system-bugs/:id`
+- `PATCH /system-bugs/:id/status` `{ status }`
+- `PATCH /system-bugs/:id/resolve` `{ note? }`
+- `DELETE /system-bugs/:id`
+- `GET  /jadwal-tambahan?status=&periodeId=&limit=&offset=` — admin/koordinator melihat semua, instruktur melihat ajuan sendiri
+- `POST /jadwal-tambahan?periodeId=` — ajukan jadwal tambahan (admin, instruktur)
+- `PATCH /jadwal-tambahan/:id/setujui` `{ catatan? }` — setujui pengajuan (admin, koordinator)
+- `PATCH /jadwal-tambahan/:id/tolak` `{ alasan }` — tolak pengajuan (admin, koordinator)
 
 ### Notifications, audit, files
 - `GET  /notifications`
@@ -423,10 +465,14 @@ Path di bawah ini identik dengan API sebelumnya, sehingga frontend tidak berubah
 ### Endpoint publik (tanpa guard)
 - `GET  /public/bookings/availability?labId=&tanggal=&jamMulai=&jamSelesai=`
 - `POST /public/bookings` — pengajuan tanpa akun
-- `GET  /public/bookings/status/:kode?email=` — cek status pengajuan
+- `GET  /public/bookings/status?kode=&email=` — cek status pengajuan
 - `POST /public/issues` — laporan kendala tanpa akun
+- `GET  /public/issues/status?nomorTiket=&email=&nim=` — cek status kendala
 - `GET  /public/recruitment/periods`
 - `POST /public/recruitment/applications` — lamaran tanpa akun
+- `GET  /public/recruitment/status?email=&nim=` — cek status lamaran
+- `GET  /public/content` — konten halaman publik
+- `GET  /public/settings` — pengaturan situs publik
 - `POST /public/files/upload` — unggah berkas lamaran
 
 Berkas unggahan disajikan lewat `GET /uploads/:filename`.
@@ -467,6 +513,14 @@ Laporan HTML tersimpan di `playwright-report/`, artefak kegagalan di `test-resul
   bukan akun pengguna; nama keduanya disimpan sebagai data teks pada mata kuliah
   dan jadwal, lalu ditampilkan di UI.
 - Persetujuan peminjaman berjalan dalam transaksi dan memeriksa konflik jadwal.
+- Periode berjalan ditentukan otomatis: `status = AKTIF`, belum dihapus, dan
+  tanggal hari ini (kalender `Asia/Jakarta`) berada dalam rentang
+  `tanggalMulai`–`tanggalSelesai` secara inklusif. Tidak ada penanda periode
+  aktif manual (`isCurrent`). Instruktur selalu mengikuti periode berjalan;
+  peran lain dapat memilih periode tampilan di sidebar (pilihan lokal).
+- Sinkronisasi akun per-periode menonaktifkan akun yang periodenya berakhir/
+  nonaktif dan mengaktifkan kembali akun yang sebelumnya dinonaktifkan otomatis
+  saat periodenya berjalan lagi, tanpa mengubah penonaktifan manual.
 - Penyimpanan berkas memakai driver lokal (`apps/api-laravel/public/uploads`,
   disajikan pada `/uploads/:filename`) dengan whitelist tipe MIME dan ekstensi.
 - Sistem desain: CSS kustom bertema petrol/amber, bukan template admin generik.

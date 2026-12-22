@@ -72,8 +72,12 @@ root. Tidak perlu menjalankan Node/Vite di server.
 - CORS: origin dari `WEB_ORIGIN` (default `APP_URL` / `http://localhost:8000`)
   dengan credentials. Pada produksi frontend dan API berada di origin yang sama.
 - Bentuk JSON respons mengikuti Prisma `include`/`select` (key camelCase),
-  termasuk field turunan seperti `periodeAktif`, `asisten`, `actorNama`, dan
+  termasuk field turunan seperti `periodeAktif` (status akun terhadap periode
+  berjalan), `berjalan` (pada data periode), `asisten`, `actorNama`, dan
   `_count`.
+- Periode berjalan dihitung dari `status = AKTIF`, belum dihapus, dan tanggal
+  hari ini (`Asia/Jakarta`) dalam rentang `tanggalMulai`–`tanggalSelesai`
+  inklusif; tidak ada penanda periode aktif manual.
 - Unggahan berkas tersimpan di `public/uploads/` dan disajikan pada
   `/uploads/<nama>`; path relatif diubah menjadi URL absolut same-origin oleh
   `fileUrl()` di frontend agar tautan Excel berfungsi.
