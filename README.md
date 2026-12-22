@@ -115,7 +115,7 @@ Buka http://127.0.0.1:8000. Halaman publik menampilkan jadwal; login untuk menge
 2. `backfill_mata_kuliah.js` — data MataKuliah yang diturunkan dari jadwal
 3. `seed.prodi-periode.js` — prodi, periode akademik, akun kaprodi
 4. `seed_personel.js` — 10 akun instruktur, data teks dosen/asisten, dan penugasan ke mata kuliah
-5. `seed_demo_attendance.js` — absensi demo pertemuan 1–8 untuk instruktur
+5. `seed_demo_attendance.js` — absensi demo pertemuan 1–11 untuk instruktur
 
 Tahap 2 wajib setelah tahap 1 (MataKuliah berasal dari Schedule), tahap 4
 wajib setelah tahap 2 (penugasan personel menunjuk MataKuliah), dan tahap 5

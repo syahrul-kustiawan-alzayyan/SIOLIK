@@ -1,7 +1,7 @@
 /**
  * Seed data demo kehadiran tim pengajar (instruktur + asisten dosen).
  *
- * Membuat absensi pertemuan 1 sampai 8 untuk setiap jadwal praktikum aktif,
+ * Membuat absensi pertemuan 1 sampai 11 untuk setiap jadwal praktikum aktif,
  * lengkap dengan validasi KM dan persetujuan kaprodi agar langsung masuk
  * rekap insentif. Data ditandai "[DEMO-SIOLIK]" sehingga aman dijalankan
  * berulang: data demo lama dihapus lebih dulu, data lain tidak disentuh.
@@ -13,7 +13,7 @@ const { PrismaClient } = require("@prisma/client");
 const prisma = new PrismaClient();
 
 const MARKER = "[DEMO-SIOLIK]";
-const MEETING_COUNT = 8;
+const MEETING_COUNT = 11;
 const DAY = 24 * 60 * 60 * 1000;
 
 /**
