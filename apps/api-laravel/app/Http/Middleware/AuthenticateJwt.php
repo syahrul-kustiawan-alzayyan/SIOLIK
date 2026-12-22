@@ -24,6 +24,11 @@ class AuthenticateJwt
             return $this->jsonError('Silakan masuk terlebih dahulu', 401);
         }
 
+        // Token yang sudah di-logout tidak berlaku walau belum kedaluwarsa.
+        if ($this->jwt->isRevoked($token, 'ACCESS')) {
+            return $this->jsonError('Sesi telah diakhiri, silakan masuk kembali', 401);
+        }
+
         $payload = $this->jwt->verify($token, 'ACCESS');
         if (! $payload) {
             return $this->jsonError('Sesi kedaluwarsa, silakan masuk kembali', 401);

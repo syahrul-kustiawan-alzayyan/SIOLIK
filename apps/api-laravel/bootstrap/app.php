@@ -5,6 +5,8 @@ use App\Http\Middleware\AuthenticateJwt;
 use App\Http\Middleware\EnsurePageAccess;
 use App\Http\Middleware\HandleInertiaRequests;
 use App\Http\Middleware\RoleGate;
+use App\Http\Middleware\SecurityHeaders;
+use Illuminate\Database\QueryException;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Foundation\Configuration\Middleware;
@@ -22,6 +24,11 @@ return Application::configure(basePath: dirname(__DIR__))
     ->withMiddleware(function (Middleware $middleware): void {
         $middleware->web(append: [
             HandleInertiaRequests::class,
+            SecurityHeaders::class,
+        ]);
+
+        $middleware->api(append: [
+            SecurityHeaders::class,
         ]);
 
         // access_token & refresh_token di-set manual oleh AuthController dalam
@@ -41,6 +48,17 @@ return Application::configure(basePath: dirname(__DIR__))
         $exceptions->shouldRenderJsonWhen(
             fn (Request $request) => true,
         );
+
+        // Kesalahan database tidak boleh membocorkan SQL/stack ke klien,
+        // bahkan ketika APP_DEBUG kebetulan true. Detail tetap masuk log.
+        $exceptions->render(function (QueryException $e, Request $request) {
+            report($e);
+
+            return response()->json([
+                'message' => 'Terjadi kesalahan pada server.',
+                'statusCode' => 500,
+            ], 500);
+        });
 
         // ApiException = HttpException setara NestJS: JSON {message, statusCode}.
         $exceptions->render(function (ApiException $e, Request $request) {

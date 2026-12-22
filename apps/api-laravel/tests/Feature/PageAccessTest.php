@@ -245,4 +245,21 @@ class PageAccessTest extends TestCase
     {
         $this->getJson('/api/tidak-ada')->assertNotFound();
     }
+
+    public function test_security_headers_are_sent_on_api_and_web_responses(): void
+    {
+        $this->getJson('/api/health')
+            ->assertOk()
+            ->assertHeader('X-Content-Type-Options', 'nosniff')
+            ->assertHeader('X-Frame-Options', 'DENY')
+            ->assertHeader('Referrer-Policy', 'strict-origin-when-cross-origin')
+            ->assertHeader('Permissions-Policy', 'camera=(), microphone=(), geolocation=(), payment=(), usb=()')
+            ->assertHeader('Content-Security-Policy')
+            ->assertHeaderMissing('X-Powered-By');
+
+        $this->get('/')
+            ->assertOk()
+            ->assertHeader('X-Content-Type-Options', 'nosniff')
+            ->assertHeader('Content-Security-Policy');
+    }
 }

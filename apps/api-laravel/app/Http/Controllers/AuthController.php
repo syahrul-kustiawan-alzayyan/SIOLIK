@@ -20,6 +20,9 @@ class AuthController extends Controller
 
     private const MAX_ATTEMPTS = 5;
 
+    /** Batas kegagalan lintas-email dari satu IP (mencegah credential stuffing). */
+    private const MAX_IP_FAILURES = 10;
+
     public function __construct(
         private AuthService $auth,
         private JwtService $jwt,
@@ -62,6 +65,35 @@ class AuthController extends Controller
         Cache::forget('login_attempts:'.$key);
     }
 
+    /**
+     * Hitung kegagalan login per IP apa pun email yang dicoba. Pemakaian banyak
+     * akun berbeda dari satu jaringan tetap terkena batas ini.
+     */
+    private function guardIpFailures(string $ip): void
+    {
+        $key = 'login_ip_failures:'.$ip;
+        $entry = Cache::get($key);
+        $now = time();
+
+        if (! $entry || $now - $entry['first'] > self::WINDOW_SECONDS) {
+            Cache::put($key, ['count' => 1, 'first' => $now], self::WINDOW_SECONDS);
+
+            return;
+        }
+
+        $entry['count'] += 1;
+        if ($entry['count'] > self::MAX_IP_FAILURES) {
+            throw new ApiException('Terlalu banyak percobaan masuk dari jaringan ini. Coba lagi dalam 15 menit.', 429);
+        }
+
+        Cache::put($key, $entry, self::WINDOW_SECONDS);
+    }
+
+    private function clearIpFailures(string $ip): void
+    {
+        Cache::forget('login_ip_failures:'.$ip);
+    }
+
     public function login(Request $request)
     {
         $data = $request->validate(
@@ -77,10 +109,20 @@ class AuthController extends Controller
             ],
         );
 
-        $key = ($request->ip() ?: 'unknown').'|'.strtolower((string) $data['email']);
+        $ip = $request->ip() ?: 'unknown';
+        $key = $ip.'|'.strtolower((string) $data['email']);
         $this->guardAttempts($key);
-        $result = $this->auth->login($data['email'], $data['password']);
+
+        try {
+            $result = $this->auth->login($data['email'], $data['password']);
+        } catch (ApiException $e) {
+            $this->guardIpFailures($ip);
+
+            throw $e;
+        }
+
         $this->clearAttempts($key);
+        $this->clearIpFailures($ip);
 
         $response = response()->json(['user' => $result['user']]);
         $response->headers->setCookie($this->makeCookie('access_token', $result['accessToken'], 15 * 60));
@@ -95,6 +137,9 @@ class AuthController extends Controller
         if (! $rt) {
             throw ApiException::unauthorized('Sesi tidak ditemukan');
         }
+        if ($this->jwt->isRevoked($rt, 'REFRESH')) {
+            throw ApiException::unauthorized('Sesi telah diakhiri, silakan masuk kembali');
+        }
         $payload = $this->jwt->verify($rt, 'REFRESH');
         if (! $payload) {
             throw ApiException::unauthorized('Sesi kedaluwarsa');
@@ -106,8 +151,19 @@ class AuthController extends Controller
         return $response;
     }
 
-    public function logout()
+    public function logout(Request $request)
     {
+        // Cabut token yang masih dipegang klien agar tidak bisa dipakai ulang
+        // sampai waktu kedaluwarsanya, bukan sekadar menghapus cookie.
+        $accessToken = $request->cookie('access_token');
+        $refreshToken = $request->cookie('refresh_token');
+        if ($accessToken) {
+            $this->jwt->revoke($accessToken, 'ACCESS');
+        }
+        if ($refreshToken) {
+            $this->jwt->revoke($refreshToken, 'REFRESH');
+        }
+
         $response = response()->json(['ok' => true]);
         $response->headers->setCookie($this->makeCookie('access_token', '', -3600));
         $response->headers->setCookie($this->makeCookie('refresh_token', '', -3600, '/'));

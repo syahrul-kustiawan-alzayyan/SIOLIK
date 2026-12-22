@@ -27,6 +27,11 @@ class IssuesService
     /** SLA (hari) tiap tingkat urgensi untuk tenggat tiket. */
     private const SLA_DAYS = ['TINGGI' => 1, 'SEDANG' => 3, 'RENDAH' => 7];
 
+    /** Nilai enum IssueStatus & IssueUrgency yang valid untuk filter daftar. */
+    private const VALID_STATUSES = ['BARU', 'DIVERIFIKASI', 'DALAM_PENANGANAN', 'SELESAI', 'DITOLAK'];
+
+    private const VALID_URGENCIES = ['RENDAH', 'SEDANG', 'TINGGI'];
+
     private const BASE36 = '0123456789abcdefghijklmnopqrstuvwxyz';
 
     public function __construct(
@@ -112,13 +117,21 @@ class IssuesService
             $this->applyKaprodiScope($query, $this->kaprodiIssueScope($prodiId), $prodiId);
         }
         if (! empty($q['status'])) {
-            $query->where('status', $q['status']);
+            $status = strtoupper(trim((string) $q['status']));
+            if (! in_array($status, self::VALID_STATUSES, true)) {
+                throw ApiException::badRequest('Status kendala tidak valid');
+            }
+            $query->where('status', $status);
         }
         if (! empty($q['labId'])) {
             $query->where('labId', $q['labId']);
         }
         if (! empty($q['urgensi'])) {
-            $query->where('urgensi', $q['urgensi']);
+            $urgensi = strtoupper(trim((string) $q['urgensi']));
+            if (! in_array($urgensi, self::VALID_URGENCIES, true)) {
+                throw ApiException::badRequest('Urgensi kendala tidak valid');
+            }
+            $query->where('urgensi', $urgensi);
         }
         if (! empty($q['periodeId'])) {
             $query->where('periodeId', $q['periodeId']);
