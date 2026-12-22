@@ -15,6 +15,8 @@ type NavItem = {
   group: string;
   /** Grup khusus saat pengguna berperan koordinator, agar menu utamanya mengelompok. */
   coordGroup?: string;
+  /** Grup khusus saat pengguna berperan admin system, agar menu administrasinya terstruktur. */
+  adminGroup?: string;
   /** Peran yang tidak boleh melihat menu ini meskipun roles-nya null. */
   hiddenFor?: string[];
   /** Label alternatif untuk kaprodi, mis. menu absensi yang berisi rekap. */
@@ -56,12 +58,12 @@ const NAV: NavItem[] = [
  * diperlukan, tetapi tidak ditampilkan di sidebar.
  */
 const ADMIN_NAV: NavItem[] = [
-  { href: "/dashboard", label: "Dashboard Admin", icon: "dashboard", roles: ["ADMIN_SYSTEM"], group: "Admin System" },
-  { href: "/users", label: "Pengguna", icon: "users", roles: ["ADMIN_SYSTEM"], group: "Admin System" },
-  { href: "/periode", label: "Periode", icon: "calendar", roles: ["ADMIN_SYSTEM"], group: "Admin System" },
-  { href: "/attendance/admin", label: "Absensi", icon: "attendance", roles: ["ADMIN_SYSTEM"], group: "Admin System" },
-  { href: "/konten", label: "Konten", icon: "content", roles: ["ADMIN_SYSTEM"], group: "Admin System" },
-  { href: "/pengaturan", label: "Pengaturan", icon: "settings", roles: ["ADMIN_SYSTEM"], group: "Admin System" },
+  { href: "/dashboard", label: "Dashboard Admin", icon: "dashboard", roles: ["ADMIN_SYSTEM"], group: "Admin System", adminGroup: "Dasbor" },
+  { href: "/users", label: "Pengguna", icon: "users", roles: ["ADMIN_SYSTEM"], group: "Admin System", adminGroup: "Manajemen Data" },
+  { href: "/periode", label: "Periode", icon: "calendar", roles: ["ADMIN_SYSTEM"], group: "Admin System", adminGroup: "Manajemen Data" },
+  { href: "/attendance/admin", label: "Absensi", icon: "attendance", roles: ["ADMIN_SYSTEM"], group: "Admin System", adminGroup: "Absensi" },
+  { href: "/konten", label: "Konten", icon: "content", roles: ["ADMIN_SYSTEM"], group: "Admin System", adminGroup: "Konten & Pengaturan" },
+  { href: "/pengaturan", label: "Pengaturan", icon: "settings", roles: ["ADMIN_SYSTEM"], group: "Admin System", adminGroup: "Konten & Pengaturan" },
 ];
 
 function initials(name?: string) {
@@ -341,6 +343,7 @@ export default function Chrome({ children }: { children: React.ReactNode }) {
     return !!role && n.roles.includes(role);
   });
   const groupOf = (n: NavItem) => {
+    if (role === "ADMIN_SYSTEM") return n.adminGroup ?? n.group;
     if (role === "COORDINATOR" && n.coordGroup) return n.coordGroup;
     if (isKaprodi) {
       // Section khusus kaprodi, tidak mengikuti section koordinator

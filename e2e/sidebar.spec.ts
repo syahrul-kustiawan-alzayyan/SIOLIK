@@ -2,6 +2,29 @@ import { expect, test } from "@playwright/test";
 import { assertNoHorizontalOverflow, login } from "./helpers";
 
 test.describe("Sidebar admin", () => {
+  test("menu dibagi per section sesuai kelompok administrasinya", async ({ page }) => {
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await login(page, "admin");
+
+    const rail = page.locator(".rail");
+    if (!(await rail.evaluate((el) => el.classList.contains("is-open")))) {
+      await rail.locator(".rail-toggle").click();
+    }
+
+    await expect(page.locator(".rail-section")).toHaveText([
+      "Dasbor",
+      "Manajemen Data",
+      "Absensi",
+      "Konten & Pengaturan",
+    ]);
+    await expect(page.locator(".rail-link", { hasText: "Dashboard Admin" })).toBeVisible();
+    await expect(page.locator(".rail-link", { hasText: "Pengguna" })).toBeVisible();
+    await expect(page.locator(".rail-link", { hasText: "Periode" })).toBeVisible();
+    await expect(page.locator(".rail-link", { hasText: "Absensi" })).toBeVisible();
+    await expect(page.locator(".rail-link", { hasText: "Konten" })).toBeVisible();
+    await expect(page.locator(".rail-link", { hasText: "Pengaturan" })).toBeVisible();
+  });
+
   test("menyempit tanpa scroll samping dan tidak ikut tergulir", async ({ page }) => {
     await page.setViewportSize({ width: 1440, height: 900 });
     await login(page, "admin");
