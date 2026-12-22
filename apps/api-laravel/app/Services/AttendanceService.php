@@ -373,10 +373,10 @@ class AttendanceService
                     $attendance['a:'.$a->asistenNama] = $a->toArray();
                 }
             }
-            $asistenNama = array_values(array_unique(array_merge(
+            $asistenNama = array_values(array_filter(array_unique(array_merge(
                 $s->course?->asistenNama ?? [],
                 $s->asistenNama ?? [],
-            )));
+            )), fn ($n) => is_string($n) && trim($n) !== ''));
             $members = [];
             if ($s->course?->instrukturId) {
                 $m = $this->teamMember($byId, $attendance, $s->course->instrukturId, 'INSTRUKTUR');
@@ -1037,7 +1037,7 @@ class AttendanceService
                 $member['peran'] = 'INSTRUKTUR';
                 $team[] = $member;
             }
-            foreach ($c->asistenNama ?? [] as $nama) {
+            foreach (array_filter($c->asistenNama ?? [], fn ($n) => is_string($n) && trim($n) !== '') as $nama) {
                 $team[] = ['id' => $nama, 'nama' => $nama, 'email' => null, 'nim' => null, 'peran' => 'ASISTEN_DOSEN'];
             }
 

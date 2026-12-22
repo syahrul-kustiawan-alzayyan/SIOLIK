@@ -584,7 +584,7 @@ export default function InstrukturClassAttendance({
                 <span className="team-avatar" aria-hidden="true">
                   {initials(m.nama)}
                 </span>
-                <span className="class-team-chip-name">{m.nama.split(" ")[0]}</span>
+                <span className="class-team-chip-name">{(m.nama || "").split(" ")[0]}</span>
                 <RoleBadge peran={m.peran} />
               </span>
             ))}
@@ -767,7 +767,7 @@ export default function InstrukturClassAttendance({
                               >
                                 <span className="class-member-dot" />
                                 <span className="class-member-name">
-                                  {m.nama.split(" ")[0]}
+                                  {m.nama ? m.nama.split(" ")[0] : "-"}
                                 </span>
                                 {m.peran && (
                                   <RoleBadge peran={m.peran} className="class-member-role" />
