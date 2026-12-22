@@ -91,11 +91,25 @@ async function main() {
 
   for (const sesi of schedules) {
     const kode = sesi.course?.kode || sesi.mataKuliah;
-    // Absensi hanya terhubung ke akun pengguna (instruktur); asisten dosen
-    // merupakan data teks pada mata kuliah sehingga tidak dibuatkan baris absensi.
-    const tim = new Set();
-    if (sesi.course?.instrukturId) tim.add(sesi.course.instrukturId);
-    if (tim.size === 0) continue;
+    // Tim pengajar: instruktur (akun pengguna, userId) + asisten dosen
+    // (nama teks di asistenNama, dicatat sebagai baris asistenNama).
+    const tim = [];
+    if (sesi.course?.instrukturId) tim.push({ key: 'u:' + sesi.course.instrukturId, userId: sesi.course.instrukturId });
+    for (const nama of sesi.course?.asistenNama ?? []) {
+      tim.push({ key: 'a:' + nama, asistenNama: nama });
+    }
+    for (const nama of sesi.asistenNama ?? []) {
+      tim.push({ key: 'a:' + nama, asistenNama: nama });
+    }
+    // Deduplicate by key (instruktur by userId, asisten by nama).
+    const seen = new Set();
+    const uniqueTim = [];
+    for (const t of tim) {
+      if (seen.has(t.key)) continue;
+      seen.add(t.key);
+      uniqueTim.push(t);
+    }
+    if (uniqueTim.length === 0) continue;
 
     const pertama = kemunculanPertama(sesi.tanggalMulai, sesi.hari);
     const kaprodiId = kaprodiByProdi.get(sesi.prodiId) || validatorId;
@@ -107,10 +121,9 @@ async function main() {
       const divalidasiPada = tambahHari(tanggal, 1);
       const disetujuiPada = tambahHari(tanggal, 2);
 
-      for (const userId of tim) {
-        data.push({
+      for (const t of uniqueTim) {
+        const row = {
           sesiId: sesi.id,
-          userId,
           labId: sesi.labId,
           prodiId: sesi.prodiId,
           periodeId: sesi.periodeId,
@@ -125,7 +138,10 @@ async function main() {
           kaprodiValidatedBy: kaprodiId,
           kaprodiValidatedAt: disetujuiPada,
           correctionReason: "Data demo SIOLIK",
-        });
+        };
+        if (t.userId) row.userId = t.userId;
+        if (t.asistenNama) row.asistenNama = t.asistenNama;
+        data.push(row);
         dibuat += 1;
       }
     }

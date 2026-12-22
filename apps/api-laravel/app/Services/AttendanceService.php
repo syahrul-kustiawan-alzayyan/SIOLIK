@@ -302,7 +302,7 @@ class AttendanceService
         if (! $user) {
             return null;
         }
-        $att = $attendance[$userId] ?? null;
+        $att = $attendance['u:'.$userId] ?? null;
 
         return [
             'id' => $user['id'],
@@ -366,7 +366,12 @@ class AttendanceService
         foreach ($sessions as $s) {
             $attendance = [];
             foreach ($s->attendances as $a) {
-                $attendance[$a->userId] = $a->toArray();
+                if ($a->userId) {
+                    $attendance['u:'.$a->userId] = $a->toArray();
+                }
+                if ($a->asistenNama) {
+                    $attendance['a:'.$a->asistenNama] = $a->toArray();
+                }
             }
             $asistenNama = array_values(array_unique(array_merge(
                 $s->course?->asistenNama ?? [],
@@ -380,7 +385,7 @@ class AttendanceService
                 }
             }
             foreach ($asistenNama as $nama) {
-                $att = $attendance[$nama] ?? null;
+                $att = $attendance['a:'.$nama] ?? null;
                 $members[] = [
                     'id' => $nama,
                     'nama' => $nama,
@@ -459,13 +464,20 @@ class AttendanceService
         if ($sesi->course->instrukturId) {
             $allowed[$sesi->course->instrukturId] = true;
         }
-        // asistenNama adalah nama teks (bukan User ID), tidak ada di tabel user
-        // Kehadiran asisten dicatat secara terpisah (bukan lewat userId)
+        $asistenNamaList = array_values(array_unique(array_merge(
+            $sesi->course?->asistenNama ?? [],
+            $sesi->asistenNama ?? [],
+        )));
+        foreach ($asistenNamaList as $nama) {
+            $allowed[$nama] = true;
+        }
 
         $saved = [];
         foreach ($records as $record) {
             $recordUserId = $record['userId'] ?? null;
-            if (! $recordUserId || ! isset($allowed[$recordUserId])) {
+            $recordAsistenNama = $record['asistenNama'] ?? null;
+            $key = $recordUserId ?? $recordAsistenNama;
+            if (! $key || ! isset($allowed[$key])) {
                 throw ApiException::badRequest('Anggota tim tidak terdaftar pada mata kuliah ini');
             }
             if (! in_array($record['status'] ?? null, self::ATTENDANCE_STATUSES, true)) {
@@ -476,7 +488,13 @@ class AttendanceService
                 : 'Absensi tim pengajar oleh instruktur';
             $existing = Attendance::query()
                 ->where('sesiId', $sesiId)
-                ->where('userId', $recordUserId)
+                ->where(function ($q) use ($recordUserId, $recordAsistenNama) {
+                    if ($recordUserId) {
+                        $q->where('userId', $recordUserId);
+                    } else {
+                        $q->whereNull('userId')->where('asistenNama', $recordAsistenNama);
+                    }
+                })
                 ->where('tanggal', $day)
                 ->whereNull('pertemuanKe')
                 ->whereNull('deletedAt')
@@ -502,6 +520,7 @@ class AttendanceService
                 $created = Attendance::create([
                     'sesiId' => $sesiId,
                     'userId' => $recordUserId,
+                    'asistenNama' => $recordAsistenNama,
                     'labId' => $sesi->labId,
                     'periodeId' => $sesi->periodeId,
                     'tanggal' => $day,
@@ -516,7 +535,7 @@ class AttendanceService
                     'action' => 'TEAM_ATTENDANCE',
                     'objectType' => 'Attendance',
                     'objectId' => $created->id,
-                    'newValue' => ['userId' => $recordUserId, 'status' => $record['status'], 'sesiId' => $sesiId, 'tanggal' => self::dt($day)],
+                    'newValue' => ['userId' => $recordUserId, 'asistenNama' => $recordAsistenNama, 'status' => $record['status'], 'sesiId' => $sesiId, 'tanggal' => self::dt($day)],
                 ]);
                 $saved[] = $created;
             }
@@ -584,20 +603,29 @@ class AttendanceService
             throw ApiException::forbidden('Hanya instruktur pengampu mata kuliah ini yang dapat membuat sesi absensi');
         }
 
-        // Validasi anggota yang diizinkan: instruktur + asdos
+        // Validasi anggota yang diizinkan: instruktur (berdasarkan userId) +
+        // asisten dosen (berdasarkan nama teks di asistenNama).
         $allowed = [];
         if ($sesi->course->instrukturId) {
             $allowed[$sesi->course->instrukturId] = true;
         }
-        // asistenNama adalah nama teks (bukan User ID), tidak ada di tabel user
-        // Kehadiran asisten dicatat secara terpisah (bukan lewat userId)
+        $asistenNamaList = array_values(array_unique(array_merge(
+            $sesi->course?->asistenNama ?? [],
+            $sesi->asistenNama ?? [],
+        )));
+        foreach ($asistenNamaList as $nama) {
+            $allowed[$nama] = true;
+        }
 
-        // Tandai kehadiran setiap anggota
+        // Tandai kehadiran setiap anggota. Record boleh bring userId
+        // (instruktur, akun pengguna) atau asistenNama (asisten dosen, data teks).
         $saved = [];
         $pertemuanKe = $body['pertemuanKe'] ?? null;
         foreach ($body['records'] as $record) {
             $recordUserId = $record['userId'] ?? null;
-            if (! $recordUserId || ! isset($allowed[$recordUserId])) {
+            $recordAsistenNama = $record['asistenNama'] ?? null;
+            $key = $recordUserId ?? $recordAsistenNama;
+            if (! $key || ! isset($allowed[$key])) {
                 throw ApiException::badRequest('Anggota tim tidak terdaftar pada mata kuliah ini');
             }
             if (! in_array($record['status'] ?? null, self::ATTENDANCE_STATUSES, true)) {
@@ -608,7 +636,13 @@ class AttendanceService
                 : 'Absensi tim pengajar oleh instruktur';
             $existing = Attendance::query()
                 ->where('sesiId', $sesi->id)
-                ->where('userId', $recordUserId)
+                ->where(function ($q) use ($recordUserId, $recordAsistenNama) {
+                    if ($recordUserId) {
+                        $q->where('userId', $recordUserId);
+                    } else {
+                        $q->whereNull('userId')->where('asistenNama', $recordAsistenNama);
+                    }
+                })
                 ->where('tanggal', $day)
                 ->when(
                     $pertemuanKe === null,
@@ -651,6 +685,7 @@ class AttendanceService
                 $created = Attendance::create([
                     'sesiId' => $sesi->id,
                     'userId' => $recordUserId,
+                    'asistenNama' => $recordAsistenNama,
                     'labId' => $sesi->labId,
                     'prodiId' => $prodiIdFromCourse,
                     'periodeId' => $sesi->periodeId,
@@ -670,6 +705,7 @@ class AttendanceService
                     'objectId' => $created->id,
                     'newValue' => [
                         'userId' => $recordUserId,
+                        'asistenNama' => $recordAsistenNama,
                         'status' => $record['status'],
                         'sesiId' => $sesi->id,
                         'tanggal' => self::dt($day),
@@ -704,7 +740,11 @@ class AttendanceService
             'qrToken' => $tokenResult['token'],
             'qrExpiresAt' => $tokenResult['expiresAt'],
             'marked' => count($saved),
-            'records' => array_map(fn ($r) => ['userId' => $r->userId, 'status' => $r->status], $saved),
+            'records' => array_map(fn ($r) => [
+                'userId' => $r->userId,
+                'asistenNama' => $r->asistenNama,
+                'status' => $r->status,
+            ], $saved),
         ];
     }
 
@@ -743,7 +783,6 @@ class AttendanceService
 
         $day = Time::startOfJakartaDay($token->tanggal ?? $token->createdAt);
         $atts = Attendance::query()
-            ->join('User', 'Attendance.userId', '=', 'User.id')
             ->where('Attendance.sesiId', $s->id)
             ->where('Attendance.tanggal', $day)
             ->whereNull('Attendance.deletedAt')
@@ -751,24 +790,40 @@ class AttendanceService
                 $token->pertemuanKe !== null,
                 fn ($q) => $q->where('Attendance.pertemuanKe', $token->pertemuanKe),
             )
-            ->orderBy('User.nama', 'asc')
+            ->orderBy('Attendance.userId', 'asc')
+            ->orderBy('Attendance.asistenNama', 'asc')
             ->select('Attendance.*')
             ->get();
         $atts->load(['user' => fn ($q) => $q->select(['id', 'nama', 'email', 'role', 'subRoles'])]);
 
         $members = [];
         foreach ($atts as $a) {
-            $members[] = [
-                'id' => $a->user?->id,
-                'nama' => $a->user?->nama,
-                'email' => $a->user?->email,
-                'peran' => PeranPengajar::peran($a->user) ?? 'LAINNYA',
-                'status' => $a->status,
-                'pertemuanKe' => $a->pertemuanKe,
-                'materi' => $a->materi,
-                'validatedBy' => $a->validatedBy,
-                'validatedAt' => $a->validatedAt ? self::dt($a->validatedAt) : null,
-            ];
+            if ($a->userId) {
+                $members[] = [
+                    'id' => $a->user?->id,
+                    'nama' => $a->user?->nama,
+                    'email' => $a->user?->email,
+                    'peran' => PeranPengajar::peran($a->user) ?? 'LAINNYA',
+                    'status' => $a->status,
+                    'pertemuanKe' => $a->pertemuanKe,
+                    'materi' => $a->materi,
+                    'validatedBy' => $a->validatedBy,
+                    'validatedAt' => $a->validatedAt ? self::dt($a->validatedAt) : null,
+                ];
+            } else {
+                // Baris asisten dosen (userId null, asistenNama terisi).
+                $members[] = [
+                    'id' => $a->asistenNama,
+                    'nama' => $a->asistenNama,
+                    'email' => null,
+                    'peran' => 'ASISTEN_DOSEN',
+                    'status' => $a->status,
+                    'pertemuanKe' => $a->pertemuanKe,
+                    'materi' => $a->materi,
+                    'validatedBy' => $a->validatedBy,
+                    'validatedAt' => $a->validatedAt ? self::dt($a->validatedAt) : null,
+                ];
+            }
         }
         $members = $this->sortPengajar($members);
 
@@ -2242,12 +2297,13 @@ class AttendanceService
             }
 
             $peran = PeranPengajar::peran($a->user);
+            $isAsisten = ! $a->userId && $a->asistenNama;
             $kaprodiValidated = (bool) $a->kaprodiValidatedAt;
             $siapInsentif = $a->status === 'HADIR' && (bool) $a->validatedAt && $kaprodiValidated;
             $byCourse[$courseId]['classes'][$classKey]['sessions'][$sessionKey]['members'][] = [
-                'id' => $a->userId,
+                'id' => $isAsisten ? $a->asistenNama : $a->userId,
                 'attendanceId' => $a->id,
-                'nama' => $a->user?->nama,
+                'nama' => $isAsisten ? $a->asistenNama : ($a->user?->nama ?? null),
                 'peran' => $peran === 'INSTRUKTUR' ? 'Instruktur' : 'Asisten dosen',
                 'status' => $a->status,
                 'validated' => (bool) $a->validatedAt,

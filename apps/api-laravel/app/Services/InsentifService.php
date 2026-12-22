@@ -558,14 +558,35 @@ class InsentifService
         $seenMeeting = [];
 
         foreach ($attendances as $a) {
-            $peran = PeranPengajar::peran($a->user);
             $course = $a->sesi?->course;
-            if (! $peran || ! $course) {
+            if (! $course) {
                 continue;
             }
 
+            // Asisten dosen: userId null, asistenNama terisi (data teks, bukan User).
+            if ($a->userId) {
+                $peran = PeranPengajar::peran($a->user);
+                if (! $peran) {
+                    continue;
+                }
+                $identity = $a->userId;
+                $userData = [
+                    'id' => $a->user->id,
+                    'nama' => $a->user->nama,
+                    'email' => $a->user->email,
+                ];
+            } else {
+                $peran = 'ASISTEN_DOSEN';
+                $identity = $a->asistenNama;
+                $userData = [
+                    'id' => null,
+                    'nama' => $a->asistenNama,
+                    'email' => null,
+                ];
+            }
+
             $meetingKey = implode('|', [
-                $a->userId,
+                $identity,
                 $a->sesiId,
                 Time::isoDate($a->tanggal),
                 $a->pertemuanKe !== null ? $a->pertemuanKe : '*',
@@ -575,16 +596,12 @@ class InsentifService
             }
             $seenMeeting[$meetingKey] = true;
 
-            $bucketKey = implode('|', [$a->userId, $course->id, $peran]);
+            $bucketKey = implode('|', [$identity, $course->id, $peran]);
             if (! isset($buckets[$bucketKey])) {
                 $buckets[$bucketKey] = [
                     'key' => $bucketKey,
                     'prodiId' => $a->prodiId ?: ($course->prodiId ?: ''),
-                    'user' => [
-                        'id' => $a->user->id,
-                        'nama' => $a->user->nama,
-                        'email' => $a->user->email,
-                    ],
+                    'user' => $userData,
                     'peran' => $peran,
                     'mataKuliah' => [
                         'id' => $course->id,

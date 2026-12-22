@@ -190,14 +190,19 @@ export default function InstrukturSessionNew({
     setSaving(true);
     setMsg(null);
     try {
-      // Asisten dosen adalah data teks (bukan akun pengguna), jadi yang
-      // dicatat sebagai catatan absensi hanya akun instruktur.
-      const records = members
-        .filter((m) => m.peran === "INSTRUKTUR")
-        .map((m) => ({
-          userId: m.id,
+      // Asisten dosen adalah data teks (bukan akun pengguna), jadi dicatat
+      // dengan asistenNama (bukan userId) saat membuat sesi absensi.
+      const records = members.map((m) => {
+        const base: Record<string, string> = {
           status: drafts[m.id] || "HADIR",
-        }));
+        };
+        if (m.peran === "ASISTEN_DOSEN") {
+          base.asistenNama = m.nama;
+        } else {
+          base.userId = m.id;
+        }
+        return base;
+      });
       const data = await api<CreateResult>("/attendance/instruktur/session", {
         method: "POST",
         body: {

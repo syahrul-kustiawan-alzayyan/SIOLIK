@@ -427,7 +427,8 @@ model IssueHistory {
 model Attendance {
   id               String           @id @default(cuid())
   sesiId           String
-  userId           String
+  userId           String?          // Nullable: asisten dosen pakai asistenNama (teks, bukan User ID)
+  asistenNama      String?          // Nama asisten dosen (data teks, bukan akun pengguna)
   labId            String
   /// Tanggal pertemuan (UTC tengah malam untuk tanggal kalender Jakarta)
   tanggal          DateTime         @default(now())
@@ -453,14 +454,14 @@ model Attendance {
   updatedAt        DateTime         @updatedAt
 
   sesi  Schedule @relation(fields: [sesiId], references: [id])
-  user  User     @relation(fields: [userId], references: [id])
+  user  User?     @relation(fields: [userId], references: [id])
   lab   Lab      @relation(fields: [labId], references: [id])
   prodi   Prodi?    @relation(fields: [prodiId], references: [id])
   prodiId String?
   periode Periode? @relation(fields: [periodeId], references: [id])
   periodeId String?
 
-  @@unique([sesiId, userId, tanggal, pertemuanKe])
+  @@unique([sesiId, userId, asistenNama, tanggal, pertemuanKe])
   @@index([prodiId])
   @@index([periodeId])
   @@index([kaprodiValidatedAt])
