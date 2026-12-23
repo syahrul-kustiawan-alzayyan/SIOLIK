@@ -97,11 +97,6 @@ class Periode extends Model
         return $this->hasMany(User::class, 'periodeId');
     }
 
-    public function inventoryItems(): HasMany
-    {
-        return $this->hasMany(InventoryItem::class, 'periodeId');
-    }
-
     public function labs(): HasMany
     {
         return $this->hasMany(Lab::class, 'periodeId');

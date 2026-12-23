@@ -1,8 +1,6 @@
 import type { RecapCourse, RecapData } from "@/lib/kaprodi-recap";
 import type { BarItem } from "@/components/charts/BarChart";
 import type { ChartSegment } from "@/components/charts/DonutGauge";
-import type { StackedRow } from "@/components/charts/StackedBar";
-import type { TrendPoint } from "@/components/charts/TrendChart";
 import type { MultiLineSeries } from "@/components/charts/MultiLineChart";
 
 /**
@@ -105,60 +103,6 @@ export function courseAttendanceBars(courses: RecapCourse[], limit = 6): BarItem
     }));
 }
 
-export function labAttendanceStacks(
-  byLab: Map<string, { total: number; hadir: number }>,
-): StackedRow[] {
-  return [...byLab.entries()]
-    .filter(([, value]) => value.total > 0)
-    .sort(([a], [b]) => a.localeCompare(b))
-    .slice(0, 8)
-    .map(([kode, value]) => ({
-      key: kode,
-      label: kode,
-      segments: [
-        { key: "HADIR", label: "Hadir", value: value.hadir, color: CHART.ok },
-        {
-          key: "TIDAK_HADIR",
-          label: "Tidak hadir",
-          value: Math.max(0, value.total - value.hadir),
-          color: CHART.danger,
-        },
-      ],
-    }));
-}
-
-/**
- * Trend kehadiran tim pengajar per nomor pertemuan, digabung dari semua
- * mata kuliah prodi. Setiap titik = satu nomor pertemuan; nilai = persentase
- * hadir dari seluruh catatan pada pertemuan itu (lulus KM).
- */
-export function courseAttendanceTrend(recap: RecapData | null, limit = 12): TrendPoint[] {
-  const map = new Map<number, { total: number; hadir: number; labels: Set<string> }>();
-  for (const course of recap?.courses || []) {
-    for (const kls of course.classes || []) {
-      for (const s of kls.sessions || []) {
-        const no = s.pertemuanKe;
-        if (no == null || s.total === 0) continue;
-        let entry = map.get(no);
-        if (!entry) {
-          entry = { total: 0, hadir: 0, labels: new Set() };
-          map.set(no, entry);
-        }
-        entry.total += s.total;
-        entry.hadir += s.hadir;
-        entry.labels.add(`${course.kode} · Kelas ${s.kelas}`);
-      }
-    }
-  }
-  const sorted = [...map.entries()].sort(([a], [b]) => a - b).slice(0, limit);
-  return sorted.map(([no, { total, hadir, labels }]) => ({
-    key: String(no),
-    label: `P${no}`,
-    value: total ? Math.round((hadir / total) * 100) : 0,
-    title: `Pertemuan ${no} (${[...labels].slice(0, 4).join(", ")}${labels.size > 4 ? ", …" : ""})`,
-  }));
-}
-
 /**
  * One series per mata kuliah: kehadiran tim pengajar per nomor pertemuan.
  * Tiap series = satu MK; titik-titik diurutkan P1, P2, …
@@ -209,16 +153,6 @@ export function courseAttendanceSeries(recap: RecapData | null, limit = 12): Mul
     .filter((s) => s.points.length > 0);
 }
 
-export function recapValidationProgress(recap: RecapData | null) {
-  const total = Number(recap?.summary?.total || 0);
-  const validated = (recap?.courses || []).reduce((sum, course) => sum + Number(course.validated || 0), 0);
-  return {
-    value: Math.min(validated, total),
-    total,
-    note: total ? `${Math.max(0, total - validated)} catatan menunggu validasi KM` : "Belum ada catatan absensi",
-  };
-}
-
 /**
  * 4 segmen donut: status verifikasi per pertemuan.
  * KM: sudah/belum divalidasi KM (dari Σcourse.validated vs pertemuan).
@@ -237,27 +171,6 @@ export function pertemuanVerificationSegments(recap: RecapData | null): ChartSeg
 }
 
 /* ----------------------------- instruktur --------------------------- */
-
-export function instructorCourseBars(
-  stats: Map<string, { hadir: number; total: number }>,
-  courses: Array<{ id: string; kode: string; nama: string }>,
-  limit = 6,
-): BarItem[] {
-  return courses
-    .map((course) => {
-      const stat = stats.get(course.id);
-      const pct = stat?.total ? Math.round((stat.hadir / stat.total) * 100) : 0;
-      return {
-        key: course.id,
-        label: course.kode || course.nama,
-        value: pct,
-        valueLabel: `${pct}%`,
-        color: pct && pct < 80 ? CHART.signal : CHART.ok,
-      };
-    })
-    .filter((item) => item.value > 0)
-    .slice(0, limit);
-}
 
 /** Persentase kehadiran per anggota tim pengajar, diambil dari kelas yang diampu/didampingi. */
 export function instructorTeamBars(
@@ -309,27 +222,6 @@ export function instructorValidationProgress(sessions: Array<{ total: number; va
       ? `${counted.length - value} sesi belum divalidasi KM`
       : "Belum ada sesi dengan catatan absensi",
   };
-}
-
-export function instructorSessionBars(
-  stats: Map<string, { sesi: number }>,
-  courses: Array<{ id: string; kode: string; nama: string }>,
-  limit = 6,
-): BarItem[] {
-  return courses
-    .map((course) => {
-      const count = stats.get(course.id)?.sesi || 0;
-      return {
-        key: course.id,
-        label: course.kode || course.nama,
-        value: count,
-        valueLabel: `${count}`,
-        color: CHART.blue,
-      };
-    })
-    .filter((item) => item.value > 0)
-    .sort((a, b) => b.value - a.value)
-    .slice(0, limit);
 }
 
 /**

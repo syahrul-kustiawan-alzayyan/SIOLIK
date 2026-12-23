@@ -77,9 +77,4 @@ class Schedule extends Model
     {
         return $this->hasMany(ClassEnrollment::class, 'scheduleId');
     }
-
-    public function qrTokens(): HasMany
-    {
-        return $this->hasMany(SessionQrToken::class, 'scheduleId');
-    }
 }

@@ -3,10 +3,10 @@
   "private": true,
   "version": "0.1.0",
   "scripts": {
-    "dev": "cd apps && concurrently \"php artisan serve --port=8000 --no-reload\" \"vite\"",
+    "dev": "concurrently \"pnpm api:dev\" \"pnpm --filter @labops/laravel dev\"",
     "build": "pnpm --filter @labops/laravel build",
     "lint": "pnpm --filter @labops/laravel lint",
-    "test": "php apps/artisan test --compact",
+    "test": "cd apps && php artisan test --compact",
     "test:e2e": "playwright test",
     "test:e2e:ui": "playwright test --ui",
     "test:e2e:install": "playwright install chromium",
@@ -18,33 +18,16 @@
     "api:schedule": "cd apps && php artisan schedule:work",
     "api:install": "composer install --working-dir=apps"
   },
-  "workspaces": [
-    "apps/*",
-    "packages/*"
-  ],
   "prisma": {
     "seed": "node prisma/seed_all.js"
   },
   "devDependencies": {
     "@playwright/test": "^1.64.1",
     "@prisma/client": "5.22.0",
-    "@types/react": "^19",
-    "@types/react-dom": "^19",
-    "@vitejs/plugin-react": "^6.3.1",
     "bcrypt": "^5.1.1",
     "concurrently": "^10.0.3",
     "exceljs": "^4.4.0",
-    "laravel-vite-plugin": "^3.1",
-    "prisma": "^5.22.0",
-    "typescript": "^5.9.3",
-    "vite": "^8.4.5"
+    "prisma": "^5.22.0"
   },
-  "packageManager": "pnpm@9.15.0",
-  "dependencies": {
-    "@inertiajs/react": "^3.12.0",
-    "@labops/shared": "workspace:^",
-    "qrcode": "^1.5.4",
-    "react": "^19",
-    "react-dom": "^19"
-  }
+  "packageManager": "pnpm@9.15.0"
 }

@@ -4,7 +4,6 @@ namespace App\Models;
 
 use App\Models\Concerns\HasCuid;
 use Illuminate\Database\Eloquent\Model;
-use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 class Notification extends Model
 {
@@ -27,10 +26,5 @@ class Notification extends Model
             'isRead' => 'boolean',
             'createdAt' => 'datetime',
         ];
-    }
-
-    public function recipient(): BelongsTo
-    {
-        return $this->belongsTo(User::class, 'recipientId');
     }
 }

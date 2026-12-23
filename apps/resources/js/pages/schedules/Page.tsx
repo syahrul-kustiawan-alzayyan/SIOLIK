@@ -27,7 +27,6 @@ const EMPTY_FORM = {
 export default function SchedulesPage() {
   const [schedules, setSchedules] = useState<any[]>([]);
   const [labs, setLabs] = useState<any[]>([]);
-  const [users, setUsers] = useState<any[]>([]);
   const [me, setMe] = useState<any>(null);
   const [filterLab, setFilterLab] = useState("");
   const [myOnly, setMyOnly] = useState(false);
@@ -72,7 +71,6 @@ export default function SchedulesPage() {
 
   useEffect(() => {
     api<{ user: any }>("/auth/me").then((d) => setMe(d.user)).catch(() => {});
-    api<any[]>("/users").then(setUsers).catch(() => {});
   }, []);
 
   useEffect(() => {

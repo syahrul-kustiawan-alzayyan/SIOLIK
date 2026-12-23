@@ -21,13 +21,10 @@ Frontend dibangun dengan Vite dan dirender di server Laravel; produksi tidak mem
 ## Struktur
 
 - `apps` — aplikasi Laravel 13: API (`/api`), halaman Inertia + React, dan aset Vite
-- `packages/shared` — enum domain bersama untuk frontend
 - `prisma` — schema (sumber kebenaran skema database), migrasi, seed
 - `e2e` — pengujian Playwright terhadap aplikasi Laravel
 
-Enum domain saat ini didefinisikan di Prisma schema dan dipakai langsung oleh
-frontend. Paket `packages/shared` menyediakan enum bersama beserta path alias,
-tetapi belum dipakai sebagai sumber kebenaran.
+Enum domain didefinisikan di Prisma schema dan dipakai langsung oleh frontend.
 
 ## Prasyarat
 

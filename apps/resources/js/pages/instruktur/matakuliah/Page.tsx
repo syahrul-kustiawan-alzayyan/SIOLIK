@@ -200,7 +200,6 @@ export default function MatakuliahSayaPage() {
   }, [myCourses, search]);
 
   const asInstruktur = myCourses.length;
-  const asAsisten = 0;
   const totalSesi = sessions.length;
   const totalHadir = sessions.reduce((sum, s) => sum + s.hadir, 0);
   const totalCatatan = sessions.reduce((sum, s) => sum + s.total, 0);

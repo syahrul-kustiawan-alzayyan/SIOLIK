@@ -4,6 +4,7 @@ namespace App\Models;
 
 use App\Models\Concerns\HasCuid;
 use App\Support\PgTextArray;
+use App\Support\UserScope;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
@@ -58,29 +59,14 @@ class User extends Model
         return $this->hasMany(Notification::class, 'recipientId');
     }
 
-    public function auditLogs(): HasMany
-    {
-        return $this->hasMany(AuditLog::class, 'actorId');
-    }
-
     public function bookings(): HasMany
     {
         return $this->hasMany(Booking::class, 'peminjamId');
     }
 
-    public function processedBookings(): HasMany
-    {
-        return $this->hasMany(Booking::class, 'pemrosesId');
-    }
-
     public function issues(): HasMany
     {
         return $this->hasMany(Issue::class, 'pelaporId');
-    }
-
-    public function assignedIssues(): HasMany
-    {
-        return $this->hasMany(Issue::class, 'penanggungJawabId');
     }
 
     public function enrollments(): HasMany
@@ -98,29 +84,9 @@ class User extends Model
         return $this->hasMany(Application::class, 'pelamarId');
     }
 
-    public function coursesAsInstruktur(): HasMany
-    {
-        return $this->hasMany(MataKuliah::class, 'instrukturId');
-    }
-
     public function jadwalTambahan(): HasMany
     {
         return $this->hasMany(JadwalTambahan::class, 'instrukturId');
-    }
-
-    public function penginjauanJadwal(): HasMany
-    {
-        return $this->hasMany(JadwalTambahan::class, 'penginjauId');
-    }
-
-    public function reportedBugs(): HasMany
-    {
-        return $this->hasMany(SystemBug::class, 'reportedBy');
-    }
-
-    public function resolvedBugs(): HasMany
-    {
-        return $this->hasMany(SystemBug::class, 'resolvedBy');
     }
 
     public function isPerPeriode(): bool
@@ -134,9 +100,10 @@ class User extends Model
      */
     public function isPeriodeAkunAktif(): bool
     {
-        if (!$this->isPerPeriode()) {
+        if (! $this->isPerPeriode()) {
             return true;
         }
-        return \App\Support\UserScope::periodeBerjalan($this->periode);
+
+        return UserScope::periodeBerjalan($this->periode);
     }
 }

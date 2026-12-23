@@ -185,15 +185,6 @@ export function getLoginUserId(): string | null {
   }
 }
 
-/** Kunci localStorage untuk pilihan periode per user. Pilihan periode disimpan
- * sebagai objek `{ userId: periodeId }` di satu kunci localStorage, sehingga
- * pilihan periode pada satu user (mis. kaprodi TIF) tidak menimpa pilihan
- * user lain (mis. kaprodi SIS) meski berperan sama (KAPRODI). */
-export function periodeStorageKey(userId?: string): string {
-  const u = (userId || "").trim();
-  return u ? `labops.selectedPeriodeId:${u}` : "labops.selectedPeriodeId";
-}
-
 /** Mengembalikan ID periode yang dipilih untuk sebuah user dari localStorage.
  * Jika userId tidak disertakan, dibaca dari `labops.userId` (yang diset saat
  * login). Setiap user memiliki pilihan periode sendiri yang tidak saling
@@ -214,14 +205,6 @@ export function setSelectedPeriodeId(userId: string, periodeId: string): void {
   if (typeof window === "undefined") return;
   const map = readPeriodByUser();
   map[userId] = periodeId;
-  writePeriodByUser(map);
-}
-
-/** Menghapus pilihan periode untuk sebuah user dari localStorage. */
-export function removeSelectedPeriodeId(userId: string): void {
-  if (typeof window === "undefined") return;
-  const map = readPeriodByUser();
-  delete map[userId];
   writePeriodByUser(map);
 }
 

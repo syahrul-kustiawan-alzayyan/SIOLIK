@@ -4870,7 +4870,7 @@ button.tt-block:focus-visible {
   position: fixed;
   inset: 0;
   z-index: 0;
-  background-image: url("/newbackgroundlogindesktop.png");
+  background-image: url("/Institut%20Teknologi%20Garut%20in%20Blue.png");
   background-position: center center;
   background-size: cover;
   background-repeat: no-repeat;
@@ -5528,7 +5528,7 @@ button.tt-block:focus-visible {
     overflow: visible;
   }
   .login-page-bg {
-    background-image: url("/background login mobile.png");
+    background-image: url("/Institut%20Teknologi%20Garut%20in%20Blue.png");
     background-position: top center;
   }
   .login-page-scrim {
@@ -6083,7 +6083,7 @@ button.tt-block:focus-visible {
     linear-gradient(to top, rgba(255, 255, 255, 0.14) 0, rgba(255, 255, 255, 0.14) 1px, transparent 1px),
     linear-gradient(90deg, rgba(1, 13, 40, 0.92) 0%, rgba(1, 17, 48, 0.78) 34%, rgba(2, 22, 60, 0.45) 62%, rgba(2, 20, 55, 0.15) 100%),
     linear-gradient(180deg, rgba(1, 13, 38, 0.55) 0%, rgba(1, 13, 38, 0) 30%, rgba(1, 12, 34, 0.5) 100%),
-    url("/newbackgroundlogindesktop.png") center / cover no-repeat,
+    url("/Institut%20Teknologi%20Garut%20in%20Blue.png") center / cover no-repeat,
     var(--lab-navy);
 }
 .landing .hero-home::before {
@@ -6369,7 +6369,7 @@ button.tt-block:focus-visible {
   background:
     linear-gradient(90deg, rgba(1, 13, 40, 0.95) 0%, rgba(2, 20, 54, 0.86) 40%, rgba(2, 22, 60, 0.5) 70%, rgba(2, 20, 55, 0.25) 100%),
     linear-gradient(180deg, rgba(1, 13, 38, 0.6) 0%, rgba(1, 13, 38, 0) 35%, rgba(1, 12, 34, 0.55) 100%),
-    url("/newbackgroundlogindesktop.png") center 38% / cover no-repeat,
+    url("/Institut%20Teknologi%20Garut%20in%20Blue.png") center 38% / cover no-repeat,
     var(--lab-navy);
 }
 .info-hero::after {
@@ -10854,48 +10854,6 @@ a.instr-row-title:hover {
   font-size: 10.5px;
   color: var(--ink-soft);
   margin-top: 4px;
-}
-
-.chart-progress {
-  min-height: 150px;
-  display: flex;
-  flex-direction: column;
-  justify-content: center;
-  gap: 10px;
-}
-.chart-progress + .chart-progress {
-  border-top: 1px solid var(--line);
-  padding-top: 14px;
-}
-.chart-progress-head {
-  display: flex;
-  justify-content: space-between;
-  gap: 10px;
-  font-size: 13px;
-  color: var(--ink-soft);
-}
-.chart-progress-head strong {
-  font-family: var(--font-mono);
-  color: var(--ink);
-  font-weight: 500;
-  white-space: nowrap;
-}
-.chart-progress-track {
-  height: 12px;
-  border-radius: 999px;
-  background: var(--surface-2);
-  overflow: hidden;
-}
-.chart-progress-track > span {
-  display: block;
-  height: 100%;
-  border-radius: 999px;
-  transition: width 260ms ease;
-}
-.chart-progress-note {
-  margin: -2px 0 0;
-  font-size: 12px;
-  color: var(--ink-soft);
 }
 
 @media (max-width: 390px) {

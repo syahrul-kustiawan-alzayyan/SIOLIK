@@ -33,16 +33,6 @@ class InventoryMutation extends Model
         return $this->belongsTo(InventoryItem::class, 'itemId');
     }
 
-    public function labAsal(): BelongsTo
-    {
-        return $this->belongsTo(Lab::class, 'labAsalId');
-    }
-
-    public function labTujuan(): BelongsTo
-    {
-        return $this->belongsTo(Lab::class, 'labTujuanId');
-    }
-
     public function actor(): BelongsTo
     {
         return $this->belongsTo(User::class, 'actorId');

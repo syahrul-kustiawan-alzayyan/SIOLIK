@@ -22,7 +22,6 @@
     },
     "dependencies": {
         "@inertiajs/react": "^3.12.0",
-        "@labops/shared": "workspace:^",
         "exceljs": "^4.4.0",
         "qrcode": "^1.5.4",
         "react": "^19",

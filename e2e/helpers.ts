@@ -43,7 +43,7 @@ export function futureDate(daysAhead = 240) {
 }
 
 /** PNG 1x1 transparan untuk menguji unggahan berkas tanpa aset biner di repo. */
-export const PNG_PIXEL = Buffer.from(
+const PNG_PIXEL = Buffer.from(
   "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNkYAAAAAYAAjCB0C8AAAAASUVORK5CYII=",
   "base64",
 );
