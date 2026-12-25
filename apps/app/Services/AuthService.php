@@ -60,7 +60,10 @@ class AuthService
     {
         $emailAddress = $this->normalizeIdentifier($email);
         $user = User::query()
-            ->where('email', $emailAddress)
+            ->where(function ($q) use ($emailAddress) {
+                $q->where('email', $emailAddress)
+                    ->orWhere('username', $emailAddress);
+            })
             ->with('periode:id,nama,kode,status,tanggalMulai,tanggalSelesai,deletedAt')
             ->first();
         if (! $user || $user->deletedAt || $user->status !== 'ACTIVE') {

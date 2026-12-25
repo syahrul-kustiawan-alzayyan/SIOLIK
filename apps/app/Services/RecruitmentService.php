@@ -557,14 +557,23 @@ class RecruitmentService
         // diterima langsung tersambung ke halaman instruktur dan absensi.
         if (! $userId && $app->namaLengkap) {
             $nama = trim((string) $app->namaLengkap);
-            $email = mb_strtolower(trim((string) ($app->emailKontak ?: '')));
-            if (! $email) {
-                // Generate username otomatis dari nama: spasi jadi titik, tambahkan domain.
-                $email = mb_strtolower(preg_replace('/[^a-z0-9]+/i', '.', trim($nama))).'@labops.local';
-                $email = preg_replace('/\.+/', '.', $email);
-                $email = trim($email, '.');
-            }
-            $existingUser = User::where('email', $email)->first();
+            $emailKontak = mb_strtolower(trim((string) ($app->emailKontak ?: '')));
+            $email = $emailKontak ?: null;
+
+            // Generate username otomatis dari nama: spasi jadi titik, tambahkan domain.
+            $username = mb_strtolower(preg_replace('/[^a-z0-9]+/i', '.', trim($nama))).'@labops.local';
+            $username = preg_replace('/\.+/', '.', $username);
+            $username = trim($username, '.');
+
+            // Cek existing user berdasarkan email atau username.
+            $existingUser = User::query()
+                ->where(function ($q) use ($emailKontak, $username) {
+                    if ($emailKontak) {
+                        $q->where('email', $emailKontak);
+                    }
+                    $q->orWhere('username', $username);
+                })
+                ->first();
             if ($existingUser) {
                 $userId = $existingUser->id;
                 if ($existingUser->deletedAt) {
@@ -576,6 +585,7 @@ class RecruitmentService
                 $created = User::create([
                     'nama' => $nama,
                     'email' => $email,
+                    'username' => $username,
                     'passwordHash' => $passwordHash,
                     'role' => $role,
                     'subRoles' => [],
@@ -585,7 +595,7 @@ class RecruitmentService
                         : null,
                 ]);
                 $userId = $created->id;
-                $this->notif->create($userId, 'AKUN_DIBUAT', 'Akun Anda dibuat otomatis dari hasil rekrutmen. Username: '.$email.', kata sandi awal: itg@garut');
+                $this->notif->create($userId, 'AKUN_DIBUAT', 'Akun Anda dibuat otomatis dari hasil rekrutmen. Username: '.$username.', kata sandi awal: itg@garut');
             }
             $app->update(['pelamarId' => $userId]);
         }
