@@ -2388,6 +2388,42 @@ input[type="checkbox"] {
   flex-wrap: wrap;
 }
 
+.asisten-chips {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+  align-items: center;
+  margin-bottom: 8px;
+}
+
+.chip-removable {
+  background: var(--petrol-050, #E8F4F6);
+  border-color: var(--petrol);
+  color: var(--petrol);
+}
+
+.chip-remove {
+  background: none;
+  border: none;
+  color: var(--petrol);
+  cursor: pointer;
+  padding: 0 4px;
+  font-size: 16px;
+  line-height: 1;
+}
+
+.chip-remove:hover {
+  background: rgba(0, 0, 0, 0.05);
+  border-radius: 4px;
+}
+
+.chip-info {
+  background: var(--surface-muted, #F3F4F6);
+  color: var(--ink-muted);
+  font-size: 12px;
+  cursor: default;
+}
+
 .empty {
   padding: 40px 24px;
   text-align: center;

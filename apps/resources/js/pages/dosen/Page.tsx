@@ -35,6 +35,15 @@ type DosenResponse = {
   scope: { prodi: ProdiRef | null };
 };
 
+type SimpleDosen = {
+  id: string;
+  nama: string;
+  kode: string | null;
+  createdAt: string;
+  updatedAt: string | null;
+  deletedAt: string | null;
+};
+
 function initials(name?: string) {
   if (!name) return "?";
   return name
@@ -62,6 +71,7 @@ function pickProdi(d: DosenRow, preferredId?: string | null) {
 
 export default function DosenPage() {
   const [dosen, setDosen] = useState<DosenRow[]>([]);
+  const [simpleDosen, setSimpleDosen] = useState<SimpleDosen[]>([]);
   const [scopeProdi, setScopeProdi] = useState<ProdiRef | null>(null);
   const [me, setMe] = useState<any>(null);
   const [loading, setLoading] = useState(true);
@@ -69,9 +79,15 @@ export default function DosenPage() {
   const [search, setSearch] = useState("");
   const [filterProdi, setFilterProdi] = useState("");
   const [detail, setDetail] = useState<DosenRow | null>(null);
+  const [showAddDosen, setShowAddDosen] = useState(false);
+  const [addDosenNama, setAddDosenNama] = useState("");
+  const [addDosenJenis, setAddDosenJenis] = useState("PENGAMPU");
+  const [savingAdd, setSavingAdd] = useState(false);
 
   const isKaprodi = me?.role === "KAPRODI";
   const preferredProdiId = isKaprodi ? scopeProdi?.id : filterProdi || null;
+
+  const canManage = me && ["ADMIN_SYSTEM", "COORDINATOR"].includes(me.role);
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -80,12 +96,14 @@ export default function DosenPage() {
       const qs = new URLSearchParams(
         withPeriode({}) as Record<string, string>,
       ).toString();
-      const [meRes, data] = await Promise.all([
+      const [meRes, data, simple] = await Promise.all([
         api<{ user: any }>("/auth/me"),
         api<DosenResponse>("/users/dosen" + (qs ? `?${qs}` : "")),
+        api<SimpleDosen[]>("/dosen").catch(() => []),
       ]);
       setMe(meRes.user);
       setDosen(Array.isArray(data?.items) ? data.items : []);
+      setSimpleDosen(Array.isArray(simple) ? simple : []);
       setScopeProdi(data?.scope?.prodi || null);
     } catch (e: any) {
       setMsg({ type: "danger", text: e?.message || "Tidak dapat memuat data dosen." });
@@ -125,36 +143,69 @@ export default function DosenPage() {
       }
     }
     return {
-      total: dosen.length,
+      total: dosen.length + simpleDosen.length,
       prodi: prodiSet.size,
       mataKuliah: courseSet.size,
       totalSks,
     };
-  }, [dosen]);
+  }, [dosen, simpleDosen]);
+
+  // Gabungkan dosen dari MataKuliah (dengan course) dan dosen sederhana (nama saja).
+  const allDosen = useMemo(() => {
+    const items: Array<{ id: string; nama: string; source: "course" | "simple"; prodiList: ProdiRef[]; mataKuliahCount: number }> = [];
+    for (const d of dosen) {
+      items.push({
+        id: d.id,
+        nama: d.nama,
+        source: "course",
+        prodiList: d.prodiList,
+        mataKuliahCount: d.mataKuliah.length,
+      });
+    }
+    for (const s of simpleDosen) {
+      items.push({
+        id: s.id,
+        nama: s.nama,
+        source: "simple",
+        prodiList: [],
+        mataKuliahCount: 0,
+      });
+    }
+    return items.sort((a, b) => a.nama.localeCompare(b.nama));
+  }, [dosen, simpleDosen]);
 
   const filtered = useMemo(() => {
     const q = search.trim().toLowerCase();
-    return dosen.filter((d) => {
-      if (filterProdi && !d.prodiList.some((p) => p.id === filterProdi)) return false;
+    return allDosen.filter((d) => {
+      if (filterProdi && d.source === "course" && !d.prodiList.some((p) => p.id === filterProdi)) return false;
       if (!q) return true;
-      const haystack = [
-        d.nama,
-        ...d.prodiList.map((p) => `${p.kode} ${p.nama}`),
-        ...d.mataKuliah.flatMap((c) => [c.kode, c.nama, ...(c.asistenNama || [])]),
-      ];
-      return haystack.some((value) => String(value || "").toLowerCase().includes(q));
+      return d.nama.toLowerCase().includes(q);
     });
-  }, [dosen, search, filterProdi]);
+  }, [allDosen, search, filterProdi]);
 
   function exportData() {
     if (filtered.length === 0) return;
     const rows: Record<string, any>[] = [];
     for (const d of filtered) {
+      if (d.source === "simple") {
+        rows.push({
+          Nama: d.nama,
+          Prodi: "-",
+          "Mata Kuliah": "-",
+          "Kode MK": "-",
+          SKS: "-",
+          Semester: "-",
+          Asisten: "-",
+        });
+        continue;
+      }
+      const dosenRow = dosen.find((x) => x.id === d.id);
+      if (!dosenRow) continue;
       const base = {
-        Nama: d.nama,
-        Prodi: d.prodiList.map((p) => p.nama).join("; "),
+        Nama: dosenRow.nama,
+        Prodi: dosenRow.prodiList.map((p) => p.nama).join("; "),
       };
-      if (d.mataKuliah.length === 0) {
+      if (dosenRow.mataKuliah.length === 0) {
         rows.push({
           ...base,
           "Mata Kuliah": "",
@@ -165,7 +216,7 @@ export default function DosenPage() {
         });
         continue;
       }
-      for (const c of d.mataKuliah) {
+      for (const c of dosenRow.mataKuliah) {
         rows.push({
           ...base,
           "Mata Kuliah": c.nama,
@@ -191,6 +242,27 @@ export default function DosenPage() {
     setMsg({ type: "success", text: `${filtered.length} dosen diekspor ke Excel.` });
   }
 
+  const handleAddDosen = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setSavingAdd(true);
+    setMsg(null);
+    try {
+      await api("/dosen", {
+        method: "POST",
+        body: { nama: addDosenNama.trim(), jenis: addDosenJenis },
+      });
+      setMsg({ type: "success", text: `Dosen "${addDosenNama}" berhasil ditambahkan.` });
+      setAddDosenNama("");
+      setAddDosenJenis("PENGAMPU");
+      setShowAddDosen(false);
+      load();
+    } catch (err: any) {
+      setMsg({ type: "danger", text: err.message });
+    } finally {
+      setSavingAdd(false);
+    }
+  };
+
   return (
     <>
       <div className="page-header">
@@ -206,6 +278,19 @@ export default function DosenPage() {
           </p>
         </div>
         <div className="page-actions">
+          {canManage && (
+            <button
+              type="button"
+              className="btn"
+              onClick={() => {
+                setAddDosenNama("");
+                setMsg(null);
+                setShowAddDosen(true);
+              }}
+            >
+              <Icon name="plus" size={14} /> Tambah Dosen
+            </button>
+          )}
           <button
             type="button"
             className="btn btn-secondary"
@@ -268,7 +353,7 @@ export default function DosenPage() {
               Daftar dosen
             </h2>
             <p className="staff-section-note">
-              Cari berdasarkan nama dosen, prodi, mata kuliah, atau asisten. Buka Detail untuk
+              Cari berdasarkan nama dosen. Untuk dosen yang mengampu mata kuliah, buka Detail untuk
               melihat seluruh mata kuliah yang diampu.
             </p>
           </div>
@@ -284,7 +369,7 @@ export default function DosenPage() {
               <input
                 id="dosen-search"
                 className="input staff-search-input"
-                placeholder="Nama dosen, prodi, mata kuliah, atau asisten..."
+                placeholder="Nama dosen..."
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
               />
@@ -321,7 +406,7 @@ export default function DosenPage() {
             <Icon name="users" size={24} />
             <p className="empty-title">Tidak ada dosen pada filter ini</p>
             <p className="empty-text">
-              {dosen.length === 0
+              {dosen.length === 0 && simpleDosen.length === 0
                 ? "Belum ada data dosen pada lingkup Anda."
                 : "Ubah kata kunci atau filter prodi."}
             </p>
@@ -342,7 +427,8 @@ export default function DosenPage() {
               </thead>
               <tbody>
                 {filtered.map((d) => {
-                  const prodi = pickProdi(d, preferredProdiId);
+                  const dosenRow = d.source === "course" ? dosen.find((x) => x.id === d.id) : null;
+                  const prodi = d.source === "course" && dosenRow ? pickProdi(dosenRow, preferredProdiId) : null;
                   return (
                     <tr key={d.id}>
                       <td data-label="Dosen">
@@ -354,10 +440,19 @@ export default function DosenPage() {
                             <span className="dosen-name">
                               {d.nama}
                               <span className="badge badge-info dosen-role-badge">Dosen</span>
+                              {d.source === "simple" && (
+                                <span className="badge badge-muted" style={{ marginLeft: 6, fontSize: 11 }}>
+                                  Nama saja
+                                </span>
+                              )}
                             </span>
-                            <span className="dosen-mail">
-                              {d.mataKuliah.length} mata kuliah · {d.totalSks} SKS
-                            </span>
+                            {d.source === "course" && dosenRow ? (
+                              <span className="dosen-mail">
+                                {dosenRow.mataKuliah.length} mata kuliah · {dosenRow.totalSks} SKS
+                              </span>
+                            ) : (
+                              <span className="dosen-mail">Belum ada mata kuliah</span>
+                            )}
                           </div>
                         </div>
                       </td>
@@ -369,40 +464,50 @@ export default function DosenPage() {
                         )}
                       </td>
                       <td data-label="Mata kuliah diampu">
-                        {d.mataKuliah.length === 0 ? (
+                        {d.source === "simple" ? (
                           <span className="dosen-muted">Belum ada mata kuliah</span>
                         ) : (
-                          <div className="dosen-course-list">
-                            {d.mataKuliah.map((c) => (
-                              <div key={c.id} className="dosen-course">
-                                <span className="dosen-course-name">{c.nama}</span>
-                                <span className="dosen-course-meta">
-                                  <span className="dosen-course-code">{c.kode}</span>
-                                  <span>{c.sks} SKS</span>
-                                  <span>Semester {c.semester}</span>
-                                  {c.prodi && <span>{c.prodi.nama}</span>}
-                                </span>
-                              </div>
-                            ))}
-                          </div>
+                          dosenRow && dosenRow.mataKuliah.length === 0 ? (
+                            <span className="dosen-muted">Belum ada mata kuliah</span>
+                          ) : (
+                            <div className="dosen-course-list">
+                              {dosenRow!.mataKuliah.map((c) => (
+                                <div key={c.id} className="dosen-course">
+                                  <span className="dosen-course-name">{c.nama}</span>
+                                  <span className="dosen-course-meta">
+                                    <span className="dosen-course-code">{c.kode}</span>
+                                    <span>{c.sks} SKS</span>
+                                    <span>Semester {c.semester}</span>
+                                    {c.prodi && <span>{c.prodi.nama}</span>}
+                                  </span>
+                                </div>
+                              ))}
+                            </div>
+                          )
                         )}
                       </td>
                       <td data-label="Asisten dosen">
-                        {d.asistenList.length === 0 ? (
+                        {d.source === "simple" ? (
                           <span className="dosen-muted">Belum ada</span>
                         ) : (
-                          <span className="dosen-status">{d.asistenList.length} asisten</span>
+                          dosenRow && dosenRow.asistenList.length === 0 ? (
+                            <span className="dosen-muted">Belum ada</span>
+                          ) : (
+                            <span className="dosen-status">{dosenRow!.asistenList.length} asisten</span>
+                          )
                         )}
                       </td>
                       <td data-label="Aksi" className="dosen-action-cell">
-                        <button
-                          type="button"
-                          className="btn btn-secondary btn-sm dosen-detail-btn"
-                          onClick={() => setDetail(d)}
-                          aria-label={`Lihat detail dosen ${d.nama}`}
-                        >
-                          Detail <Icon name="chevron" size={13} />
-                        </button>
+                        {d.source === "course" && dosenRow ? (
+                          <button
+                            type="button"
+                            className="btn btn-secondary btn-sm dosen-detail-btn"
+                            onClick={() => setDetail(dosenRow)}
+                            aria-label={`Lihat detail dosen ${d.nama}`}
+                          >
+                            Detail <Icon name="chevron" size={13} />
+                          </button>
+                        ) : null}
                       </td>
                     </tr>
                   );
@@ -495,6 +600,62 @@ export default function DosenPage() {
               </div>
             )}
           </div>
+        </Modal>
+      )}
+
+      {canManage && (
+        <Modal
+          open={showAddDosen}
+          onClose={() => setShowAddDosen(false)}
+          title="Tambah Dosen"
+          eyebrow="Masukkan nama dosen saja"
+          size="md"
+          footer={
+            <>
+              <button
+                type="button"
+                className="btn btn-secondary"
+                onClick={() => setShowAddDosen(false)}
+              >
+                Batal
+              </button>
+              <button
+                type="button"
+                className="btn"
+                onClick={handleAddDosen}
+                disabled={savingAdd || !addDosenNama.trim()}
+                data-autofocus
+              >
+                {savingAdd ? "Menyimpan..." : "Simpan"}
+              </button>
+            </>
+          }
+        >
+          <div className="ui-modal-grid">
+            <div className="ui-modal-field">
+              <label className="ui-modal-label">Nama Dosen <span style={{ color: "var(--n)" }}>*</span></label>
+              <input
+                className="ui-modal-input"
+                value={addDosenNama}
+                onChange={(e) => setAddDosenNama(e.target.value)}
+                placeholder="Contoh: Dewi Tresnawati, S.Pt., M.T"
+                required
+                autoFocus
+              />
+            </div>
+            <div className="ui-modal-field">
+              <label className="ui-modal-label">Jenis Dosen <span style={{ color: "var(--n)" }}>*</span></label>
+              <select
+                className="ui-modal-input"
+                value={addDosenJenis}
+                onChange={(e) => setAddDosenJenis(e.target.value)}
+              >
+                <option value="PENGAMPU">Dosen Pengampu</option>
+                <option value="ASISTEN">Asisten Dosen</option>
+              </select>
+            </div>
+          </div>
+          {msg && <div className={`alert alert-${msg.type}`} role="status">{msg.text}</div>}
         </Modal>
       )}
     </>

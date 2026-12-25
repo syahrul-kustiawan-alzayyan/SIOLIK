@@ -60,6 +60,14 @@ Route::middleware('auth.jwt')->group(function () {
         Route::patch('/{id}/activate', [Controllers\UsersController::class, 'activate'])->middleware('roles:ADMIN_SYSTEM,COORDINATOR');
         Route::patch('/{id}/reset-password', [Controllers\UsersController::class, 'resetPassword'])->middleware('roles:ADMIN_SYSTEM,COORDINATOR');
     });
+
+    // Dosen (nama saja, tanpa mata kuliah atau jadwal)
+    Route::prefix('dosen')->group(function () {
+        Route::get('/', [Controllers\DosenController::class, 'index'])->middleware('roles:ADMIN_SYSTEM,COORDINATOR,KAPRODI');
+        Route::post('/', [Controllers\DosenController::class, 'store'])->middleware('roles:ADMIN_SYSTEM,COORDINATOR');
+        Route::put('/{id}', [Controllers\DosenController::class, 'update'])->middleware('roles:ADMIN_SYSTEM,COORDINATOR');
+        Route::delete('/{id}', [Controllers\DosenController::class, 'destroy'])->middleware('roles:ADMIN_SYSTEM,COORDINATOR');
+    });
 });
 
 // ── Labs (baca publik; tulis admin/koordinator) ─────────────────────────────

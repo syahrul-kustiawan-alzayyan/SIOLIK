@@ -81,6 +81,7 @@ export default function CoursesPage() {
   const [courses, setCourses] = useState<any[]>([]);
   const [labs, setLabs] = useState<any[]>([]);
   const [users, setUsers] = useState<any[]>([]);
+  const [dosenList, setDosenList] = useState<any[]>([]);
   const [prodis, setProdis] = useState<any[]>([]);
   const [me, setMe] = useState<any>(null);
   const [loading, setLoading] = useState(true);
@@ -125,9 +126,11 @@ export default function CoursesPage() {
       const labList = await api<any[]>("/labs").catch(() => []);
       // Kaprodi tidak perlu daftar semua prodi: datanya sudah dibatasi server.
       const prodiList = meRes.user.role === "KAPRODI" ? [] : await api<any[]>("/prodi").catch(() => []);
+      const dosenData = await api<any[]>("/dosen").catch(() => []);
       setCourses(courseList);
       setLabs(labList);
       setProdis(Array.isArray(prodiList) ? prodiList : []);
+      setDosenList(Array.isArray(dosenData) ? dosenData : []);
       // Jaga modal detail tetap sinkron setelah data dimuat ulang
       setDetailCourse((prev: any) => {
         if (!prev) return prev;
@@ -213,13 +216,6 @@ export default function CoursesPage() {
       instrukturId: source.instrukturId || "",
       asistenNama: asisten.join(", "),
     };
-  }
-
-  function splitNames(value: string): string[] {
-    return String(value || "")
-      .split(",")
-      .map((s) => s.trim())
-      .filter(Boolean);
   }
 
   async function create(e: React.FormEvent) {
@@ -618,6 +614,7 @@ export default function CoursesPage() {
               <TeamFields
                 team={teamFrom(form)}
                 users={users}
+                dosenList={dosenList}
                 onChange={(patch) => setForm({ ...form, ...patch })}
                 onUsersChange={(next) => setUsers(next)}
               />
@@ -1296,6 +1293,7 @@ export default function CoursesPage() {
               <TeamFields
                 team={teamFrom(editForm)}
                 users={users}
+                dosenList={dosenList}
                 onChange={(patch) => setEditForm({ ...editForm, ...patch })}
                 onUsersChange={(next) => setUsers(next)}
               />
@@ -1321,14 +1319,23 @@ function initials(name?: string) {
     .toUpperCase();
 }
 
+function splitNames(value: string): string[] {
+  return String(value || "")
+    .split(",")
+    .map((s) => s.trim())
+    .filter(Boolean);
+}
+
 function TeamFields({
   team,
   users,
+  dosenList,
   onChange,
   onUsersChange,
 }: {
   team: Team;
   users: any[];
+  dosenList: any[];
   onChange: (patch: Partial<Team>) => void;
   onUsersChange: (next: any[]) => void;
 }) {
@@ -1341,6 +1348,10 @@ function TeamFields({
   const [note, setNote] = useState<string | null>(null);
 
   const instruktur = users.filter((u) => u.role === "INSTRUKTUR");
+
+  // Pisahkan dosen berdasarkan jenis agar dosen pengampu tidak muncul di dropdown asisten dan sebaliknya
+  const dosenPengampu = dosenList.filter((d) => d.jenis === "PENGAMPU");
+  const dosenAsisten = dosenList.filter((d) => d.jenis === "ASISTEN");
 
   async function addPersonel() {
     if (!nama.trim() || !email.trim()) {
@@ -1368,6 +1379,42 @@ function TeamFields({
     }
   }
 
+  const [asistenSelected, setAsistenSelected] = useState<string[]>([]);
+
+  useEffect(() => {
+    // Sinkronkan asistenSelected dengan team.asistenNama saat komponen mount atau berubah
+    const names = splitNames(team.asistenNama);
+    setAsistenSelected(dosenAsisten.filter((d) => names.includes(d.nama)).map((d) => d.id));
+  }, [team.asistenNama, dosenAsisten]);
+
+  const handleAsistenChange = (e: React.ChangeEvent<HTMLSelectElement>) => {
+    const id = e.target.value;
+    if (!id) return;
+    if (!asistenSelected.includes(id)) {
+      const newSelected = [...asistenSelected, id];
+      setAsistenSelected(newSelected);
+      const names = newSelected
+        .map((sid) => dosenList.find((d) => d.id === sid)?.nama)
+        .filter(Boolean);
+      onChange({ asistenNama: names.join(", ") });
+    }
+    // Reset select ke kosong agar opsi sama dapat dipilih lagi
+    e.target.value = "";
+  };
+
+  const removeAsisten = (id: string) => {
+    const newSelected = asistenSelected.filter((x) => x !== id);
+    setAsistenSelected(newSelected);
+    const names = newSelected
+      .map((sid) => dosenAsisten.find((d) => d.id === sid)?.nama)
+      .filter(Boolean);
+    onChange({ asistenNama: names.join(", ") });
+  };
+
+  const asistenNames = asistenSelected
+    .map((id) => dosenAsisten.find((d) => d.id === id)?.nama)
+    .filter(Boolean);
+
   return (
     <div className="team-fields">
       <div className="course-form-grid">
@@ -1375,14 +1422,20 @@ function TeamFields({
           <label className="field-label" htmlFor={`${uid}-dosen`}>
             Dosen pengampu
           </label>
-          <input
+          <select
             id={`${uid}-dosen`}
             className="input"
-            placeholder="Nama dosen pengampu"
             value={team.dosenNama}
             onChange={(e) => onChange({ dosenNama: e.target.value })}
-          />
-          <span className="field-hint">Data teks, bukan akun pengguna.</span>
+          >
+            <option value="">Pilih dosen pengampu</option>
+            {dosenPengampu.map((d) => (
+              <option key={d.id} value={d.nama}>
+                {d.nama}
+              </option>
+            ))}
+          </select>
+          <span className="field-hint">Data teks (nama dosen), bukan akun pengguna.</span>
         </div>
         <div className="field">
           <label className="field-label" htmlFor={`${uid}-instruktur`}>
@@ -1407,14 +1460,47 @@ function TeamFields({
           <label className="field-label" htmlFor={`${uid}-asisten`}>
             Asisten dosen
           </label>
-          <input
+          <div className="asisten-chips">
+            {asistenNames.map((nama) => (
+              <span key={nama} className="chip chip-removable">
+                {nama}
+                <button
+                  type="button"
+                  className="chip-remove"
+                  onClick={() => {
+                    const d = dosenList.find((x) => x.nama === nama);
+                    if (d) removeAsisten(d.id);
+                  }}
+                  aria-label={`Hapus asisten ${nama}`}
+                >
+                  ×
+                </button>
+              </span>
+            ))}
+            {asistenSelected.length > 0 && (
+              <span className="chip chip-info">
+                {asistenSelected.length} dipilih
+              </span>
+            )}
+          </div>
+          <select
             id={`${uid}-asisten`}
             className="input"
-            placeholder="Pisahkan dengan koma, mis. Nama A, Nama B"
-            value={team.asistenNama}
-            onChange={(e) => onChange({ asistenNama: e.target.value })}
-          />
-          <span className="field-hint">Data teks (nama asisten), bukan akun pengguna.</span>
+            value=""
+            onChange={handleAsistenChange}
+          >
+            <option value="">Pilih asisten dosen</option>
+            {dosenAsisten
+              .filter((d) => !asistenSelected.includes(d.id))
+              .map((d) => (
+                <option key={d.id} value={d.id}>
+                  {d.nama}
+                </option>
+              ))}
+          </select>
+          <span className="field-hint">
+            Pilih dosen dari daftar sebagai asisten. Nama akan otomatis terisi saat rekrutmen diterima.
+          </span>
         </div>
       </div>
 

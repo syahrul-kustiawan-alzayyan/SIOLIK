@@ -476,15 +476,56 @@ class RecruitmentService
     {
         $tipe = $app->tipe ?? $app->period?->tipe;
         $courseName = ! empty($app->period?->mataKuliah) ? $app->period->mataKuliah : $app->mataKuliahDilamar;
-        $course = $courseName
-            ? MataKuliah::query()->where('nama', $courseName)->whereNull('deletedAt')->first()
-            : null;
+        $course = $this->findCourseByName($courseName);
 
         if ($tipe === 'INSTRUKTUR') {
             $this->acceptInstruktur($app, $course);
-        } elseif ($course) {
+        } elseif ($tipe === 'ASISTEN_DOSEN' && $course) {
             $this->acceptAsistenDosen($app, $course);
         }
+    }
+
+    /**
+     * Cari mata kuliah berdasarkan nama. Cocok secara tepat (case-insensitive)
+     * terlebih dahulu; jika tidak ada, gunakan pencarian fuzzy pada kata-kata
+     * signifikan (melewati awalan umum seperti "Praktikum"/"Prak.") karena nama
+     * mata kuliah pada periode rekrutmen tidak selalu sama persis dengan nama
+     * yang tersimpan di tabel MataKuliah.
+     */
+    private function findCourseByName(?string $courseName): ?MataKuliah
+    {
+        if (! $courseName) {
+            return null;
+        }
+
+        // 1. Cocok tepat, case-insensitive.
+        $course = MataKuliah::query()
+            ->whereRaw('LOWER("nama") = LOWER(?)', [$courseName])
+            ->whereNull('deletedAt')
+            ->first();
+
+        if ($course) {
+            return $course;
+        }
+
+        // 2. Fuzzy: kursus harus mengandung semua kata signifikan dari nama.
+        $stopWords = ['praktikum', 'prak.', 'prak', '&', 'dan', 'di', 'the', 'of'];
+        $words = array_unique(array_filter(
+            explode(' ', $courseName),
+            fn ($w) => ! in_array(mb_strtolower(trim($w, '.,-&')), $stopWords, true)
+        ));
+
+        if (count($words) === 0) {
+            return null;
+        }
+
+        $query = MataKuliah::query()->whereNull('deletedAt');
+        foreach ($words as $word) {
+            $safe = addcslashes(trim($word), '%_\\');
+            $query->whereRaw('LOWER("nama") LIKE LOWER(?) ESCAPE ?', ["%{$safe}%", '\\']);
+        }
+
+        return $query->first();
     }
 
     private function acceptInstruktur(Application $app, ?MataKuliah $course): void
