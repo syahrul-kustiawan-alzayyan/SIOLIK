@@ -8,8 +8,16 @@
 #>
 $ErrorActionPreference = 'Stop'
 
-$pgBin = 'C:\Program Files\PostgreSQL\18\bin'
+$pgBin = @(
+  'C:\Program Files\PostgreSQL\18\bin',
+  (Join-Path $env:LOCALAPPDATA 'LabOps\pgsql18\bin')
+) | Where-Object { Test-Path (Join-Path $_ 'pg_ctl.exe') } | Select-Object -First 1
 $pgData = Join-Path $env:LOCALAPPDATA 'LabOps\pgsql18\data'
+
+if (-not $pgBin) {
+  Write-Error "PostgreSQL 18 tidak ditemukan di Program Files maupun %LOCALAPPDATA%\LabOps\pgsql18\bin"
+  exit 1
+}
 
 $conn = Get-NetTCPConnection -State Listen -LocalPort 5433 -ErrorAction SilentlyContinue
 if (-not $conn) {

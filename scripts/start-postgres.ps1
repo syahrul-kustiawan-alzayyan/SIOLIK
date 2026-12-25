@@ -11,12 +11,17 @@
 #>
 $ErrorActionPreference = 'Stop'
 
-$pgBin = 'C:\Program Files\PostgreSQL\18\bin'
+# Binaries PostgreSQL 18: instalasi standar, atau salinan portabel di
+# %LOCALAPPDATA%\LabOps\pgsql18 untuk mesin tanpa hak admin.
+$pgBin = @(
+  'C:\Program Files\PostgreSQL\18\bin',
+  (Join-Path $env:LOCALAPPDATA 'LabOps\pgsql18\bin')
+) | Where-Object { Test-Path (Join-Path $_ 'pg_ctl.exe') } | Select-Object -First 1
 $pgData = Join-Path $env:LOCALAPPDATA 'LabOps\pgsql18\data'
 $logOut = Join-Path $pgData 'server.log'
 
-if (-not (Test-Path (Join-Path $pgBin 'pg_ctl.exe'))) {
-  Write-Error "PostgreSQL tidak ditemukan di $pgBin"
+if (-not $pgBin) {
+  Write-Error "PostgreSQL 18 tidak ditemukan di Program Files maupun %LOCALAPPDATA%\LabOps\pgsql18\bin"
   exit 1
 }
 if (-not (Test-Path (Join-Path $pgData 'PG_VERSION'))) {
