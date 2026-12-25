@@ -142,10 +142,17 @@ const MK_PERSONEL = {
 };
 
 async function upsertPerson(list, role, defaultPassword) {
-  // Instruktur & asisten dosen terikat periode: selalu gunakan periode
-  // isCurrent yang masih berjalan sehingga status akun ikut siklus periode.
+  // Instruktur & asisten dosen terikat periode: gunakan periode yang sedang
+  // berjalan (status AKTIF dan tanggal hari ini di dalam rentangnya).
+  const now = new Date();
   const current = await prisma.periode.findFirst({
-    where: { isCurrent: true, status: "AKTIF", deletedAt: null },
+    where: {
+      status: "AKTIF",
+      deletedAt: null,
+      tanggalMulai: { lte: now },
+      tanggalSelesai: { gte: now },
+    },
+    orderBy: { tanggalMulai: "desc" },
     select: { id: true },
   });
   const scope = "PER_PERIODE";

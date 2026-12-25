@@ -28,7 +28,6 @@ async function main() {
       tanggalMulai: new Date("2026-09-01"),
       tanggalSelesai: new Date("2027-01-31"),
       status: "AKTIF",
-      isCurrent: true,
     },
     create: {
       nama: "2026/2027 Ganjil",
@@ -36,7 +35,6 @@ async function main() {
       tanggalMulai: new Date("2026-09-01"),
       tanggalSelesai: new Date("2027-01-31"),
       status: "AKTIF",
-      isCurrent: true,
     },
   });
 
@@ -47,7 +45,6 @@ async function main() {
       tanggalMulai: new Date("2027-02-01"),
       tanggalSelesai: new Date("2027-07-31"),
       status: "AKTIF",
-      isCurrent: false,
     },
     create: {
       nama: "2026/2027 Genap",
@@ -55,7 +52,6 @@ async function main() {
       tanggalMulai: new Date("2027-02-01"),
       tanggalSelesai: new Date("2027-07-31"),
       status: "AKTIF",
-      isCurrent: false,
     },
   });
 
