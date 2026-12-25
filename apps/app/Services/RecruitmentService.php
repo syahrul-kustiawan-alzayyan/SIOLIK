@@ -535,9 +535,15 @@ class RecruitmentService
 
         // Pelamar publik belum punya akun. Buat akun otomatis agar data yang
         // diterima langsung tersambung ke halaman instruktur dan absensi.
-        if (! $userId && $app->emailKontak && $app->namaLengkap) {
-            $email = mb_strtolower(trim((string) $app->emailKontak));
+        if (! $userId && $app->namaLengkap) {
             $nama = trim((string) $app->namaLengkap);
+            $email = mb_strtolower(trim((string) ($app->emailKontak ?: '')));
+            if (! $email) {
+                // Generate username otomatis dari nama: spasi jadi titik, tambahkan domain.
+                $email = mb_strtolower(preg_replace('/[^a-z0-9]+/i', '.', trim($nama))) . '@labops.local';
+                $email = preg_replace('/\.+/', '.', $email);
+                $email = trim($email, '.');
+            }
             $existingUser = User::where('email', $email)->first();
             if ($existingUser) {
                 $userId = $existingUser->id;
@@ -545,7 +551,7 @@ class RecruitmentService
                     $existingUser->update(['deletedAt' => null, 'status' => 'ACTIVE']);
                 }
             } else {
-                $passwordHash = password_hash('Labops123', PASSWORD_BCRYPT);
+                $passwordHash = password_hash('itg@garut', PASSWORD_BCRYPT);
                 $periodeAwal = $this->periodeAwalUntukAkun($app);
                 $created = User::create([
                     'nama' => $nama,
@@ -559,7 +565,7 @@ class RecruitmentService
                         : null,
                 ]);
                 $userId = $created->id;
-                $this->notif->create($userId, 'AKUN_DIBUAT', 'Akun Anda dibuat otomatis dari hasil rekrutmen. Kata sandi awal: Labops123');
+                $this->notif->create($userId, 'AKUN_DIBUAT', 'Akun Anda dibuat otomatis dari hasil rekrutmen. Username: '.$email.', kata sandi awal: itg@garut');
             }
             $app->update(['pelamarId' => $userId]);
         }
