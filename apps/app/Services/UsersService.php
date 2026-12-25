@@ -289,9 +289,17 @@ class UsersService
             throw ApiException::badRequest('Email sudah terdaftar');
         }
 
+        if (! empty($data['username'] ?? null)) {
+            $usernameExists = User::query()->where('username', trim((string) $data['username']))->first();
+            if ($usernameExists) {
+                throw ApiException::badRequest('Username sudah terdaftar');
+            }
+        }
+
         $user = new User([
             'nama' => $data['nama'],
             'email' => $data['email'],
+            'username' => trim((string) ($data['username'] ?? '')) ?: null,
             'nim' => ($data['nim'] ?? null) ?: null,
             'passwordHash' => password_hash((string) $data['password'], PASSWORD_BCRYPT),
             'role' => $role,
@@ -375,9 +383,19 @@ class UsersService
             'scope' => UserScope::scopeFromRole($role),
             'periodeId' => $periodeId,
         ];
-        foreach (['nama', 'email', 'nim'] as $k) {
+        foreach (['nama', 'email', 'nim', 'username'] as $k) {
             if (array_key_exists($k, $data)) {
-                $patch[$k] = $data[$k];
+                $val = $data[$k];
+                if ($k === 'username') {
+                    $val = trim((string) $val) ?: null;
+                    if ($val) {
+                        $usernameExists = User::query()->where('username', $val)->where('id', '!=', $id)->first();
+                        if ($usernameExists) {
+                            throw ApiException::badRequest('Username sudah terdaftar');
+                        }
+                    }
+                }
+                $patch[$k] = $val;
             }
         }
         if ($subRoles !== null) {

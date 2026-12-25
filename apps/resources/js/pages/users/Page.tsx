@@ -12,6 +12,7 @@ type FormState = {
   id?: string;
   nama: string;
   email: string;
+  username: string;
   nim: string;
   password: string;
   role: string;
@@ -37,6 +38,7 @@ function emptyForm(): FormState {
   return {
     nama: "",
     email: "",
+    username: "",
     nim: "",
     password: "",
     role: "INSTRUKTUR",
@@ -50,6 +52,7 @@ function formFromUser(u: any): FormState {
     id: u.id,
     nama: u.nama || "",
     email: u.email || "",
+    username: u.username || "",
     nim: u.nim || "",
     password: "",
     role: u.role || "INSTRUKTUR",
@@ -144,7 +147,7 @@ export default function UsersPage() {
       if (filterStatus && effectiveStatus(u) !== (filterStatus === "ACTIVE" ? "ACTIVE" : "INACTIVE")) return false;
       if (filterPeriode && u.periodeId !== filterPeriode) return false;
       if (q) {
-        const hay = `${u.nama} ${u.email} ${u.nim || ""}`.toLowerCase();
+        const hay = `${u.nama} ${u.email} ${u.username || ""} ${u.nim || ""}`.toLowerCase();
         if (!hay.includes(q)) return false;
       }
       return true;
@@ -191,6 +194,7 @@ export default function UsersPage() {
         const body: any = {
           nama: form.nama,
           email: form.email,
+          username: form.username || null,
           nim: form.nim || null,
           role: form.role,
           subRoles: [],
@@ -202,6 +206,7 @@ export default function UsersPage() {
         const body: any = {
           nama: form.nama,
           email: form.email,
+          username: form.username || null,
           nim: form.nim || null,
           password: form.password,
           role: form.role,
@@ -294,6 +299,7 @@ export default function UsersPage() {
       "pengguna-lab.xlsx",
       visible.map((u) => ({
         nama: u.nama,
+        username: u.username || "-",
         email: u.email,
         nim: u.nim || "-",
         kelompok: SCOPE_LABEL[u.scope as keyof typeof SCOPE_LABEL] || u.scope,
@@ -306,6 +312,7 @@ export default function UsersPage() {
         title: "Daftar Pengguna Lab",
         columns: [
           { key: "nama", header: "Nama", width: 26 },
+          { key: "username", header: "Username", width: 20 },
           { key: "email", header: "Email", width: 32 },
           { key: "nim", header: "NIM", width: 14 },
           { key: "kelompok", header: "Kelompok", width: 16 },
@@ -443,7 +450,7 @@ export default function UsersPage() {
             <input
               id="u-search"
               className="input"
-              placeholder="Cari nama, email, atau NIM…"
+              placeholder="Cari nama, email, username, atau NIM…"
               value={search}
               onChange={(e) => setSearch(e.target.value)}
               aria-label="Cari pengguna"
@@ -522,6 +529,7 @@ export default function UsersPage() {
           <thead>
             <tr>
               <th className="usr-col-user">Pengguna</th>
+              <th className="usr-col-username">Username</th>
               <th className="usr-col-role">Peran</th>
               <th className="usr-col-periode">Periode</th>
               <th className="usr-col-status">Status</th>
@@ -531,13 +539,13 @@ export default function UsersPage() {
           <tbody>
             {loading ? (
               <tr>
-                <td colSpan={5}>
+                <td colSpan={6}>
                   <div className="skeleton" style={{ height: 42 }} />
                 </td>
               </tr>
             ) : visible.length === 0 ? (
               <tr>
-                <td colSpan={5}>
+                <td colSpan={6}>
                   <div className="empty">
                     <Icon name="users" size={28} />
                     <p className="empty-title">Tidak ada akun pada filter ini</p>
@@ -572,6 +580,7 @@ export default function UsersPage() {
                         </span>
                         <div className="usr-user-meta">
                           <span className="usr-name">{u.nama}</span>
+                          {u.username && <span className="usr-username">@{u.username}</span>}
                           <span className="usr-email">{u.email}</span>
                           {u.nim && <span className="usr-nim">NIM {u.nim}</span>}
                         </div>
@@ -581,6 +590,9 @@ export default function UsersPage() {
                           {SCOPE_LABEL[u.scope as keyof typeof SCOPE_LABEL] || u.scope}
                         </span>
                       </div>
+                    </td>
+                    <td data-label="Username">
+                      <span className="usr-username-cell">{u.username || "-"}</span>
                     </td>
                     <td data-label="Peran">
                       <div className="usr-role">
@@ -688,6 +700,19 @@ export default function UsersPage() {
                   onChange={(e) => updateForm({ email: e.target.value })}
                   required
                 />
+              </div>
+              <div className="field">
+                <label className="field-label" htmlFor="u-username">
+                  Username
+                </label>
+                <input
+                  id="u-username"
+                  className="input"
+                  value={form.username}
+                  onChange={(e) => updateForm({ username: e.target.value })}
+                  placeholder="Opsional"
+                />
+                <p className="field-hint">Digunakan sebagai nama masuk. Kosongkan jika menggunakan email.</p>
               </div>
               <div className="field">
                 <label className="field-label" htmlFor="u-nim">
