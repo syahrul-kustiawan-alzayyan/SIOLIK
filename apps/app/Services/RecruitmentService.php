@@ -417,6 +417,26 @@ class RecruitmentService
         }
         $status = $normalized;
 
+        // Saat menerima lamaran, pastikan kuota periode belum tercapai.
+        if ($status === 'DITERIMA' && $oldStatus !== 'DITERIMA') {
+            $periode = $app->period;
+            if ($periode) {
+                $kuota = (int) ($periode->kuota ?? 0);
+                if ($kuota > 0) {
+                    $sudahDiterima = Application::query()
+                        ->where('periodId', $periode->id)
+                        ->where('status', 'DITERIMA')
+                        ->where('id', '!=', $id)
+                        ->count();
+                    if ($sudahDiterima >= $kuota) {
+                        throw ApiException::badRequest(
+                            "Kuota periode {$periode->posisi} - {$periode->mataKuliah} sudah penuh ({$kuota}). Tidak dapat menerima lamaran baru."
+                        );
+                    }
+                }
+            }
+        }
+
         $oldStatus = $app->status;
         $app->update(['status' => $status, 'catatanPenilaian' => $catatan]);
 
@@ -540,7 +560,7 @@ class RecruitmentService
             $email = mb_strtolower(trim((string) ($app->emailKontak ?: '')));
             if (! $email) {
                 // Generate username otomatis dari nama: spasi jadi titik, tambahkan domain.
-                $email = mb_strtolower(preg_replace('/[^a-z0-9]+/i', '.', trim($nama))) . '@labops.local';
+                $email = mb_strtolower(preg_replace('/[^a-z0-9]+/i', '.', trim($nama))).'@labops.local';
                 $email = preg_replace('/\.+/', '.', $email);
                 $email = trim($email, '.');
             }
