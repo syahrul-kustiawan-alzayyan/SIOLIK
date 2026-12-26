@@ -6,12 +6,15 @@ use App\Http\Middleware\EnsurePageAccess;
 use App\Http\Middleware\HandleInertiaRequests;
 use App\Http\Middleware\RoleGate;
 use App\Http\Middleware\SecurityHeaders;
+use Illuminate\Auth\AuthenticationException;
 use Illuminate\Database\QueryException;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Foundation\Configuration\Middleware;
 use Illuminate\Http\Request;
 use Illuminate\Validation\ValidationException;
+use Symfony\Component\HttpFoundation\Response;
+use Symfony\Component\HttpKernel\Exception\HttpExceptionInterface;
 
 return Application::configure(basePath: dirname(__DIR__))
     ->withRouting(
@@ -77,5 +80,40 @@ return Application::configure(basePath: dirname(__DIR__))
                 'error' => 'Bad Request',
                 'statusCode' => 400,
             ], 400);
+        });
+
+        $exceptions->render(function (AuthenticationException $e, Request $request) {
+            return response()->json([
+                'message' => 'Silakan masuk terlebih dahulu',
+                'statusCode' => 401,
+            ], 401);
+        });
+
+        // Exception HTTP (404/405/429/dll) juga tidak boleh membawa trace/file.
+        $exceptions->render(function (HttpExceptionInterface $e, Request $request) {
+            $status = $e->getStatusCode();
+            $message = $e->getMessage();
+
+            if ($status >= 500) {
+                report($e);
+                $message = 'Terjadi kesalahan pada server.';
+            } elseif ($message === '') {
+                $message = Response::$statusTexts[$status] ?? 'Terjadi kesalahan.';
+            }
+
+            return response()->json([
+                'message' => $message,
+                'statusCode' => $status,
+            ], $status, $e->getHeaders());
+        });
+
+        // Fallback: exception tak terduga selalu menjadi 500 generik tanpa detail internal.
+        $exceptions->render(function (Throwable $e, Request $request) {
+            report($e);
+
+            return response()->json([
+                'message' => 'Terjadi kesalahan pada server.',
+                'statusCode' => 500,
+            ], 500);
         });
     })->create();

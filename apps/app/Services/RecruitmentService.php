@@ -368,38 +368,41 @@ class RecruitmentService
         ];
     }
 
-    /** Cek status lamaran publik memakai email atau NIM. Mengembalikan semua lamaran yang cocok. */
+    /** Cek status lamaran publik memakai email atau NIM (pencocokan persis, case-insensitive). */
     public function findPublicApplicationStatus(string $emailOrNim): array
     {
         $key = mb_strtolower(trim($emailOrNim));
         if ($key === '') {
             throw ApiException::badRequest('Email atau NIM wajib diisi.');
         }
+        if (mb_strlen($key) > 150) {
+            throw ApiException::badRequest('Email atau NIM terlalu panjang.');
+        }
 
+        // Pencocokan harus persis: wildcard SQL (% / _) atau potongan teks
+        // tidak boleh dipakai untuk mengenumerasi lamaran orang lain.
         $apps = Application::query()
             ->whereNull('deletedAt')
             ->where(function ($q) use ($key) {
-                $q->where('emailKontak', 'ilike', '%'.$key.'%')
-                    ->orWhere('nim', 'ilike', $key);
+                $q->whereRaw('LOWER("emailKontak") = ?', [$key])
+                    ->orWhereRaw('LOWER("nim") = ?', [$key]);
             })
             ->with(['period:id,posisi,mataKuliah,tenggat,status'])
             ->orderByDesc('createdAt')
             ->get();
 
+        // Respons publik hanya memuat informasi status; identitas pelamar
+        // (email, NIM, nama) dan catatan penilaian internal tidak dikirim.
         return $apps
             ->map(fn (Application $a) => [
                 'id' => $a->id,
                 'status' => $a->status,
-                'catatanPenilaian' => $a->catatanPenilaian,
                 'posisi' => $a->period?->posisi,
                 'mataKuliah' => $a->period?->mataKuliah,
                 'tenggat' => $a->period?->tenggat,
                 'periodeStatus' => $a->period?->status,
                 'createdAt' => $a->createdAt,
                 'updatedAt' => $a->updatedAt,
-                'namaLengkap' => $a->namaLengkap,
-                'emailKontak' => $a->emailKontak,
-                'nim' => $a->nim,
             ])
             ->all();
     }

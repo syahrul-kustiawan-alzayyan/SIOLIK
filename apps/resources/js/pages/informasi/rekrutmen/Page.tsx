@@ -559,20 +559,6 @@ export default function RekrutmenInfoPage() {
                       <dt>Mata kuliah</dt>
                       <dd>{a.mataKuliah}</dd>
                     </div>
-                    <div>
-                      <dt>Pelamar</dt>
-                      <dd>{a.namaLengkap} {a.nim ? `(NIM ${a.nim})` : ""}</dd>
-                    </div>
-                    <div>
-                      <dt>Email</dt>
-                      <dd>{a.emailKontak}</dd>
-                    </div>
-                    {a.catatanPenilaian && (
-                      <div>
-                        <dt>Catatan koordinator</dt>
-                        <dd>{a.catatanPenilaian}</dd>
-                      </div>
-                    )}
                   </dl>
                   <p className="field-hint" style={{ marginTop: 10 }}>
                     Terakhir diperbarui {new Date(a.updatedAt).toLocaleString("id-ID")}.

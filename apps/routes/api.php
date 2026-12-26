@@ -39,7 +39,8 @@ Route::get('/public/issues/status', [Controllers\PublicIssuesController::class, 
 
 Route::get('/public/recruitment/periods', [Controllers\PublicRecruitmentController::class, 'periods']);
 Route::post('/public/recruitment/applications', [Controllers\PublicRecruitmentController::class, 'apply']);
-Route::get('/public/recruitment/status', [Controllers\PublicRecruitmentController::class, 'status']);
+Route::get('/public/recruitment/status', [Controllers\PublicRecruitmentController::class, 'status'])
+    ->middleware('throttle:20,1');
 
 Route::get('/public/content', [Controllers\PublicContentController::class, 'content']);
 Route::get('/public/settings', [Controllers\PublicContentController::class, 'settings']);
