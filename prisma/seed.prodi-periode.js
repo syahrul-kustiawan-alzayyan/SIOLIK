@@ -1,4 +1,6 @@
 const { PrismaClient } = require("@prisma/client");
+const fs = require("fs");
+const path = require("path");
 
 const prisma = new PrismaClient();
 
@@ -109,7 +111,51 @@ async function main() {
     console.log(`Backfill periode pengguna per-periode: ${resUsers.count} -> ${periodeGanjil.nama}`);
   }
 
-  // 4. Set kaprodi di prodi
+  // 4. Petakan prodi tiap jadwal dari seed_data.json.
+  //    Data jadwal memakai kode prodi lama (INF/SIS), sedangkan tabel Prodi
+  //    memakai kode TIF/SIS.
+  const prodiByKode = {
+    INF: prodiTIF,
+    TIF: prodiTIF,
+    SIS: prodiSI,
+    SI: prodiSI,
+  };
+  const seedPath = path.join(__dirname, "seed_data.json");
+  if (fs.existsSync(seedPath)) {
+    const seed = JSON.parse(fs.readFileSync(seedPath, "utf-8"));
+    let scheduleUpdated = 0;
+    for (const s of seed.schedules || []) {
+      const prodi = prodiByKode[String(s.prodi || "").trim().toUpperCase()];
+      if (!prodi) continue;
+      const schedules = await prisma.schedule.findMany({
+        where: { mataKuliah: s.mataKuliah, kelas: s.kelas, deletedAt: null },
+        select: { id: true },
+      });
+      if (schedules.length === 0) continue;
+      const res = await prisma.schedule.updateMany({
+        where: { id: { in: schedules.map((r) => r.id) } },
+        data: { prodiId: prodi.id, periodeId: periodeGanjil.id },
+      });
+      scheduleUpdated += res.count;
+    }
+    console.log(`Prodi jadwal dipetakan: ${scheduleUpdated}`);
+
+    // Mata kuliah mengikuti prodi jadwal-jadwalnya.
+    const courses = await prisma.mataKuliah.findMany({ where: { deletedAt: null }, select: { id: true } });
+    let courseUpdated = 0;
+    for (const course of courses) {
+      const first = await prisma.schedule.findFirst({
+        where: { mataKuliahId: course.id, prodiId: { not: null }, deletedAt: null },
+        select: { prodiId: true },
+      });
+      if (!first) continue;
+      await prisma.mataKuliah.update({ where: { id: course.id }, data: { prodiId: first.prodiId } });
+      courseUpdated += 1;
+    }
+    console.log(`Prodi mata kuliah dipetakan: ${courseUpdated}`);
+  }
+
+  // 5. Set kaprodi di prodi
   await prisma.prodi.update({
     where: { id: prodiTIF.id },
     data: { kaprodiId: kaprodiTIF.id },
