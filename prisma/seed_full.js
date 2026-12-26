@@ -32,7 +32,7 @@ async function main() {
     const lab = await prisma.lab.upsert({
       where: { kode: l.kode },
       update: { nama: l.nama, lokasi: l.lokasi },
-      create: { kode: l.kode, nama: l.nama, kapasitas: l.kapasitas, lokasi: l.lokasi, status: "AKTIF", qrToken: "qr-" + l.kode.toLowerCase() + "-" + Date.now() },
+      create: { kode: l.kode, nama: l.nama, kapasitas: l.kapasitas, lokasi: l.lokasi, status: "AKTIF" },
     });
     labMap[l.kode] = lab.id;
     console.log("Lab:", l.kode);

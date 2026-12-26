@@ -46,11 +46,6 @@ class LabsController extends Controller
         return $this->labs->update($id, $request->all(), $request->attributes->get('authUser')['sub'] ?? null);
     }
 
-    public function regenerateQr(Request $request, string $id)
-    {
-        return $this->labs->regenerateQr($id, $request->attributes->get('authUser')['sub'] ?? null);
-    }
-
     public function destroy(Request $request, string $id)
     {
         return $this->labs->remove($id, $request->attributes->get('authUser')['sub'] ?? null);

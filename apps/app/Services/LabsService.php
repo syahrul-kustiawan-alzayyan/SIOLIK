@@ -50,12 +50,6 @@ class LabsService
         return array_values($urls);
     }
 
-    /** Timestamp milidetik (setara Date.now() JavaScript). */
-    private static function nowMs(): int
-    {
-        return (int) floor(microtime(true) * 1000);
-    }
-
     /** Semu-truthy ala JavaScript (null, false, '' = falsy; '0' = truthy). */
     private static function jsTruthy(mixed $v): bool
     {
@@ -111,7 +105,6 @@ class LabsService
             // Lab tidak lagi terikat periode berjalan; nilai eksplisit tetap
             // diterima untuk kompatibilitas data lama.
             'periodeId' => $data['periodeId'] ?? null,
-            'qrToken' => 'qr-'.strtolower((string) $kode).'-'.self::nowMs(),
         ];
         if (array_key_exists('status', $data)) {
             $payload['status'] = $data['status'];
@@ -189,29 +182,6 @@ class LabsService
         }
 
         return $before;
-    }
-
-    public function regenerateQr(string $id, ?string $actorId = null): Lab
-    {
-        $lab = Lab::query()->find($id);
-        if (! $lab) {
-            throw ApiException::notFound('Lab tidak ditemukan');
-        }
-        $lab->qrVersion = (int) ($lab->qrVersion ?? 0) + 1;
-        $lab->qrToken = 'qr-'.$id.'-'.self::nowMs();
-        $lab->save();
-
-        if ($actorId) {
-            $this->audit->log([
-                'actorId' => $actorId,
-                'action' => 'REGENERATE_QR',
-                'objectType' => 'Lab',
-                'objectId' => $id,
-                'newValue' => ['qrVersion' => $lab->qrVersion],
-            ]);
-        }
-
-        return $lab;
     }
 
     public function remove(string $id, ?string $actorId = null): array

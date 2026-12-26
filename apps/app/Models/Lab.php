@@ -29,7 +29,6 @@ class Lab extends Model
         return [
             'kapasitas' => 'integer',
             'fotoUrls' => PgTextArray::class,
-            'qrVersion' => 'integer',
             'deletedAt' => 'datetime',
             'createdAt' => 'datetime',
             'updatedAt' => 'datetime',

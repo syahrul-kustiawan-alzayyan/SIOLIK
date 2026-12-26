@@ -77,7 +77,6 @@ Route::get('/labs/{id}', [Controllers\LabsController::class, 'show']);
 Route::middleware('auth.jwt')->group(function () {
     Route::post('/labs', [Controllers\LabsController::class, 'store'])->middleware('roles:ADMIN_SYSTEM,COORDINATOR');
     Route::put('/labs/{id}', [Controllers\LabsController::class, 'update'])->middleware('roles:ADMIN_SYSTEM,COORDINATOR');
-    Route::patch('/labs/{id}/regenerate-qr', [Controllers\LabsController::class, 'regenerateQr'])->middleware('roles:ADMIN_SYSTEM,COORDINATOR');
     Route::delete('/labs/{id}', [Controllers\LabsController::class, 'destroy'])->middleware('roles:ADMIN_SYSTEM,COORDINATOR');
 });
 

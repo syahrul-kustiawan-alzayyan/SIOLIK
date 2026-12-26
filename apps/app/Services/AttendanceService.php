@@ -5,7 +5,6 @@ namespace App\Services;
 use App\Exceptions\ApiException;
 use App\Models\Attendance;
 use App\Models\ClassEnrollment;
-use App\Models\Lab;
 use App\Models\MataKuliah;
 use App\Models\Periode;
 use App\Models\Prodi;
@@ -49,40 +48,6 @@ class AttendanceService
     private function currentPeriodeId(): ?string
     {
         return Periode::idBerjalanSekarang();
-    }
-
-    /**
-     * Sesi yang sedang berjalan di lab pada waktu sekarang (zona Jakarta).
-     *
-     * @see AttendanceService.findActiveSession
-     */
-    private function findActiveSession(string $labId, ?\DateTimeInterface $now = null): ?Schedule
-    {
-        $now = $now ? Carbon::instance($now) : Carbon::now();
-        $today = Time::startOfJakartaDay($now);
-        $hari = Time::dayOfWeekJakarta($today);
-        $minutes = Time::jakartaParts($now)['minutes'];
-        $sessions = Schedule::query()
-            ->where('labId', $labId)
-            ->where('hari', $hari)
-            ->whereNull('deletedAt')
-            ->where('status', 'AKTIF')
-            ->get();
-
-        foreach ($sessions as $s) {
-            $mulai = Time::startOfJakartaDay($s->tanggalMulai);
-            $selesai = Time::startOfJakartaDay($s->tanggalSelesai);
-            if ($today < $mulai || $today > $selesai) {
-                continue;
-            }
-            $start = Time::parseTimeToMinutes((string) $s->jamMulai);
-            $end = Time::parseTimeToMinutes((string) $s->jamSelesai);
-            if ($minutes >= $start - 10 && $minutes <= $end + self::TOLERANCE_MIN) {
-                return $s;
-            }
-        }
-
-        return null;
     }
 
     /**
@@ -158,19 +123,11 @@ class AttendanceService
             $active = $s;
         }
 
-        // 2. Token statis lab (kompatibel dengan QR cetak) — tetap butuh sesi aktif + enrollment
         if (! $active) {
-            $lab = Lab::query()->where('qrToken', trim($qrToken))->first();
-            if (! $lab || $lab->deletedAt) {
-                throw ApiException::badRequest('QR code tidak valid');
-            }
-            $active = $this->findActiveSession($lab->id, $now);
-            if (! $active) {
-                throw ApiException::badRequest('Tidak ada sesi praktikum yang sedang berlangsung di lab ini');
-            }
+            throw ApiException::badRequest('QR code tidak valid atau sudah kedaluwarsa');
         }
 
-        // 3. Hanya peserta terdaftar pada sesi tersebut
+        // 2. Hanya peserta terdaftar pada sesi tersebut
         $enrollment = ClassEnrollment::query()
             ->where('scheduleId', $active->id)
             ->where('userId', $userId)
