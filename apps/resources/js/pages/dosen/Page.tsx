@@ -144,8 +144,11 @@ export default function DosenPage() {
         totalSks += c.sks || 0;
       }
     }
-    for (const s of simpleDosen) {
-      namaDosen.add(String(s.nama || "").trim().toLowerCase());
+    // Hanya hitung simpleDosen untuk non-KAPRODI (konsisten dengan allDosen)
+    if (!isKaprodi) {
+      for (const s of simpleDosen) {
+        namaDosen.add(String(s.nama || "").trim().toLowerCase());
+      }
     }
     return {
       total: namaDosen.size,
@@ -153,9 +156,11 @@ export default function DosenPage() {
       mataKuliah: courseSet.size,
       totalSks,
     };
-  }, [dosen, simpleDosen]);
+  }, [dosen, simpleDosen, isKaprodi]);
 
   // Gabungkan dosen dari MataKuliah (dengan course) dan dosen sederhana (nama saja).
+  // Untuk KAPRODI, hanya tampilkan dosen yang mengampu mata kuliah prodi mereka
+  // (simpleDosen tidak ditampilkan karena tidak teraitkan dengan prodi manapun).
   const allDosen = useMemo(() => {
     const items: Array<{ id: string; nama: string; source: "course" | "simple"; prodiList: ProdiRef[]; mataKuliahCount: number }> = [];
     const seen = new Set<string>();
@@ -170,20 +175,23 @@ export default function DosenPage() {
         mataKuliahCount: d.mataKuliah.length,
       });
     }
-    for (const s of simpleDosen) {
-      const key = String(s.nama || "").trim().toLowerCase();
-      if (seen.has(key)) continue;
-      seen.add(key);
-      items.push({
-        id: s.id,
-        nama: s.nama,
-        source: "simple",
-        prodiList: [],
-        mataKuliahCount: 0,
-      });
+    // Hanya tambahkan simpleDosen untuk non-KAPRODI (admin/koordinator)
+    if (!isKaprodi) {
+      for (const s of simpleDosen) {
+        const key = String(s.nama || "").trim().toLowerCase();
+        if (seen.has(key)) continue;
+        seen.add(key);
+        items.push({
+          id: s.id,
+          nama: s.nama,
+          source: "simple",
+          prodiList: [],
+          mataKuliahCount: 0,
+        });
+      }
     }
     return items.sort((a, b) => a.nama.localeCompare(b.nama));
-  }, [dosen, simpleDosen]);
+  }, [dosen, simpleDosen, isKaprodi]);
 
   const filtered = useMemo(() => {
     const q = search.trim().toLowerCase();
