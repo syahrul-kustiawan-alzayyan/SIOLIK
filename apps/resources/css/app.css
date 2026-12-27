@@ -2656,6 +2656,8 @@ button.schedule-course-btn:hover {
   overflow-y: hidden;
   overscroll-behavior-x: contain;
   scrollbar-width: thin;
+  -webkit-overflow-scrolling: touch;
+  scroll-behavior: smooth;
 }
 .tt-grid {
   width: 100%;
@@ -2988,6 +2990,46 @@ button.tt-block:focus-visible {
   .tt-row-label {
     padding-right: 8px;
   }
+  /* Mobile: scrollbar lebih terlihat dan hint scroll */
+  .tt-scroll {
+    scrollbar-width: auto;
+    scrollbar-color: var(--petrol-600) var(--surface-2);
+  }
+  .tt-scroll::-webkit-scrollbar {
+    height: 8px;
+  }
+  .tt-scroll::-webkit-scrollbar-track {
+    background: var(--surface-2);
+    border-radius: 4px;
+  }
+  .tt-scroll::-webkit-scrollbar-thumb {
+    background: var(--petrol-600);
+    border-radius: 4px;
+  }
+  .tt-scroll::-webkit-scrollbar-thumb:hover {
+    background: var(--petrol);
+  }
+  /* Hint scroll horizontal di mobile */
+  .tt-scroll-hint {
+    display: block;
+    width: 100%;
+    text-align: center;
+    font-size: 11px;
+    color: var(--ink-soft);
+    opacity: 0.7;
+    margin-top: 4px;
+    animation: tt-hint-pulse 2s ease-in-out infinite;
+  }
+}
+
+@keyframes tt-hint-pulse {
+  0%, 100% { opacity: 0.5; }
+  50% { opacity: 0.9; }
+}
+
+/* Sembunyikan hint scroll di desktop */
+.tt-scroll-hint {
+  display: none;
 }
 
 /* ------------------------------------------------------------ Jadwal admin */

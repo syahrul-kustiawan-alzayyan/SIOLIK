@@ -298,6 +298,9 @@ export function ScheduleGrid({
           {rows.length} lab · {String(range.start).padStart(2, "0")}:00–
           {String(range.end).padStart(2, "0")}:00
         </span>
+        <span className="tt-scroll-hint" aria-hidden="true">
+          ← Geser untuk melihat jadwal lengkap →
+        </span>
       </div>
     </div>
   );
