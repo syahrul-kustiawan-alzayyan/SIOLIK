@@ -5,7 +5,7 @@ import { api, withPeriode } from "@/lib/api";
 import { Icon } from "@/components/Icon";
 import { Pagination } from "@/components/Pagination";
 import { Modal, useConfirm } from "@/components/Modal";
-import { labDisplayName } from "@/lib/lab-label";
+import { labDisplayName, labRoom } from "@/lib/lab-label";
 
 const HARI = ["Minggu", "Senin", "Selasa", "Rabu", "Kamis", "Jumat", "Sabtu"];
 
@@ -824,6 +824,13 @@ export default function CoursesPage() {
               const instrukturNama = course.instruktur?.nama || "Belum ditentukan";
               const isAktif = course.status === "AKTIF";
               const kelasCount = (course.kelas?.length || 0);
+              const labLabels = Array.from(
+                new Set(
+                  (course.kelas || [])
+                    .map((k: any) => k.lab?.lokasi || k.lab?.nama || k.lab?.kode)
+                    .filter(Boolean),
+                ),
+              );
               return (
                 <article
                   className={`course-card-enhanced ${isAktif ? "" : "status-nonaktif"}`}
@@ -864,6 +871,7 @@ export default function CoursesPage() {
                     <h2 className="course-name-enhanced">{course.nama}</h2>
                     <p className="course-card-summary">
                       {kelasCount} kelas · {asistenCount} asisten
+                      {labLabels.length > 0 ? ` · Lab: ${labLabels.join(", ")}` : ""}
                       {course.prodi ? ` · ${course.prodi.kode} - ${course.prodi.nama}` : ""}
                     </p>
                   </div>
@@ -937,7 +945,7 @@ export default function CoursesPage() {
           onClose={() => setDetailCourse(null)}
           title={detailCourse.nama}
           eyebrow={`${detailCourse.kode} · ${detailCourse.status === "AKTIF" ? "Aktif" : "Nonaktif"}`}
-          subtitle={`${detailCourse.sks} SKS · Semester ${detailCourse.semester}${detailCourse.prodi ? ` · ${detailCourse.prodi.kode} - ${detailCourse.prodi.nama}` : ""}`}
+          subtitle={`${detailCourse.sks} SKS · Semester ${detailCourse.semester}`}
           size="xl"
           footer={
             <button type="button" className="btn btn-secondary" onClick={() => setDetailCourse(null)}>
@@ -948,183 +956,193 @@ export default function CoursesPage() {
             canManage && (
               <button
                 type="button"
-                className="btn btn-ghost btn-sm"
+                className="btn btn-secondary btn-sm mk-edit-btn"
                 onClick={() => openEdit(detailCourse)}
                 aria-label="Edit data mata kuliah"
               >
                 <Icon name="edit" size={13} />
+                <span>Edit</span>
               </button>
             )
           }
         >
-          <div className="mk-section">
-            <div className="mk-section-head">
-                    <span className="mk-section-icon" aria-hidden="true">
-                      <Icon name="network" size={14} />
-                    </span>
-                    <div>
-                      <div className="mk-section-title">Program studi</div>
-                      <div className="mk-section-note">Informasi program studi. Edit melalui form edit di bagian bawah.</div>
+          <div className="mk-detail">
+            <div className="mk-overview">
+              <div className="mk-overview-item">
+                <span className="mk-overview-icon" aria-hidden="true">
+                  <Icon name="network" size={16} />
+                </span>
+                <div className="mk-overview-copy">
+                  <div className="mk-overview-label">Program studi</div>
+                  <div className="mk-overview-value">
+                    {detailCourse.prodi
+                      ? `${detailCourse.prodi.kode} - ${detailCourse.prodi.nama}`
+                      : "Belum diatur"}
+                  </div>
+                </div>
+              </div>
+              {detailCourse.deskripsi && (
+                <div className="mk-overview-item">
+                  <span className="mk-overview-icon" aria-hidden="true">
+                    <Icon name="book" size={16} />
+                  </span>
+                  <div className="mk-overview-copy">
+                    <div className="mk-overview-label">Deskripsi</div>
+                    <p className="mk-overview-text">{detailCourse.deskripsi}</p>
+                  </div>
+                </div>
+              )}
+            </div>
+
+            <section className="mk-section">
+              <div className="mk-section-head">
+                <span className="mk-section-icon" aria-hidden="true">
+                  <Icon name="staff" size={15} />
+                </span>
+                <div className="mk-section-heading">
+                  <h3 className="mk-section-title">Tim pengajar</h3>
+                  <p className="mk-section-note">Dosen pengampu, instruktur, dan asisten dosen.</p>
+                </div>
+              </div>
+              <div className="mk-section-body">
+                <div className="mk-team-grid">
+                  <div className="mk-team-card">
+                    <div
+                      className="mk-team-avatar petrol"
+                      aria-label={`Dosen: ${detailCourse.dosenNama || "Belum ditentukan"}`}
+                    >
+                      {initials(detailCourse.dosenNama)}
+                    </div>
+                    <div className="mk-team-info">
+                      <div className="mk-team-label">Dosen pengampu</div>
+                      <div className="mk-team-value">{detailCourse.dosenNama || "Belum ditentukan"}</div>
                     </div>
                   </div>
-                  <div className="mk-section-body">
-                    <div className="mk-prodi-value">
-                      {detailCourse.prodi
-                        ? `${detailCourse.prodi.kode} - ${detailCourse.prodi.nama}`
-                        : "Belum diatur"}
+                  <div className="mk-team-card">
+                    <div
+                      className="mk-team-avatar signal"
+                      aria-label={`Instruktur: ${detailCourse.instruktur?.nama || "Belum ditentukan"}`}
+                    >
+                      {initials(detailCourse.instruktur?.nama)}
+                    </div>
+                    <div className="mk-team-info">
+                      <div className="mk-team-label">Instruktur</div>
+                      <div className="mk-team-value">{detailCourse.instruktur?.nama || "Belum ditentukan"}</div>
                     </div>
                   </div>
                 </div>
-
-                {detailCourse.deskripsi && (
-                  <div className="mk-section">
-                    <div className="mk-section-head">
-                      <span className="mk-section-icon" aria-hidden="true">
-                        <Icon name="book" size={14} />
-                      </span>
-                      <div>
-                        <div className="mk-section-title">Deskripsi</div>
-                        <div className="mk-section-note">Topik praktikum dan catatan pelaksanaan.</div>
-                      </div>
-                    </div>
-                    <div className="mk-section-body">
-                      <p className="mk-desc">{detailCourse.deskripsi}</p>
+                {(detailCourse.asisten || []).length > 0 && (
+                  <div className="mk-asisten-group">
+                    <div className="mk-team-label mk-sub-label">Asisten dosen</div>
+                    <div className="mk-chip-row">
+                      {(detailCourse.asisten || []).map((a: any) => (
+                        <span key={a.nama} className="mk-chip">
+                          {a.nama}
+                        </span>
+                      ))}
                     </div>
                   </div>
                 )}
+                {!detailCourse.dosenNama &&
+                  !detailCourse.instruktur?.nama &&
+                  (detailCourse.asisten || []).length === 0 && (
+                    <div className="mk-empty-team">
+                      <span className="mk-empty-team-icon" aria-hidden="true">
+                        <Icon name="alert" size={13} />
+                      </span>
+                      Belum ada tim pengajar yang ditentukan.
+                    </div>
+                  )}
+              </div>
+            </section>
 
-                <div className="mk-section">
-                  <div className="mk-section-head">
-                    <span className="mk-section-icon" aria-hidden="true">
-                      <Icon name="staff" size={14} />
+            <section className="mk-section">
+              <div className="mk-section-head">
+                <span className="mk-section-icon" aria-hidden="true">
+                  <Icon name="calendar" size={15} />
+                </span>
+                <div className="mk-section-heading">
+                  <h3 className="mk-section-title">Kelas &amp; jadwal</h3>
+                  <p className="mk-section-note">
+                    Satu kelas berisi satu sesi praktikum rutin pada lab dan jam tertentu.
+                  </p>
+                </div>
+                {canManage && (
+                  <button
+                    type="button"
+                    className="mk-add-kelas"
+                    onClick={() => openCreateKelas(detailCourse)}
+                  >
+                    <Icon name="plus" size={13} /> Tambah kelas
+                  </button>
+                )}
+              </div>
+              <div className="mk-section-body">
+                {(detailCourse.kelas || []).length === 0 ? (
+                  <div className="mk-empty-kelas">
+                    <span className="mk-empty-calendar">
+                      <Icon name="calendar" size={20} />
                     </span>
-                    <div>
-                      <div className="mk-section-title">Tim pengajar</div>
-                      <div className="mk-section-note">Dosen, instruktur, dan asisten dosen.</div>
-                    </div>
+                    <p className="mk-empty-title">Belum ada kelas</p>
+                    <p className="mk-empty-text">Tambahkan kelas beserta lab dan jadwalnya.</p>
                   </div>
-                  <div className="mk-section-body">
-                    <div className="mk-team-grid">
-                      <div className="mk-team-card">
-                        <div className="mk-team-avatar petrol" aria-label={`Dosen: ${detailCourse.dosenNama || "Belum ditentukan"}`}>
-                          {initials(detailCourse.dosenNama)}
-                        </div>
-                        <div className="mk-team-info">
-                          <div className="mk-team-label">Dosen pengampu</div>
-                          <div className="mk-team-value">{detailCourse.dosenNama || "Belum ditentukan"}</div>
-                        </div>
-                      </div>
-                      <div className="mk-team-card">
-                        <div className="mk-team-avatar signal" aria-label={`Instruktur: ${detailCourse.instruktur?.nama || "Belum ditentukan"}`}>
-                          {initials(detailCourse.instruktur?.nama)}
-                        </div>
-                        <div className="mk-team-info">
-                          <div className="mk-team-label">Instruktur</div>
-                          <div className="mk-team-value">{detailCourse.instruktur?.nama || "Belum ditentukan"}</div>
-                        </div>
-                      </div>
-                    </div>
-                    {(detailCourse.asisten || []).length > 0 && (
-                      <div className="mk-asisten-group">
-                        <div className="mk-team-label mk-sub-label">Asisten dosen</div>
-                        <div className="mk-chip-row">
-                          {(detailCourse.asisten || []).map((a: any) => (
-                            <span key={a.nama} className="mk-chip">
-                              {a.nama}
+                ) : (
+                  <div className="mk-kelas-list">
+                    {(detailCourse.kelas || []).map((kelas: any) => (
+                      <div key={kelas.id} className="mk-kelas-row">
+                        <div className="mk-kelas-info">
+                          <div className="mk-kelas-nama">Kelas {kelas.kelas}</div>
+                          <div className="mk-kelas-meta">
+                            <span>
+                              {HARI[kelas.hari]} · {kelas.jamMulai}–{kelas.jamSelesai}
                             </span>
-                          ))}
-                        </div>
-                      </div>
-                    )}
-                    {!detailCourse.dosenNama && !detailCourse.instruktur?.nama && (detailCourse.asisten || []).length === 0 && (
-                      <div className="mk-empty-team">
-                        <span className="mk-empty-team-icon" aria-hidden="true">
-                          <Icon name="alert" size={12} />
-                        </span>
-                        Belum ada tim pengajar yang ditentukan.
-                      </div>
-                    )}
-                  </div>
-                </div>
-
-                <div className="mk-section">
-                  <div className="mk-section-head">
-                    <span className="mk-section-icon" aria-hidden="true">
-                      <Icon name="calendar" size={14} />
-                    </span>
-                    <div>
-                      <div className="mk-section-title">Kelas &amp; jadwal</div>
-                      <div className="mk-section-note">Satu kelas berisi satu sesi praktikum rutin pada lab dan jam tertentu.</div>
-                    </div>
-                    {canManage && (
-                      <button
-                        type="button"
-                        className="mk-add-kelas"
-                        onClick={() => openCreateKelas(detailCourse)}
-                      >
-                        <Icon name="plus" size={13} /> Tambah kelas
-                      </button>
-                    )}
-                  </div>
-                  <div className="mk-section-body">
-                    {(detailCourse.kelas || []).length === 0 ? (
-                      <div className="mk-empty-kelas">
-                        <span className="mk-empty-calendar">
-                          <Icon name="calendar" size={24} />
-                        </span>
-                        <p className="mk-empty-title">Belum ada kelas</p>
-                        <p className="mk-empty-text">Tambahkan kelas beserta lab dan jadwalnya.</p>
-                      </div>
-                    ) : (
-                      <div className="mk-kelas-list">
-                        {(detailCourse.kelas || []).map((kelas: any) => (
-                          <div key={kelas.id} className="mk-kelas-row">
-                            <div className="mk-kelas-info">
-                              <div className="mk-kelas-nama">Kelas {kelas.kelas}</div>
-                              <div className="mk-kelas-meta">
-                                <span>{HARI[kelas.hari]} · {kelas.jamMulai}–{kelas.jamSelesai}</span>
-                                <span className="mk-divider">·</span>
-                                <span>{kelas.lab?.kode || "Lab"}</span>
-                                <span className="mk-divider">·</span>
-                                <span>{kelas.semester}</span>
-                              </div>
-                            </div>
-                            <div className="mk-kelas-range">
-                              {new Date(kelas.tanggalMulai).toLocaleDateString("id-ID", {
-                                day: "2-digit",
-                                month: "short",
-                                year: "numeric",
-                              })} –{" "}
-                              {new Date(kelas.tanggalSelesai).toLocaleDateString("id-ID", {
-                                day: "2-digit",
-                                month: "short",
-                                year: "numeric",
-                              })}
-                            </div>
-                            {canManage && (
-                              <div className="mk-kelas-actions">
-                                <button
-                                  type="button"
-                                  className="btn btn-ghost btn-sm"
-                                  onClick={() => openEditKelas(detailCourse, kelas)}
-                                >
-                                  Ubah
-                                </button>
-                                <button
-                                  type="button"
-                                  className="btn btn-danger btn-sm"
-                                  onClick={() => removeKelas(detailCourse, kelas)}
-                                >
-                                  Hapus
-                                </button>
-                              </div>
-                            )}
+                            <span className="mk-divider">·</span>
+                            <span>{labRoom(kelas.lab?.nama, kelas.lab?.lokasi) || "Lab"}</span>
+                            <span className="mk-divider">·</span>
+                            <span>{kelas.semester}</span>
                           </div>
-                        ))}
+                        </div>
+                        <div className="mk-kelas-range">
+                          <Icon name="calendar" size={13} />
+                          <span>
+                            {new Date(kelas.tanggalMulai).toLocaleDateString("id-ID", {
+                              day: "2-digit",
+                              month: "short",
+                              year: "numeric",
+                            })}{" "}
+                            –{" "}
+                            {new Date(kelas.tanggalSelesai).toLocaleDateString("id-ID", {
+                              day: "2-digit",
+                              month: "short",
+                              year: "numeric",
+                            })}
+                          </span>
+                        </div>
+                        {canManage && (
+                          <div className="mk-kelas-actions">
+                            <button
+                              type="button"
+                              className="btn btn-ghost btn-sm"
+                              onClick={() => openEditKelas(detailCourse, kelas)}
+                            >
+                              Ubah
+                            </button>
+                            <button
+                              type="button"
+                              className="btn btn-danger btn-sm"
+                              onClick={() => removeKelas(detailCourse, kelas)}
+                            >
+                              Hapus
+                            </button>
+                          </div>
+                        )}
                       </div>
-                    )}
+                    ))}
                   </div>
-                </div>
+                )}
+              </div>
+            </section>
+          </div>
 
         </Modal>
       )}
@@ -1379,41 +1397,31 @@ function TeamFields({
     }
   }
 
-  const [asistenSelected, setAsistenSelected] = useState<string[]>([]);
+  // Opsi dosen pengampu: tetap tampilkan nama lama walau belum ada di data master
+  // agar nilai yang sudah tersimpan tidak tampak kosong saat mengedit.
+  const pengampuOptions =
+    team.dosenNama && !dosenPengampu.some((d) => String(d.nama || "").trim() === team.dosenNama.trim())
+      ? [{ id: `current-pengampu-${team.dosenNama}`, nama: team.dosenNama }, ...dosenPengampu]
+      : dosenPengampu;
 
-  useEffect(() => {
-    // Sinkronkan asistenSelected dengan team.asistenNama saat komponen mount atau berubah
-    const names = splitNames(team.asistenNama);
-    setAsistenSelected(dosenAsisten.filter((d) => names.includes(d.nama)).map((d) => d.id));
-  }, [team.asistenNama, dosenAsisten]);
+  // Asisten ditampilkan langsung dari teks yang tersimpan pada mata kuliah,
+  // sehingga nama lama tetap terdeteksi meski belum ada di data master.
+  const selectedAsistenNames = splitNames(team.asistenNama);
 
   const handleAsistenChange = (e: React.ChangeEvent<HTMLSelectElement>) => {
-    const id = e.target.value;
-    if (!id) return;
-    if (!asistenSelected.includes(id)) {
-      const newSelected = [...asistenSelected, id];
-      setAsistenSelected(newSelected);
-      const names = newSelected
-        .map((sid) => dosenList.find((d) => d.id === sid)?.nama)
-        .filter(Boolean);
-      onChange({ asistenNama: names.join(", ") });
+    const nama = e.target.value;
+    if (!nama || selectedAsistenNames.includes(nama)) {
+      e.target.value = "";
+      return;
     }
+    onChange({ asistenNama: [...selectedAsistenNames, nama].join(", ") });
     // Reset select ke kosong agar opsi sama dapat dipilih lagi
     e.target.value = "";
   };
 
-  const removeAsisten = (id: string) => {
-    const newSelected = asistenSelected.filter((x) => x !== id);
-    setAsistenSelected(newSelected);
-    const names = newSelected
-      .map((sid) => dosenAsisten.find((d) => d.id === sid)?.nama)
-      .filter(Boolean);
-    onChange({ asistenNama: names.join(", ") });
+  const removeAsisten = (nama: string) => {
+    onChange({ asistenNama: selectedAsistenNames.filter((n) => n !== nama).join(", ") });
   };
-
-  const asistenNames = asistenSelected
-    .map((id) => dosenAsisten.find((d) => d.id === id)?.nama)
-    .filter(Boolean);
 
   return (
     <div className="team-fields">
@@ -1429,8 +1437,8 @@ function TeamFields({
             onChange={(e) => onChange({ dosenNama: e.target.value })}
           >
             <option value="">Pilih dosen pengampu</option>
-            {dosenPengampu.map((d) => (
-              <option key={d.id} value={d.nama}>
+            {pengampuOptions.map((d) => (
+              <option key={d.id} value={String(d.nama).trim()}>
                 {d.nama}
               </option>
             ))}
@@ -1461,25 +1469,22 @@ function TeamFields({
             Asisten dosen
           </label>
           <div className="asisten-chips">
-            {asistenNames.map((nama) => (
+            {selectedAsistenNames.map((nama) => (
               <span key={nama} className="chip chip-removable">
                 {nama}
                 <button
                   type="button"
                   className="chip-remove"
-                  onClick={() => {
-                    const d = dosenList.find((x) => x.nama === nama);
-                    if (d) removeAsisten(d.id);
-                  }}
+                  onClick={() => removeAsisten(nama)}
                   aria-label={`Hapus asisten ${nama}`}
                 >
                   ×
                 </button>
               </span>
             ))}
-            {asistenSelected.length > 0 && (
+            {selectedAsistenNames.length > 0 && (
               <span className="chip chip-info">
-                {asistenSelected.length} dipilih
+                {selectedAsistenNames.length} dipilih
               </span>
             )}
           </div>
@@ -1491,9 +1496,9 @@ function TeamFields({
           >
             <option value="">Pilih asisten dosen</option>
             {dosenAsisten
-              .filter((d) => !asistenSelected.includes(d.id))
+              .filter((d) => !selectedAsistenNames.includes(d.nama))
               .map((d) => (
-                <option key={d.id} value={d.id}>
+                <option key={d.id} value={d.nama}>
                   {d.nama}
                 </option>
               ))}

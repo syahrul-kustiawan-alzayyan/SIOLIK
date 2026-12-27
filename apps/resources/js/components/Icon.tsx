@@ -40,6 +40,8 @@ export type IconName =
   | "binary"
   | "circuit"
   | "content"
+  | "program"
+  | "award"
   | "settings"
   | "upload"
   | "scan-line"
@@ -277,6 +279,18 @@ const PATHS: Record<IconName, React.ReactNode> = {
     <>
       <path d="M6 3.5h8l4 4V20a.5.5 0 0 1-.5.5h-11A.5.5 0 0 1 6 20V4a.5.5 0 0 1 .5-.5z" />
       <path d="M14 3.5V8h4M9 12h6M9 15.5h6M9 19h4" />
+    </>
+  ),
+  program: (
+    <>
+      <path d="M5 21V4" />
+      <path d="M5 4.5h12l-2 4 2 4H5" />
+    </>
+  ),
+  award: (
+    <>
+      <circle cx="12" cy="9" r="5" />
+      <path d="M8.6 13.4 7.2 21l4.8-2.5L16.8 21l-1.4-7.6" />
     </>
   ),
   settings: (

@@ -42,6 +42,10 @@ Route::post('/public/recruitment/applications', [Controllers\PublicRecruitmentCo
 Route::get('/public/recruitment/status', [Controllers\PublicRecruitmentController::class, 'status'])
     ->middleware('throttle:20,1');
 
+Route::get('/public/programs', [Controllers\PublicProgramController::class, 'index']);
+Route::post('/public/programs/{id}/submissions', [Controllers\PublicProgramController::class, 'submit'])
+    ->middleware('throttle:30,1');
+
 Route::get('/public/content', [Controllers\PublicContentController::class, 'content']);
 Route::get('/public/settings', [Controllers\PublicContentController::class, 'settings']);
 
@@ -203,6 +207,16 @@ Route::middleware('auth.jwt')->prefix('recruitment')->group(function () {
 });
 
 // ── Reports ─────────────────────────────────────────────────────────────────
+Route::middleware('auth.jwt')->prefix('programs')->group(function () {
+    Route::get('/', [Controllers\ProgramController::class, 'index'])->middleware('roles:ADMIN_SYSTEM,COORDINATOR,KAPRODI');
+    Route::post('/', [Controllers\ProgramController::class, 'store'])->middleware('roles:ADMIN_SYSTEM,COORDINATOR,KAPRODI');
+    Route::get('/{id}', [Controllers\ProgramController::class, 'show'])->middleware('roles:ADMIN_SYSTEM,COORDINATOR,KAPRODI');
+    Route::put('/{id}', [Controllers\ProgramController::class, 'update'])->middleware('roles:ADMIN_SYSTEM,COORDINATOR,KAPRODI');
+    Route::patch('/{id}/status', [Controllers\ProgramController::class, 'updateStatus'])->middleware('roles:ADMIN_SYSTEM,COORDINATOR,KAPRODI');
+    Route::delete('/{id}', [Controllers\ProgramController::class, 'destroy'])->middleware('roles:ADMIN_SYSTEM,COORDINATOR,KAPRODI');
+    Route::get('/{id}/submissions', [Controllers\ProgramController::class, 'submissions'])->middleware('roles:ADMIN_SYSTEM,COORDINATOR,KAPRODI');
+});
+
 Route::middleware('auth.jwt')->prefix('reports')->group(function () {
     Route::get('/today', [Controllers\ReportsController::class, 'today'])->middleware('roles:ADMIN_SYSTEM,COORDINATOR,INSTRUKTUR,KAPRODI');
     Route::get('/dashboard', [Controllers\ReportsController::class, 'dashboard'])->middleware('roles:ADMIN_SYSTEM,COORDINATOR,KAPRODI');
@@ -221,7 +235,7 @@ Route::middleware('auth.jwt')->prefix('notifications')->group(function () {
 // ── Files ───────────────────────────────────────────────────────────────────
 Route::post('/files/upload', [Controllers\FilesController::class, 'upload'])
     ->middleware('auth.jwt')
-    ->middleware('roles:ADMIN_SYSTEM,COORDINATOR,INSTRUKTUR');
+    ->middleware('roles:ADMIN_SYSTEM,COORDINATOR,INSTRUKTUR,KAPRODI');
 
 // ── Prodi ───────────────────────────────────────────────────────────────────
 Route::middleware('auth.jwt')->prefix('prodi')->group(function () {
@@ -249,8 +263,9 @@ Route::get('/audit-logs', [Controllers\AuditController::class, 'index'])
 
 // ── Content ─────────────────────────────────────────────────────────────────
 Route::middleware('auth.jwt')->group(function () {
-    Route::get('/content', [Controllers\ContentController::class, 'content'])->middleware('roles:ADMIN_SYSTEM');
+    Route::get('/content', [Controllers\ContentController::class, 'content'])->middleware('roles:ADMIN_SYSTEM,COORDINATOR');
     Route::put('/content', [Controllers\ContentController::class, 'saveContent'])->middleware('roles:ADMIN_SYSTEM');
+    Route::put('/content/prestasi', [Controllers\ContentController::class, 'savePrestasi'])->middleware('roles:ADMIN_SYSTEM,COORDINATOR');
     Route::get('/content/settings', [Controllers\ContentController::class, 'settings'])->middleware('roles:ADMIN_SYSTEM');
     Route::put('/content/settings', [Controllers\ContentController::class, 'saveSettings'])->middleware('roles:ADMIN_SYSTEM');
 });

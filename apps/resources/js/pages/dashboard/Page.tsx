@@ -34,7 +34,13 @@ const ADMIN_MENU: {
     href: "/konten",
     label: "Konten",
     icon: "content",
-    note: "Kelola teks, gambar, dan urutan menu publik.",
+    note: "Kelola teks, gambar, prestasi mahasiswa, dan menu publik.",
+  },
+  {
+    href: "/program",
+    label: "Program",
+    icon: "program",
+    note: "Kelola kegiatan fakultas dan pendaftaran.",
   },
   {
     href: "/pengaturan",

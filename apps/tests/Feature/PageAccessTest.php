@@ -135,6 +135,7 @@ class PageAccessTest extends TestCase
             '/informasi/jadwal' => 'informasi/jadwal/Page',
             '/informasi/kendala' => 'informasi/kendala/Page',
             '/informasi/peminjaman' => 'informasi/peminjaman/Page',
+            '/informasi/program' => 'informasi/program/Page',
             '/informasi/rekrutmen' => 'informasi/rekrutmen/Page',
             '/attendance/validate' => 'attendance/validate/Page',
         ] as $path => $component) {
@@ -155,6 +156,7 @@ class PageAccessTest extends TestCase
             '/staff' => 'staff/Page',
             '/dosen' => 'dosen/Page',
             '/recruitment' => 'recruitment/Page',
+            '/program' => 'program/Page',
             '/reports' => 'reports/Page',
             '/audit' => 'audit/Page',
             '/notifications' => 'notifications/Page',
@@ -199,6 +201,29 @@ class PageAccessTest extends TestCase
             ->get('/insentif')
             ->assertOk()
             ->assertInertia(fn (Assert $page) => $page->component('insentif/Page'));
+
+        $this->withUnencryptedCookie('access_token', $this->tokenFor('COORDINATOR'))
+            ->get('/konten')
+            ->assertOk()
+            ->assertInertia(fn (Assert $page) => $page->component('konten/Page'));
+
+        $this->withUnencryptedCookie('access_token', $this->tokenFor('KAPRODI'))
+            ->get('/konten')
+            ->assertRedirect('/kaprodi?denied=1');
+
+        $this->withUnencryptedCookie('access_token', $this->tokenFor('COORDINATOR'))
+            ->get('/program')
+            ->assertOk()
+            ->assertInertia(fn (Assert $page) => $page->component('program/Page'));
+
+        $this->withUnencryptedCookie('access_token', $this->tokenFor('KAPRODI'))
+            ->get('/program')
+            ->assertOk()
+            ->assertInertia(fn (Assert $page) => $page->component('program/Page'));
+
+        $this->withUnencryptedCookie('access_token', $this->tokenFor('INSTRUKTUR'))
+            ->get('/program')
+            ->assertRedirect('/instruktur?denied=1');
 
         $this->withUnencryptedCookie('access_token', $this->tokenFor('COORDINATOR'))
             ->get('/attendance')

@@ -4,13 +4,15 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { api, uploadFile } from "@/lib/api";
 import { mediaUrl } from "@/lib/site";
 import { Icon } from "@/components/Icon";
+import PrestasiPanel from "./PrestasiPanel";
 
-type Tab = "beranda" | "menu" | "galeri";
+type Tab = "beranda" | "prestasi" | "menu" | "galeri";
 
 const PAGE_LABEL: Record<string, string> = {
   jadwal: "Jadwal laboratorium",
   peminjaman: "Peminjaman laboratorium",
   kendala: "Pelaporan kendala",
+  program: "Program",
   rekrutmen: "Rekrutmen",
 };
 
@@ -18,6 +20,7 @@ const MENU_ICONS = [
   "calendar",
   "booking",
   "issue",
+  "program",
   "recruitment",
   "lab",
   "book",
@@ -32,6 +35,7 @@ const MENU_ICONS = [
 
 const TAB_LABEL: Record<Tab, string> = {
   beranda: "Beranda & tentang",
+  prestasi: "Prestasi mahasiswa",
   menu: "Menu & halaman",
   galeri: "Galeri",
 };
@@ -85,7 +89,7 @@ function ImageField({
           disabled={uploading}
           style={{ flex: "0 0 auto" }}
         >
-          <Icon name="upload" size={13} /> {uploading ? "…" : "Unggah"}
+          <Icon name="upload" size={13} /> {uploading ? "â€¦" : "Unggah"}
         </button>
       </span>
       <input
@@ -114,18 +118,37 @@ function ImageField({
 
 export default function KontenPage() {
   const [content, setContent] = useState<any>(null);
+  const [role, setRole] = useState<string | null>(null);
   const [tab, setTab] = useState<Tab>("beranda");
   const [saving, setSaving] = useState(false);
   const [loading, setLoading] = useState(true);
   const [msg, setMsg] = useState<{ type: string; text: string } | null>(null);
   const [savedSnapshot, setSavedSnapshot] = useState("");
+  const [selectedPrestasi, setSelectedPrestasi] = useState<number | null>(null);
+  const [prestasiSearch, setPrestasiSearch] = useState("");
+  const [prestasiLevel, setPrestasiLevel] = useState("");
   const dirty = useMemo(() => !!content && JSON.stringify(content) !== savedSnapshot, [content, savedSnapshot]);
+  const isCoordinator = role === "COORDINATOR";
+  const tabs: Tab[] = isCoordinator ? ["prestasi"] : (Object.keys(TAB_LABEL) as Tab[]);
 
   useEffect(() => {
-    api<any>("/content")
-      .then((data) => {
-        setContent(data);
-        setSavedSnapshot(JSON.stringify(data));
+    Promise.all([
+      api<any>("/content"),
+      api<{ user: any }>("/auth/me").catch(() => ({ user: null })),
+    ])
+      .then(([data, meRes]) => {
+        const withDefaults = {
+          ...data,
+          prestasi: data?.prestasi ?? { title: "Prestasi mahasiswa", note: "", items: [] },
+        };
+        setContent(withDefaults);
+        setSavedSnapshot(JSON.stringify(withDefaults));
+        setSelectedPrestasi((withDefaults.prestasi?.items ?? []).length > 0 ? 0 : null);
+        const currentRole = meRes?.user?.role ?? null;
+        setRole(currentRole);
+        if (currentRole === "COORDINATOR") {
+          setTab("prestasi");
+        }
       })
       .catch((e: any) => setMsg({ type: "danger", text: e.message }))
       .finally(() => setLoading(false));
@@ -199,14 +222,38 @@ export default function KontenPage() {
     ]);
   }
 
+  function addPrestasiItem() {
+    const items = content?.prestasi?.items ?? [];
+    update(["prestasi", "items"], [
+      ...items,
+      {
+        title: "Prestasi baru",
+        student: "",
+        year: String(new Date().getFullYear()),
+        level: "Nasional",
+        description: "",
+        image: "",
+      },
+    ]);
+  }
+
   async function save() {
     setSaving(true);
     setMsg(null);
     try {
-      const saved = await api<any>("/content", { method: "PUT", body: content });
-      setContent(saved);
-      setSavedSnapshot(JSON.stringify(saved));
-      setMsg({ type: "success", text: "Konten halaman publik disimpan." });
+      const saved = isCoordinator
+        ? await api<any>("/content/prestasi", { method: "PUT", body: { prestasi: content.prestasi } })
+        : await api<any>("/content", { method: "PUT", body: content });
+      const withDefaults = {
+        ...saved,
+        prestasi: saved?.prestasi ?? content.prestasi ?? { title: "Prestasi mahasiswa", note: "", items: [] },
+      };
+      setContent(withDefaults);
+      setSavedSnapshot(JSON.stringify(withDefaults));
+      setMsg({
+        type: "success",
+        text: isCoordinator ? "Prestasi mahasiswa disimpan." : "Konten halaman publik disimpan.",
+      });
     } catch (err: any) {
       setMsg({ type: "danger", text: err.message });
     } finally {
@@ -218,14 +265,13 @@ export default function KontenPage() {
     () => (content?.menu?.items ?? []).filter((item: any) => item.enabled).length,
     [content],
   );
-
   if (loading || !content) {
     return (
       <>
         <div className="page-header">
           <div>
             <h1 className="page-title">Konten</h1>
-            <p className="page-subtitle">Memuat konten halaman publik…</p>
+            <p className="page-subtitle">Memuat konten halaman publikâ€¦</p>
           </div>
         </div>
         {msg && <div className={`alert alert-${msg.type}`}>{msg.text}</div>}
@@ -238,17 +284,25 @@ export default function KontenPage() {
     <>
       <div className="page-header">
         <div>
-          <h1 className="page-title">Konten</h1>
+          <h1 className="page-title">{isCoordinator ? "Prestasi Mahasiswa" : "Konten"}</h1>
           <p className="page-subtitle">
-            Sunting teks, gambar, dan urutan menu halaman informasi publik.
+            {isCoordinator
+              ? "Tambahkan dan kelola prestasi mahasiswa yang tampil di halaman informasi publik."
+              : "Sunting teks, gambar, prestasi mahasiswa, dan urutan menu halaman informasi publik."}
           </p>
         </div>
         <div className="page-actions">
-          <a href="/" className="btn btn-secondary" target="_blank" rel="noreferrer">
+          <a
+            href={isCoordinator ? "/#prestasi" : "/"}
+            className="btn btn-secondary"
+            target="_blank"
+            rel="noreferrer"
+          >
             <Icon name="external" size={16} /> Lihat beranda
           </a>
           <button className="btn" onClick={save} disabled={saving || !dirty}>
-            <Icon name="check" size={16} /> {saving ? "Menyimpan…" : "Simpan konten"}
+            <Icon name="check" size={16} />{" "}
+            {saving ? "Menyimpanâ€¦" : isCoordinator ? "Simpan prestasi" : "Simpan konten"}
           </button>
         </div>
       </div>
@@ -259,41 +313,41 @@ export default function KontenPage() {
         </div>
       )}
 
-      <div className="ops-strip reveal">
-        <div className="ops-stat">
-          <span className="ops-stat-label">
-            <Icon name="content" size={14} /> Menu aktif
-          </span>
-          <span className="ops-stat-value">{menuAktif}</span>
-          <span className="ops-stat-note">dari {(content.menu?.items ?? []).length} menu</span>
+      {!isCoordinator && (
+        <div className="ops-strip reveal">
+          <div className="ops-stat">
+            <span className="ops-stat-label">
+              <Icon name="content" size={14} /> Menu aktif
+            </span>
+            <span className="ops-stat-value">{menuAktif}</span>
+            <span className="ops-stat-note">dari {(content.menu?.items ?? []).length} menu</span>
+          </div>
+          <div className="ops-stat">
+            <span className="ops-stat-label">
+              <Icon name="lab" size={14} /> Foto galeri
+            </span>
+            <span className="ops-stat-value">{(content.gallery?.items ?? []).length}</span>
+            <span className="ops-stat-note">foto suasana laboratorium</span>
+          </div>
+          <div className="ops-stat">
+            <span className="ops-stat-label">
+              <Icon name="book" size={14} /> Halaman informasi
+            </span>
+            <span className="ops-stat-value">{Object.keys(content.pages ?? {}).length}</span>
+            <span className="ops-stat-note">judul dan pengantar</span>
+          </div>
+          <div className="ops-stat">
+            <span className="ops-stat-label">
+              <Icon name="award" size={14} /> Prestasi mahasiswa
+            </span>
+            <span className="ops-stat-value">{(content.prestasi?.items ?? []).length}</span>
+            <span className="ops-stat-note">tampil di beranda publik</span>
+          </div>
         </div>
-        <div className="ops-stat">
-          <span className="ops-stat-label">
-            <Icon name="lab" size={14} /> Foto galeri
-          </span>
-          <span className="ops-stat-value">{(content.gallery?.items ?? []).length}</span>
-          <span className="ops-stat-note">foto suasana laboratorium</span>
-        </div>
-        <div className="ops-stat">
-          <span className="ops-stat-label">
-            <Icon name="book" size={14} /> Halaman informasi
-          </span>
-          <span className="ops-stat-value">{Object.keys(content.pages ?? {}).length}</span>
-          <span className="ops-stat-note">judul dan pengantar</span>
-        </div>
-        <div className="ops-stat">
-          <span className="ops-stat-label">
-            <Icon name="external" size={14} /> Tautan beranda
-          </span>
-          <span className="ops-stat-value" style={{ fontSize: 18 }}>
-            {content.hero?.primaryHref || "-"}
-          </span>
-          <span className="ops-stat-note">tombol utama</span>
-        </div>
-      </div>
+      )}
 
       <div className="chip-row" role="tablist" aria-label="Bagian konten">
-        {(Object.keys(TAB_LABEL) as Tab[]).map((key) => (
+        {tabs.map((key) => (
           <button
             key={key}
             type="button"
@@ -303,11 +357,30 @@ export default function KontenPage() {
             onClick={() => setTab(key)}
           >
             {TAB_LABEL[key]}
+            {key === "prestasi" && (
+              <span className="chip-count">{(content.prestasi?.items ?? []).length}</span>
+            )}
             {key === "menu" && <span className="chip-count">{(content.menu?.items ?? []).length}</span>}
             {key === "galeri" && <span className="chip-count">{(content.gallery?.items ?? []).length}</span>}
           </button>
         ))}
       </div>
+
+      {tab === "prestasi" && (
+        <PrestasiPanel
+          prestasi={content?.prestasi ?? { title: "Prestasi mahasiswa", note: "", items: [] }}
+          selectedIndex={selectedPrestasi}
+          onSelect={setSelectedPrestasi}
+          search={prestasiSearch}
+          onSearchChange={setPrestasiSearch}
+          levelFilter={prestasiLevel}
+          onLevelFilterChange={setPrestasiLevel}
+          onPatch={(path, value) => update(path, value)}
+          onAdd={addPrestasiItem}
+          onMove={(index, direction) => move(["prestasi", "items"], index, direction)}
+          onRemove={(index) => removeItem(["prestasi", "items"], index)}
+        />
+      )}
 
       {tab === "beranda" && (
         <div className="split-narrow">
@@ -681,7 +754,7 @@ export default function KontenPage() {
               Batalkan perubahan
             </button>
             <button className="btn btn-sm" type="button" onClick={save} disabled={saving}>
-              <Icon name="check" size={14} /> {saving ? "Menyimpan…" : "Simpan konten"}
+              <Icon name="check" size={14} /> {saving ? "Menyimpanâ€¦" : "Simpan konten"}
             </button>
           </div>
         </div>

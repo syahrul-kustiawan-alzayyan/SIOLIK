@@ -1,7 +1,0 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" role="img" aria-label="SIOLIK">
-  <rect width="512" height="512" rx="116" fill="#071F4D"/>
-  <rect x="66" y="66" width="380" height="380" rx="76" fill="none" stroke="#12B8C6" stroke-width="3" opacity="0.65"/>
-  <path d="M158 132h64v186h132v64H158z" fill="#F4F8FE"/>
-  <circle cx="352" cy="164" r="30" fill="#0B63D6"/>
-  <path d="M158 364h196" stroke="#12B8C6" stroke-width="8" fill="none"/>
-</svg>

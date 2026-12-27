@@ -420,6 +420,8 @@ class RecruitmentService
         }
         $status = $normalized;
 
+        $oldStatus = $app->status;
+
         // Saat menerima lamaran, pastikan kuota periode belum tercapai.
         if ($status === 'DITERIMA' && $oldStatus !== 'DITERIMA') {
             $periode = $app->period;
@@ -440,7 +442,6 @@ class RecruitmentService
             }
         }
 
-        $oldStatus = $app->status;
         $app->update(['status' => $status, 'catatanPenilaian' => $catatan]);
 
         $this->audit->log([

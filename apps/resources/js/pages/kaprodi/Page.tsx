@@ -174,6 +174,9 @@ export default function KaprodiPage() {
           </p>
         </div>
         <div className="page-actions">
+          <Link href="/program" className="btn btn-secondary">
+            <Icon name="program" size={16} /> Program
+          </Link>
           <Link href="/schedules" className="btn btn-secondary">
             <Icon name="calendar" size={16} /> Jadwal lab
           </Link>

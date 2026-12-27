@@ -11,8 +11,11 @@ const LINKS = [
   { href: "/informasi/jadwal", label: "Jadwal Lab" },
   { href: "/informasi/peminjaman", label: "Peminjaman" },
   { href: "/informasi/kendala", label: "Kendala" },
+  { href: "/informasi/program", label: "Program" },
   { href: "/informasi/rekrutmen", label: "Rekrutmen" },
 ];
+
+const PROGRAM_LINK = { href: "/informasi/program", label: "Program" };
 
 /**
  * Kerangka halaman publik: navigasi informasi laboratorium dan footer.
@@ -35,7 +38,13 @@ export function PublicShell({ children }: { children: ReactNode }) {
     getSiteContent().then((content) => {
       const items = content?.menu?.items?.filter((item) => item?.enabled !== false) ?? [];
       if (items.length > 0) {
-        setLinks(items.map((item) => ({ href: item.href, label: item.label })));
+        const mapped = items.map((item) => ({ href: item.href, label: item.label }));
+        // Menu tersimpan dari sebelum halaman Program ada tetap mendapat tautan
+        // Program agar tidak hilang dari topbar informasi.
+        if (!mapped.some((item) => item.href === PROGRAM_LINK.href)) {
+          mapped.push(PROGRAM_LINK);
+        }
+        setLinks(mapped);
       }
     });
     getSiteSettings().then(setSettings);

@@ -36,7 +36,7 @@ class EnsurePageAccess
         '/dosen' => ['ADMIN_SYSTEM', 'COORDINATOR', 'KAPRODI'],
         '/users' => ['ADMIN_SYSTEM'],
         '/periode' => ['ADMIN_SYSTEM'],
-        '/konten' => ['ADMIN_SYSTEM'],
+        '/konten' => ['ADMIN_SYSTEM', 'COORDINATOR'],
         '/pengaturan' => ['ADMIN_SYSTEM'],
         '/audit' => ['ADMIN_SYSTEM'],
         '/labs' => ['ADMIN_SYSTEM', 'COORDINATOR'],
@@ -44,6 +44,7 @@ class EnsurePageAccess
         '/reports' => ['ADMIN_SYSTEM'],
         '/prodi' => ['ADMIN_SYSTEM'],
         '/kaprodi' => ['ADMIN_SYSTEM', 'KAPRODI'],
+        '/program' => ['ADMIN_SYSTEM', 'COORDINATOR', 'KAPRODI'],
         '/insentif' => ['ADMIN_SYSTEM', 'KAPRODI', 'INSTRUKTUR'],
         '/notifications' => ['ADMIN_SYSTEM', 'COORDINATOR', 'INSTRUKTUR', 'KAPRODI'],
     ];

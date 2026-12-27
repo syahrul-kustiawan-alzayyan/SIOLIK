@@ -68,6 +68,11 @@ class SiteDefaults
                 ],
             ],
         ],
+        'prestasi' => [
+            'title' => 'Prestasi mahasiswa',
+            'note' => 'Capaian dan prestasi mahasiswa Program Studi Ilmu Komputer di berbagai kompetisi dan kegiatan.',
+            'items' => [],
+        ],
         'menu' => [
             'title' => 'Menu informasi',
             'note' => 'Layanan operasional laboratorium tersedia di halaman terpisah.',
@@ -94,6 +99,13 @@ class SiteDefaults
                     'enabled' => true,
                 ],
                 [
+                    'href' => '/informasi/program',
+                    'label' => 'Program',
+                    'detail' => 'Kegiatan dan pendaftaran fakultas',
+                    'icon' => 'program',
+                    'enabled' => true,
+                ],
+                [
                     'href' => '/informasi/rekrutmen',
                     'label' => 'Rekrutmen',
                     'detail' => 'Instruktur dan asisten dosen',
@@ -117,6 +129,11 @@ class SiteDefaults
                 'eyebrow' => 'Informasi laboratorium',
                 'title' => 'Pelaporan kendala laboratorium',
                 'note' => 'Laporkan kerusakan perangkat, gangguan jaringan, atau masalah fasilitas. Tidak perlu masuk - isi deskripsi dan minimal salah satu kontak (email atau NIM) kami catat untuk ditindaklanjuti.',
+            ],
+            'program' => [
+                'eyebrow' => 'Informasi laboratorium',
+                'title' => 'Program & kegiatan fakultas',
+                'note' => 'Seminar, pelatihan, dan kegiatan fakultas yang dapat diikuti mahasiswa. Pilih program untuk melihat detail dan membuka formulir pendaftaran.',
             ],
             'rekrutmen' => [
                 'eyebrow' => 'Informasi laboratorium',
@@ -147,7 +164,7 @@ class SiteDefaults
      */
     public static function merge(array $defaults, mixed $stored): mixed
     {
-        if (!self::isPlainObject($stored)) {
+        if (! self::isPlainObject($stored)) {
             return $stored === null ? $defaults : $stored;
         }
 
@@ -175,6 +192,6 @@ class SiteDefaults
      */
     public static function isPlainObject(mixed $value): bool
     {
-        return is_array($value) && ($value === [] || !array_is_list($value));
+        return is_array($value) && ($value === [] || ! array_is_list($value));
     }
 }

@@ -36,6 +36,13 @@ const ACTION_LABEL: Record<string, string> = {
   UPDATE_RECRUITMENT_PERIOD: "Ubah periode rekrutmen",
   APPLY_RECRUITMENT: "Kirim lamaran",
   UPDATE_APPLICATION_STATUS: "Ubah status lamaran",
+  SITE_CONTENT_UPDATE: "Ubah konten publik",
+  SITE_SETTINGS_UPDATE: "Ubah pengaturan situs",
+  SITE_PRESTASI_UPDATE: "Ubah prestasi mahasiswa",
+  CREATE_PROGRAM: "Buat program",
+  UPDATE_PROGRAM: "Ubah program",
+  UPDATE_PROGRAM_STATUS: "Ubah status program",
+  DELETE_PROGRAM: "Hapus program",
 };
 
 const OBJECT_LABEL: Record<string, string> = {
@@ -49,6 +56,8 @@ const OBJECT_LABEL: Record<string, string> = {
   InventoryItem: "Inventaris",
   RecruitmentPeriod: "Periode rekrutmen",
   Application: "Lamaran",
+  SiteContent: "Konten situs",
+  Program: "Program",
 };
 
 export default function AuditPage() {

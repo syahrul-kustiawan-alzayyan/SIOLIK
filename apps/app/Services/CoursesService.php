@@ -116,7 +116,7 @@ class CoursesService
                 $q->whereNull('deletedAt')
                     ->where('status', 'AKTIF')
                     ->where('jenis', 'PRAKTIKUM_RUTIN')
-                    ->with(['lab' => static fn ($lq) => $lq->select('id', 'kode', 'nama')])
+                    ->with(['lab' => static fn ($lq) => $lq->select('id', 'kode', 'nama', 'lokasi')])
                     ->orderBy('hari')
                     ->orderBy('jamMulai');
             },

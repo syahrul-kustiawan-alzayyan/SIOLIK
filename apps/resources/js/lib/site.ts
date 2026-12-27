@@ -1,10 +1,26 @@
 import { api, fileUrl } from "./api";
 
+export type PrestasiItem = {
+  title: string;
+  student: string;
+  year: string;
+  level: string;
+  description: string;
+  image: string;
+};
+
+export type PrestasiContent = {
+  title: string;
+  note: string;
+  items: PrestasiItem[];
+};
+
 export type SiteContentData = {
   hero: Record<string, any>;
   about: Record<string, any>;
   facilities: Record<string, any>;
   gallery: { title: string; note: string; credit: string; items: any[] };
+  prestasi: PrestasiContent;
   menu: { title: string; note: string; items: any[] };
   pages: Record<string, { eyebrow: string; title: string; note: string }>;
 };

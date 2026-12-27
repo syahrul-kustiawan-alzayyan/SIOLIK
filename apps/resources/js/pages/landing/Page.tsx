@@ -13,6 +13,7 @@ const MENU: { href: string; label: string; detail: string; icon: IconName }[] = 
   { href: "/informasi/jadwal", label: "Jadwal Lab", detail: "Praktikum dan pemakaian ruang", icon: "calendar" },
   { href: "/informasi/peminjaman", label: "Peminjaman Lab", detail: "Ajukan pemakaian di luar jadwal", icon: "booking" },
   { href: "/informasi/kendala", label: "Pelaporan Kendala", detail: "Laporkan kerusakan fasilitas", icon: "issue" },
+  { href: "/informasi/program", label: "Program", detail: "Kegiatan dan pendaftaran fakultas", icon: "program" },
   { href: "/informasi/rekrutmen", label: "Rekrutmen", detail: "Instruktur dan asisten dosen", icon: "recruitment" },
 ];
 
@@ -52,6 +53,15 @@ const LAB_PHOTOS = [
 ];
 
 type LabPhoto = { src: string; alt: string; label: string; source: "unggahan" | "ilustrasi" };
+
+type PrestasiViewItem = {
+  title: string;
+  student: string;
+  year: string;
+  level: string;
+  description: string;
+  image: string;
+};
 
 /** Foto unggahan lab didahulukan; ilustrasi hanya melengkapi bila perlu. */
 function labPhotos(lab: any, broken: Record<string, boolean> = {}): LabPhoto[] {
@@ -102,6 +112,7 @@ export default function HomePage() {
   const [brokenCovers, setBrokenCovers] = useState<Record<string, boolean>>({});
   const [content, setContent] = useState<any>(null);
   const [settings, setSettings] = useState<any>(null);
+  const [prestasiDetail, setPrestasiDetail] = useState<PrestasiViewItem | null>(null);
 
   useEffect(() => {
     api<any[]>("/labs").then(setLabs).catch(() => {});
@@ -146,11 +157,21 @@ export default function HomePage() {
   const about = content?.about ?? {};
   const facilities = content?.facilities ?? {};
   const gallery = content?.gallery ?? {};
+  const prestasi = content?.prestasi ?? {};
   const menu = content?.menu ?? {};
-  const menuItems: { href: string; label: string; detail: string; icon: IconName }[] =
+  const baseMenuItems: { href: string; label: string; detail: string; icon: IconName }[] =
     Array.isArray(menu.items) && menu.items.length > 0
       ? menu.items.filter((item: any) => item?.enabled !== false)
       : MENU;
+  // Konten menu yang tersimpan sebelum halaman Program ada tetap menampilkan
+  // tautan Program tanpa menghapus susunan menu pilihan admin.
+  const menuItems =
+    baseMenuItems.some((item) => item.href === "/informasi/program")
+      ? baseMenuItems
+      : [
+          ...baseMenuItems,
+          { href: "/informasi/program", label: "Program", detail: "Kegiatan dan pendaftaran fakultas", icon: "program" as IconName },
+        ];
   const galleryItems: { src: string; alt: string; label: string; caption: string }[] =
     Array.isArray(gallery.items) && gallery.items.length > 0
       ? gallery.items
@@ -174,6 +195,20 @@ export default function HomePage() {
             caption: "Belajar pemrograman dan pengembangan aplikasi",
           },
         ];
+  const prestasiItems: PrestasiViewItem[] = Array.isArray(prestasi.items)
+    ? prestasi.items
+        .filter(
+          (item: any) => item && typeof item === "object" && (item.title || item.student),
+        )
+        .map((item: any) => ({
+          title: String(item.title || ""),
+          student: String(item.student || ""),
+          year: String(item.year || ""),
+          level: String(item.level || ""),
+          description: String(item.description || ""),
+          image: typeof item.image === "string" ? item.image : "",
+        }))
+    : [];
   const identity = [
     { label: "Institusi", value: settings?.institusi || IDENTITY[0].value },
     { label: "Program studi", value: settings?.prodi || IDENTITY[1].value },
@@ -416,6 +451,78 @@ export default function HomePage() {
         </p>
       </section>
 
+      <section id="prestasi" className="feature-band">
+        <div className="section-head">
+          <div>
+            <h2 className="section-title">{prestasi.title || "Prestasi mahasiswa"}</h2>
+            <p className="section-note">
+              {prestasi.note ||
+                "Capaian dan prestasi mahasiswa Program Studi Ilmu Komputer di berbagai kompetisi dan kegiatan."}
+            </p>
+          </div>
+          {prestasiItems.length > 0 && (
+            <div className="facility-summary">
+              <span className="badge badge-info">{prestasiItems.length} prestasi tercatat</span>
+            </div>
+          )}
+        </div>
+
+        {prestasiItems.length === 0 ? (
+          <div className="card">
+            <div className="empty">
+              <Icon name="award" size={24} />
+              <p className="empty-title">Belum ada prestasi mahasiswa</p>
+              <p className="empty-text">
+                Prestasi mahasiswa yang ditambahkan koordinator laboratorium akan tampil di sini.
+              </p>
+            </div>
+          </div>
+        ) : (
+          <div className="prestasi-grid">
+            {prestasiItems.map((item, index) => (
+              <button
+                type="button"
+                className="prestasi-card"
+                key={`${item.title}-${index}`}
+                onClick={() => setPrestasiDetail(item)}
+                aria-label={`Lihat detail prestasi ${item.title}`}
+              >
+                <figure className="prestasi-media">
+                  <span className="prestasi-media-fallback" aria-hidden="true">
+                    <Icon name="award" size={30} />
+                  </span>
+                  {item.image && (
+                    <img
+                      src={mediaUrl(item.image)}
+                      alt=""
+                      loading="lazy"
+                      onError={(event) => {
+                        event.currentTarget.style.display = "none";
+                      }}
+                    />
+                  )}
+                  {item.level && <span className="prestasi-level">{item.level}</span>}
+                  <span className="prestasi-zoom" aria-hidden="true">
+                    <Icon name="search" size={15} />
+                  </span>
+                </figure>
+                <div className="prestasi-body">
+                  <h3 className="prestasi-title">{item.title}</h3>
+                  {item.student && (
+                    <p className="prestasi-student">
+                      <Icon name="award" size={15} /> {item.student}
+                    </p>
+                  )}
+                  <span className="prestasi-more">
+                    Lihat detail <Icon name="chevron" size={12} />
+                  </span>
+                </div>
+              </button>
+            ))}
+          </div>
+        )}
+      </section>
+
       <section id="menu" className="feature-band">
         <div className="section-head">
           <div>
@@ -469,6 +576,74 @@ export default function HomePage() {
           </div>
         </div>
       </section>
+
+      <Modal
+        open={!!prestasiDetail}
+        onClose={() => setPrestasiDetail(null)}
+        title={prestasiDetail?.title ?? ""}
+        subtitle={
+          prestasiDetail && (prestasiDetail.level || prestasiDetail.year)
+            ? [prestasiDetail.level, prestasiDetail.year].filter(Boolean).join(" · ")
+            : undefined
+        }
+        eyebrow="Detail prestasi mahasiswa"
+        size="lg"
+        footer={
+          <button type="button" className="btn btn-secondary" onClick={() => setPrestasiDetail(null)}>
+            Tutup
+          </button>
+        }
+      >
+        {prestasiDetail && (
+          <div className="prestasi-detail">
+            <figure className="prestasi-detail-photo">
+              <span className="prestasi-media-fallback" aria-hidden="true">
+                <Icon name="award" size={40} />
+              </span>
+              {prestasiDetail.image && (
+                <img
+                  src={mediaUrl(prestasiDetail.image)}
+                  alt={`Foto prestasi ${prestasiDetail.title}`}
+                  loading="eager"
+                  onError={(event) => {
+                    event.currentTarget.style.display = "none";
+                  }}
+                />
+              )}
+            </figure>
+
+            {(prestasiDetail.student || prestasiDetail.level || prestasiDetail.year) && (
+              <dl className="prestasi-detail-facts">
+                {prestasiDetail.student && (
+                  <div>
+                    <dt>Mahasiswa</dt>
+                    <dd>{prestasiDetail.student}</dd>
+                  </div>
+                )}
+                {prestasiDetail.level && (
+                  <div>
+                    <dt>Tingkat</dt>
+                    <dd>{prestasiDetail.level}</dd>
+                  </div>
+                )}
+                {prestasiDetail.year && (
+                  <div>
+                    <dt>Tahun</dt>
+                    <dd>{prestasiDetail.year}</dd>
+                  </div>
+                )}
+              </dl>
+            )}
+
+            {prestasiDetail.description && (
+              <div className="prestasi-detail-desc">
+                <h3>Deskripsi prestasi</h3>
+                <p>{prestasiDetail.description}</p>
+              </div>
+            )}
+          </div>
+        )}
+      </Modal>
 
       <Modal
         open={!!detail}

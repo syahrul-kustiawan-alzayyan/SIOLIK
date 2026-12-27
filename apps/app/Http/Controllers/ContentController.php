@@ -11,9 +11,7 @@ use Illuminate\Http\Request;
  */
 class ContentController extends Controller
 {
-    public function __construct(private ContentService $svc)
-    {
-    }
+    public function __construct(private ContentService $svc) {}
 
     public function content()
     {
@@ -30,6 +28,17 @@ class ContentController extends Controller
         }
 
         return $this->svc->saveContent($payload, $actor['sub']);
+    }
+
+    public function savePrestasi(Request $request)
+    {
+        $actor = $request->attributes->get('authUser');
+        $payload = $request->input('prestasi');
+        if ($payload === null) {
+            $payload = $request->all();
+        }
+
+        return $this->svc->savePrestasi($payload, $actor['sub']);
     }
 
     public function settings()

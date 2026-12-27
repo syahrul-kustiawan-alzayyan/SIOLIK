@@ -99,7 +99,7 @@ export default function DosenPage() {
       const [meRes, data, simple] = await Promise.all([
         api<{ user: any }>("/auth/me"),
         api<DosenResponse>("/users/dosen" + (qs ? `?${qs}` : "")),
-        api<SimpleDosen[]>("/dosen").catch(() => []),
+        api<SimpleDosen[]>("/dosen?jenis=PENGAMPU").catch(() => []),
       ]);
       setMe(meRes.user);
       setDosen(Array.isArray(data?.items) ? data.items : []);
@@ -133,8 +133,10 @@ export default function DosenPage() {
   const stats = useMemo(() => {
     const prodiSet = new Set<string>();
     const courseSet = new Set<string>();
+    const namaDosen = new Set<string>();
     let totalSks = 0;
     for (const d of dosen) {
+      namaDosen.add(String(d.nama || "").trim().toLowerCase());
       for (const p of d.prodiList) prodiSet.add(p.id);
       for (const c of d.mataKuliah) {
         if (courseSet.has(c.id)) continue;
@@ -142,8 +144,11 @@ export default function DosenPage() {
         totalSks += c.sks || 0;
       }
     }
+    for (const s of simpleDosen) {
+      namaDosen.add(String(s.nama || "").trim().toLowerCase());
+    }
     return {
-      total: dosen.length + simpleDosen.length,
+      total: namaDosen.size,
       prodi: prodiSet.size,
       mataKuliah: courseSet.size,
       totalSks,
@@ -153,7 +158,10 @@ export default function DosenPage() {
   // Gabungkan dosen dari MataKuliah (dengan course) dan dosen sederhana (nama saja).
   const allDosen = useMemo(() => {
     const items: Array<{ id: string; nama: string; source: "course" | "simple"; prodiList: ProdiRef[]; mataKuliahCount: number }> = [];
+    const seen = new Set<string>();
     for (const d of dosen) {
+      const key = String(d.nama || "").trim().toLowerCase();
+      seen.add(key);
       items.push({
         id: d.id,
         nama: d.nama,
@@ -163,6 +171,9 @@ export default function DosenPage() {
       });
     }
     for (const s of simpleDosen) {
+      const key = String(s.nama || "").trim().toLowerCase();
+      if (seen.has(key)) continue;
+      seen.add(key);
       items.push({
         id: s.id,
         nama: s.nama,

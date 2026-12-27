@@ -128,7 +128,7 @@ class SchedulesService
     private function scheduleIncludes(): array
     {
         return [
-            'lab' => static fn ($q) => $q->select('id', 'kode', 'nama'),
+            'lab' => static fn ($q) => $q->select('id', 'kode', 'nama', 'lokasi'),
             'course' => static fn ($q) => $q
                 ->select('id', 'kode', 'nama', 'dosenNama', 'asistenNama', 'instrukturId')
                 ->with(['instruktur' => static fn ($iq) => $iq->select('id', 'nama', 'email', 'nim')]),

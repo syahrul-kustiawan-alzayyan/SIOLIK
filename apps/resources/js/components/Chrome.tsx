@@ -38,9 +38,11 @@ const NAV: NavItem[] = [
   { href: "/attendance", label: "Absensi", kaprodiLabel: "Rekap Absensi", icon: "scan-line", roles: ["ADMIN_SYSTEM", "INSTRUKTUR", "KAPRODI"], group: "Operasi Laboratorium" },
   { href: "/issues", label: "Kendala", icon: "issue", roles: ["ADMIN_SYSTEM", "COORDINATOR"], group: "Operasi Laboratorium", coordGroup: "Operasi Laboratorium", hiddenFor: ["INSTRUKTUR"] },
   { href: "/instruktur/matakuliah", label: "Mata Kuliah Saya", icon: "book", roles: ["INSTRUKTUR"], group: "Operasi Laboratorium" },
+  { href: "/program", label: "Program", icon: "program", roles: ["ADMIN_SYSTEM", "COORDINATOR", "KAPRODI"], group: "Manajemen Data", coordGroup: "Konten Publik", hiddenFor: ["INSTRUKTUR"] },
   { href: "/recruitment", label: "Rekrutmen", icon: "recruitment", roles: null, group: "Manajemen Data", coordGroup: "Manajemen Pengajar", hiddenFor: ["INSTRUKTUR"] },
   { href: "/labs", label: "Lab", icon: "cpu", roles: ["ADMIN_SYSTEM", "COORDINATOR"], group: "Manajemen Data", coordGroup: "Data Referensi", hiddenFor: ["INSTRUKTUR"] },
   { href: "/inventory", label: "Inventaris", icon: "database", roles: ["ADMIN_SYSTEM", "COORDINATOR"], group: "Manajemen Data", coordGroup: "Data Referensi", hiddenFor: ["INSTRUKTUR"] },
+  { href: "/konten", label: "Prestasi Mahasiswa", icon: "award", roles: ["ADMIN_SYSTEM", "COORDINATOR"], group: "Manajemen Data", coordGroup: "Konten Publik", hiddenFor: ["INSTRUKTUR"] },
   { href: "/attendance/admin", label: "Admin Absensi", icon: "attendance", roles: ["ADMIN_SYSTEM"], group: "Manajemen Data" },
   { href: "/insentif", label: "Insentif", icon: "binary", roles: ["ADMIN_SYSTEM", "KAPRODI", "INSTRUKTUR"], group: "Manajemen Data" },
 
@@ -63,6 +65,7 @@ const ADMIN_NAV: NavItem[] = [
   { href: "/periode", label: "Periode", icon: "calendar", roles: ["ADMIN_SYSTEM"], group: "Admin System", adminGroup: "Manajemen Data" },
   { href: "/attendance/admin", label: "Absensi", icon: "attendance", roles: ["ADMIN_SYSTEM"], group: "Admin System", adminGroup: "Absensi" },
   { href: "/konten", label: "Konten", icon: "content", roles: ["ADMIN_SYSTEM"], group: "Admin System", adminGroup: "Konten & Pengaturan" },
+  { href: "/program", label: "Program", icon: "program", roles: ["ADMIN_SYSTEM"], group: "Admin System", adminGroup: "Konten & Pengaturan" },
   { href: "/pengaturan", label: "Pengaturan", icon: "settings", roles: ["ADMIN_SYSTEM"], group: "Admin System", adminGroup: "Konten & Pengaturan" },
 ];
 

@@ -20,6 +20,7 @@ const JENIS_LABEL: Record<string, string> = {
   LAMARAN_BARU: "Lamaran baru",
   LAMARAN_STATUS: "Status lamaran",
   WAWANCARA_DIJADWALKAN: "Wawancara dijadwalkan",
+  PROGRAM_PENDAFTARAN: "Pendaftaran program",
 };
 
 export default function NotificationsPage() {

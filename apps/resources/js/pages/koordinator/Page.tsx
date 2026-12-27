@@ -247,6 +247,13 @@ export default function KoordinatorPage() {
       accent: needAttention > 0,
     },
     {
+      href: "/program",
+      label: "Program & pendaftaran",
+      desc: "Kelola program/kegiatan fakultas, field pendaftaran, dan daftar pendaftar.",
+      icon: "program",
+      meta: "Kegiatan fakultas dan formulir pendaftaran",
+    },
+    {
       href: "/recruitment?tab=kelola",
       label: "Buat lowongan instruktur/asdos",
       desc: "Buka periode rekrutmen dan kelola lamaran instruktur maupun asisten dosen.",
@@ -266,6 +273,13 @@ export default function KoordinatorPage() {
       desc: "Tinjau ajukan jadwal praktikum tambahan dari instruktur dan berikan keputusan.",
       icon: "calendar",
       meta: "Ajukan jadwal praktikum tambahan",
+    },
+    {
+      href: "/konten",
+      label: "Prestasi mahasiswa",
+      desc: "Tambahkan prestasi mahasiswa yang akan tampil di halaman informasi publik.",
+      icon: "award",
+      meta: "Kelola konten prestasi publik",
     },
   ];
 

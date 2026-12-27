@@ -7,11 +7,13 @@
  *   2. backfill_mata_kuliah.js — turunan tabel MataKuliah dari jadwal
  *   3. seed.prodi-periode.js   — prodi, periode akademik, akun kaprodi
  *   4. seed_personel.js        — instruktur, data teks asisten, penugasan mata kuliah
- *   5. seed_demo_attendance.js - absensi demo pertemuan 1-11 untuk instruktur
+ *   5. seed_dosen.js           — data master dosen pengampu & asisten dari mata kuliah
+ *   6. seed_demo_attendance.js - absensi demo pertemuan 1-11 untuk instruktur
  *
  * Tahapan 2 wajib setelah tahap 1 karena MataKuliah diturunkan dari Schedule.
  * Tahapan 4 wajib setelah tahap 2 karena penugasan personel menunjuk MataKuliah.
- * Tahapan 5 memakai penugasan dari tahap 4.
+ * Tahapan 5 memakai nama dosen/asisten hasil tahapan 1-4.
+ * Tahapan 6 memakai penugasan dari tahap 4.
  *
  * Jalankan: node prisma/seed_all.js
  */
@@ -23,6 +25,7 @@ const STEPS = [
   { file: "backfill_mata_kuliah.js", label: "Mata kuliah dari jadwal" },
   { file: "seed.prodi-periode.js", label: "Prodi, periode akademik, akun kaprodi" },
   { file: "seed_personel.js", label: "Instruktur & data asisten dosen" },
+  { file: "seed_dosen.js", label: "Data master dosen pengampu & asisten" },
   { file: "seed_demo_attendance.js", label: "Absensi demo pertemuan 1-11" },
 ];
 

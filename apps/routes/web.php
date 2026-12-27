@@ -25,6 +25,7 @@ Route::prefix('informasi')->group(function () {
     Route::get('/jadwal', fn () => Inertia::render('informasi/jadwal/Page'))->name('informasi.jadwal');
     Route::get('/kendala', fn () => Inertia::render('informasi/kendala/Page'))->name('informasi.kendala');
     Route::get('/peminjaman', fn () => Inertia::render('informasi/peminjaman/Page'))->name('informasi.peminjaman');
+    Route::get('/program', fn () => Inertia::render('informasi/program/Page'))->name('informasi.program');
     Route::get('/rekrutmen', fn () => Inertia::render('informasi/rekrutmen/Page'))->name('informasi.rekrutmen');
 });
 
@@ -68,6 +69,7 @@ Route::middleware('page.access')->group(function () {
     Route::get('/prodi', fn () => Inertia::render('prodi/Page'))->name('prodi');
     Route::get('/staff', fn () => Inertia::render('staff/Page'))->name('staff');
     Route::get('/dosen', fn () => Inertia::render('dosen/Page'))->name('dosen');
+    Route::get('/program', fn () => Inertia::render('program/Page'))->name('program');
     Route::get('/recruitment', fn () => Inertia::render('recruitment/Page'))->name('recruitment');
     Route::get('/reports', fn () => Inertia::render('reports/Page'))->name('reports');
     Route::get('/audit', fn () => Inertia::render('audit/Page'))->name('audit');

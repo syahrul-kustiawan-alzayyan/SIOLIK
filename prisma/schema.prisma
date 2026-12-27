@@ -307,6 +307,19 @@ model JadwalTambahan {
   @@index([periodeId])
 }
 
+model Dosen {
+  id        String    @id @default(cuid())
+  nama      String
+  jenis     String    @default("PENGAMPU")
+  kode      String?   @unique
+  deletedAt DateTime? @map("deleted_at")
+  createdAt DateTime  @default(now()) @map("created_at")
+  updatedAt DateTime  @updatedAt @map("updated_at")
+
+  @@index([jenis])
+  @@map("dosen")
+}
+
 model MataKuliah {
   id           String           @id @default(cuid())
   kode         String           @unique
@@ -658,6 +671,93 @@ model SiteContent {
   value     Json
   updatedBy String?
   updatedAt DateTime @updatedAt
+}
+
+/// Program/kegiatan fakultas yang dapat didaftari melalui formulir dinamis.
+model Program {
+  id                 String        @id @default(cuid())
+  judul              String
+  deskripsi          String?
+  kategori           String?
+  penyelenggara      String?
+  lokasi             String?
+  foto               String?
+  tanggalMulai       DateTime?
+  tanggalSelesai     DateTime?
+  tenggatPendaftaran DateTime?
+  status             ProgramStatus @default(DIBUKA)
+  deletedAt          DateTime?
+  createdAt          DateTime      @default(now())
+  updatedAt          DateTime      @updatedAt
+
+  fields      ProgramField[]
+  submissions ProgramSubmission[]
+
+  @@index([status])
+  @@index([createdAt])
+}
+
+/// Field isian pendaftaran yang dikonfigurasi pengelola untuk setiap program.
+model ProgramField {
+  id          String           @id @default(cuid())
+  programId   String
+  label       String
+  tipe        ProgramFieldType @default(TEXT)
+  wajib       Boolean          @default(true)
+  placeholder String?
+  bantuan     String?
+  urutan      Int              @default(0)
+  createdAt   DateTime         @default(now())
+  updatedAt   DateTime         @updatedAt
+
+  program Program                  @relation(fields: [programId], references: [id], onDelete: Cascade)
+  values  ProgramSubmissionValue[]
+
+  @@index([programId, urutan])
+}
+
+/// Satu kiriman pendaftaran program dari halaman publik.
+model ProgramSubmission {
+  id        String   @id @default(cuid())
+  programId String
+  createdAt DateTime @default(now())
+
+  program Program                  @relation(fields: [programId], references: [id], onDelete: Cascade)
+  values  ProgramSubmissionValue[]
+
+  @@index([programId, createdAt])
+}
+
+/// Jawaban per field. Label/tipe disalin agar riwayat tetap terbaca jika field diubah.
+model ProgramSubmissionValue {
+  id          String           @id @default(cuid())
+  submissionId String
+  fieldId     String?
+  label       String
+  tipe        ProgramFieldType
+  nilai       String
+  namaBerkas  String?
+  urutan      Int              @default(0)
+
+  submission ProgramSubmission @relation(fields: [submissionId], references: [id], onDelete: Cascade)
+  field      ProgramField?     @relation(fields: [fieldId], references: [id], onDelete: SetNull)
+
+  @@index([submissionId])
+  @@index([fieldId])
+}
+
+enum ProgramStatus {
+  DIBUKA
+  DITUTUP
+}
+
+enum ProgramFieldType {
+  TEXT
+  TEXTAREA
+  NUMBER
+  EMAIL
+  DATE
+  FILE
 }
 
 enum BugSeverity {
