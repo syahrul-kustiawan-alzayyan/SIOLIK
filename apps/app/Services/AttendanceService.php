@@ -928,7 +928,7 @@ class AttendanceService
             ->when($targetPeriode, fn ($q, $p) => $q->where('periodeId', $p))
             ->with(['lab' => fn ($q) => $q->select(['id', 'kode'])])
             ->orderBy('jamMulai', 'asc')
-            ->get(['id', 'mataKuliahId', 'kelas', 'hari', 'jamMulai', 'jamSelesai', 'jenis', 'tanggalMulai', 'tanggalSelesai']);
+            ->get(['id', 'mataKuliahId', 'labId', 'kelas', 'hari', 'jamMulai', 'jamSelesai', 'jenis', 'tanggalMulai', 'tanggalSelesai']);
 
         $kelasByCourse = [];
         $kelasDetailByCourse = [];
