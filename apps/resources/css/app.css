@@ -375,7 +375,7 @@ a:hover {
   width: 8px;
   height: 8px;
   border-radius: 50%;
-  background: var(--petrol-600);
+  background: linear-gradient(160deg, #0a3474 0%, #071f4d 100%);
   box-shadow: 0 0 0 4px rgba(11, 99, 214, 0.18);
   pointer-events: none;
 }
@@ -398,7 +398,7 @@ a:hover {
   width: 8px;
   height: 8px;
   border-radius: 50%;
-  background: var(--petrol-600);
+  background: linear-gradient(160deg, #0a3474 0%, #071f4d 100%);
   box-shadow: 0 0 0 4px rgba(11, 99, 214, 0.15);
 }
 
@@ -509,7 +509,7 @@ a:hover {
   bottom: 6px;
   width: 0;
   border-radius: 0 6px 6px 0;
-  background: var(--petrol-600);
+  background: linear-gradient(160deg, #0a3474 0%, #071f4d 100%);
   transition: width 220ms ease;
 }
 .rail-link.active:hover {
@@ -1410,7 +1410,7 @@ a.stat-card:hover {
   width: 7px;
   height: 7px;
   border-radius: 50%;
-  background: var(--petrol-600);
+  background: linear-gradient(160deg, #0a3474 0%, #071f4d 100%);
 }
 .status-timeline span {
   color: var(--ink-soft);
@@ -1981,7 +1981,7 @@ input[type="checkbox"] {
 }
 .course-icon-btn:hover,
 .course-icon-btn:focus-visible {
-  background: var(--petrol-600);
+  background: linear-gradient(160deg, #0a3474 0%, #071f4d 100%);
   border-color: var(--petrol-600);
   color: var(--surface);
 }
@@ -2090,7 +2090,7 @@ input[type="checkbox"] {
   flex-shrink: 0;
 }
 .team-member-avatar.dosen {
-  background: var(--petrol-600);
+  background: linear-gradient(160deg, #0a3474 0%, #071f4d 100%);
 }
 .team-member-avatar.instruktur {
   background: var(--signal);
@@ -2770,8 +2770,8 @@ button.schedule-course-btn:hover {
   font-size: 13px;
   line-height: 1.35;
   color: #fff;
-  background: var(--petrol-600);
-  border-left: 3px solid #0A3474;
+  background: linear-gradient(160deg, #0a3474 0%, #071f4d 100%);
+  border-left: 3px solid #041633;
   overflow: hidden;
   cursor: pointer;
   display: block;
@@ -2865,7 +2865,7 @@ button.schedule-course-btn:hover {
   padding: 8px 10px;
   color: #fff;
   background: linear-gradient(160deg, #0B63D6 0%, var(--petrol-600) 45%, #0A53B5 100%);
-  border-left: 3px solid #0A3474;
+  border-left: 3px solid #041633;
   overflow: hidden;
   cursor: pointer;
   box-shadow: 0 8px 18px -14px rgba(10, 52, 116, 0.9);
@@ -3818,7 +3818,7 @@ button.tt-block:focus-visible {
   transition: background 180ms ease, color 180ms ease, transform 180ms ease;
 }
 .lab-fac-card:hover .lab-fac-arrow {
-  background: var(--petrol-600);
+  background: linear-gradient(160deg, #0a3474 0%, #071f4d 100%);
   color: #fff;
   transform: translateX(2px);
 }
@@ -4840,7 +4840,7 @@ button.tt-block:focus-visible {
 .krec-progress > span {
   display: block;
   height: 100%;
-  background: var(--petrol-600);
+  background: linear-gradient(160deg, #0a3474 0%, #071f4d 100%);
 }
 .krec-card-stats {
   display: grid;
@@ -7985,7 +7985,7 @@ select.mk-input {
   transition: background 140ms ease, color 140ms ease;
 }
 .mk-course-open:hover {
-  background: var(--petrol-600);
+  background: linear-gradient(160deg, #0a3474 0%, #071f4d 100%);
   color: #fff;
 }
 
@@ -8714,7 +8714,7 @@ select.mk-input {
   width: 34px;
   height: 34px;
   border-radius: 10px;
-  background: var(--petrol-600);
+  background: linear-gradient(160deg, #0a3474 0%, #071f4d 100%);
   color: var(--surface);
   display: grid;
   place-items: center;
@@ -9192,12 +9192,12 @@ select.mk-input {
   cursor: not-allowed;
 }
 .pagination-btn.active {
-  background: var(--petrol-600);
+  background: linear-gradient(160deg, #0a3474 0%, #071f4d 100%);
   border-color: var(--petrol-600);
   color: #fff;
 }
 .pagination-btn.active:hover {
-  background: var(--petrol-600);
+  background: linear-gradient(160deg, #0a3474 0%, #071f4d 100%);
   border-color: var(--petrol-600);
   color: #fff;
 }
@@ -9945,7 +9945,7 @@ select.mk-input {
   position: absolute;
   inset: 0 0 auto;
   height: 3px;
-  background: var(--petrol-600);
+  background: linear-gradient(160deg, #0a3474 0%, #071f4d 100%);
   opacity: 0;
   transition: opacity 200ms ease;
 }
@@ -10903,7 +10903,7 @@ select.mk-input {
   width: 8px;
   height: 8px;
   border-radius: 50%;
-  background: var(--petrol-600);
+  background: linear-gradient(160deg, #0a3474 0%, #071f4d 100%);
   box-shadow: 0 0 0 3px var(--surface);
 }
 .instr-timeline-body {
@@ -11781,7 +11781,7 @@ a.instr-row-title:hover {
   bottom: 0;
   height: 3px;
   border-radius: 3px 3px 0 0;
-  background: var(--petrol-600);
+  background: linear-gradient(160deg, #0a3474 0%, #071f4d 100%);
   opacity: 0;
   transition: opacity 150ms ease;
 }
@@ -11942,7 +11942,7 @@ a.instr-row-title:hover {
 }
 .staff-tab.active .staff-tab-count,
 .staff-role-tab.is-active .staff-role-tab-count {
-  background: var(--petrol-600);
+  background: linear-gradient(160deg, #0a3474 0%, #071f4d 100%);
   border-color: var(--petrol-600);
   color: #fff;
 }
@@ -14266,7 +14266,7 @@ a.instr-row-title:hover {
   display: block;
   height: 100%;
   border-radius: inherit;
-  background: var(--petrol-600);
+  background: linear-gradient(160deg, #0a3474 0%, #071f4d 100%);
   transition: width 240ms ease;
 }
 .adm-progress > span.is-ok { background: var(--ok); }
@@ -16832,3 +16832,5 @@ a.instr-row-title:hover {
     padding: 5px 8px;
   }
 }
+
+
