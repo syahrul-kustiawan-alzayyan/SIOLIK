@@ -199,8 +199,7 @@ class PageAccessTest extends TestCase
 
         $this->withUnencryptedCookie('access_token', $this->tokenFor('INSTRUKTUR'))
             ->get('/insentif')
-            ->assertOk()
-            ->assertInertia(fn (Assert $page) => $page->component('insentif/Page'));
+            ->assertRedirect('/instruktur?denied=1');
 
         $this->withUnencryptedCookie('access_token', $this->tokenFor('COORDINATOR'))
             ->get('/konten')

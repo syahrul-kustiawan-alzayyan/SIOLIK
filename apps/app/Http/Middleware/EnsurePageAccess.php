@@ -45,7 +45,7 @@ class EnsurePageAccess
         '/prodi' => ['ADMIN_SYSTEM'],
         '/kaprodi' => ['ADMIN_SYSTEM', 'KAPRODI'],
         '/program' => ['ADMIN_SYSTEM', 'COORDINATOR', 'KAPRODI'],
-        '/insentif' => ['ADMIN_SYSTEM', 'KAPRODI', 'INSTRUKTUR'],
+        '/insentif' => ['ADMIN_SYSTEM', 'KAPRODI'],
         '/notifications' => ['ADMIN_SYSTEM', 'COORDINATOR', 'INSTRUKTUR', 'KAPRODI'],
     ];
 
