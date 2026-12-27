@@ -259,6 +259,22 @@ export default function HomePage() {
             </div>
           </div>
         </div>
+
+        <figure className="hero-visual">
+          <img
+            src={mediaUrl(hero.image) || "/images/hero-lab.jpg"}
+            alt={hero.imageAlt || "Perangkat komputer dan mahasiswa yang bekerja bersama di laboratorium"}
+          />
+          <figcaption className="hero-visual-caption">
+            <span className="badge badge-success">{hero.badge || "Laboratorium aktif"}</span>
+            <strong>{hero.badgeNote || "Ruang praktikum & kolaborasi"}</strong>
+            <span>
+              {labs.length > 0
+                ? `${labs.length} laboratorium · ${totalCapacity} kursi praktikum`
+                : "Komputer, jaringan, dan ruang belajar bersama"}
+            </span>
+          </figcaption>
+        </figure>
       </header>
 
       <section className="feature-band" style={{ paddingTop: 0 }}>
