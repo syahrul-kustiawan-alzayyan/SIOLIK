@@ -6670,8 +6670,8 @@ button.tt-block:focus-visible {
   z-index: -2;
   pointer-events: none;
   background:
-    linear-gradient(90deg, rgba(1, 13, 40, 0.98) 0%, rgba(2, 20, 54, 0.95) 30%, rgba(2, 22, 60, 0.85) 60%, rgba(2, 20, 55, 0.75) 100%),
-    linear-gradient(180deg, rgba(1, 13, 38, 0.75) 0%, rgba(1, 13, 38, 0.5) 40%, rgba(1, 12, 34, 0.75) 100%),
+    linear-gradient(90deg, rgba(1, 13, 40, 0.99) 0%, rgba(2, 20, 54, 0.97) 25%, rgba(2, 22, 60, 0.92) 55%, rgba(2, 20, 55, 0.90) 100%),
+    linear-gradient(180deg, rgba(1, 13, 38, 0.85) 0%, rgba(1, 13, 38, 0.65) 40%, rgba(1, 12, 34, 0.85) 100%),
     url("/photo%20of%20Institut%20Teknologi%20Garut.jpeg") center 38% / cover no-repeat,
     var(--lab-navy);
 }
@@ -6732,7 +6732,7 @@ button.tt-block:focus-visible {
   font-size: clamp(34px, 3.6vw, 52px);
   line-height: 1.05;
   letter-spacing: -0.03em;
-  text-shadow: 0 2px 24px rgba(0, 10, 30, 0.45);
+  text-shadow: 0 2px 32px rgba(0, 10, 30, 0.65);
   text-wrap: balance;
 }
 .info-hero .section-note {
