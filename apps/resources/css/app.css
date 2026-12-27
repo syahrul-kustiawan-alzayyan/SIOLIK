@@ -2990,6 +2990,65 @@ button.tt-block:focus-visible {
   }
 }
 
+/* ------------------------------------------------------------ Jadwal admin */
+.adm-jadwal-toolbar {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+.adm-jadwal-toolbar .chip-row {
+  margin-left: auto;
+  gap: 4px;
+}
+.adm-jadwal-toolbar label {
+  font-size: 14px;
+  color: var(--ink-soft);
+  font-weight: 500;
+  margin: 0;
+}
+.adm-jadwal-toolbar .chip {
+  font-size: 14px;
+  padding: 6px 12px;
+  min-height: 36px;
+}
+
+.card-flush.schedule-board {
+  border: 1px solid var(--line);
+  border-radius: var(--radius-lg);
+  overflow: hidden;
+  background: var(--surface);
+}
+
+.day-chip-row .chip {
+  font-size: 14px;
+  font-weight: 500;
+  min-height: 38px;
+  padding: 6px 14px;
+}
+
+.adm-jadwal-form .field {
+  min-width: 0;
+}
+
+/* Responsive adjustments for admin jadwal */
+@media (max-width: 768px) {
+  .adm-jadwal-toolbar {
+    flex-direction: column;
+    align-items: stretch;
+  }
+  .adm-jadwal-toolbar .chip-row {
+    margin-left: 0;
+    justify-content: center;
+    width: 100%;
+  }
+  .day-chip-row .chip {
+    font-size: 13px;
+    padding: 5px 12px;
+    min-height: 34px;
+  }
+}
+
 /* ------------------------------------------------------------ popover */
 .popover-wrap {
   position: relative;

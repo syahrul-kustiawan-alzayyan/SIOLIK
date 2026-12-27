@@ -159,7 +159,7 @@ export default function SchedulesPage() {
       {msg && <div className={`alert alert-${msg.type}`}>{msg.text}</div>}
 
       {showForm && canManage && (
-        <div className="card reveal" style={{ marginBottom: 20 }}>
+        <div className="card reveal adm-jadwal-form" style={{ marginBottom: 20 }}>
           <div className="card-head">
             <h2 className="card-title">Jadwal baru</h2>
             <span className="badge badge-plain">semester aktif</span>
@@ -281,7 +281,7 @@ export default function SchedulesPage() {
             </div>
           </div>
         ) : view === "grid" ? (
-          <div className="card card-flush reveal">
+          <div className="card card-flush schedule-board reveal" style={{ marginBottom: 20 }}>
             <div className="schedule-board-head">
               <div>
                 <h2 className="schedule-board-title">{HARI[day]}</h2>
