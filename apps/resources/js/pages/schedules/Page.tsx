@@ -5,6 +5,7 @@ import { api, withPeriode, getSelectedPeriodeId } from "@/lib/api";
 import { fmtDate } from "@/lib/format";
 import { Icon } from "@/components/Icon";
 import { useConfirm } from "@/components/Modal";
+import { PublicPageHero } from "@/components/PublicPageHero";
 import { ScheduleGrid, hourRangeFor } from "@/components/ScheduleGrid";
 import { ScheduleDetailModal } from "@/components/ScheduleDetailModal";
 
@@ -77,7 +78,6 @@ export default function SchedulesPage() {
     load();
   }, [load]);
 
-  // Muat ulang data saat periode diganti dari sidebar
   useEffect(() => {
     const handler = () => load();
     window.addEventListener("labops:periode-changed", handler);
@@ -125,26 +125,38 @@ export default function SchedulesPage() {
 
   const daySessions = grouped[day] || [];
   const dayLabCount = new Set(daySessions.map((s) => s.labId)).size;
-  const dayTabs = HARI.map((_, i) => i).filter((i) => (grouped[i] || []).length > 0 || i === day);
   const hourRange = useMemo(() => hourRangeFor(schedules), [schedules]);
 
   return (
     <>
-      <div className="page-header">
-        <div>
-          <h1 className="page-title">Jadwal Lab</h1>
-          <p className="page-subtitle">
-            Peta penggunaan lab per jam, praktikum rutin, dan kegiatan khusus.
-          </p>
-        </div>
-        <div className="page-actions">
+      <PublicPageHero
+        eyebrow="Jadwal laboratorium"
+        title="Jadwal Lab"
+        note="Peta penggunaan lab per jam, praktikum rutin, dan kegiatan khusus."
+      >
+        <div className="info-hero-side">
+          <div className="field" style={{ minWidth: 220, maxWidth: 340, flex: "0 1 340px" }}>
+            <label htmlFor="admin-filter-lab">Filter lab</label>
+            <select id="admin-filter-lab" value={filterLab} onChange={(e) => setFilterLab(e.target.value)}>
+              <option value="">Semua lab</option>
+              {labs.map((l) => (
+                <option key={l.id} value={l.id}>
+                  {l.kode} - {l.nama}
+                </option>
+              ))}
+            </select>
+          </div>
           {canManage && (
-            <button className="btn btn-primary" onClick={() => setShowForm((v) => !v)}>
-              <Icon name="plus" size={16} /> {showForm ? "Tutup form" : "Tambah jadwal"}
+            <button
+              className="btn btn-secondary"
+              type="button"
+              onClick={() => setShowForm((v) => !v)}
+            >
+              <Icon name="plus" size={15} /> {showForm ? "Tutup form" : "Tambah jadwal"}
             </button>
           )}
         </div>
-      </div>
+      </PublicPageHero>
 
       {msg && <div className={`alert alert-${msg.type}`}>{msg.text}</div>}
 
@@ -223,181 +235,128 @@ export default function SchedulesPage() {
         </div>
       )}
 
-      <div className="card" style={{ marginBottom: 16, padding: "14px 16px" }}>
-        <div style={{ display: "flex", gap: 12, flexWrap: "wrap", alignItems: "center" }}>
-          <div className="field" style={{ minWidth: 220 }}>
-            <label htmlFor="filter-lab">Lab</label>
-            <select id="filter-lab" value={filterLab} onChange={(e) => setFilterLab(e.target.value)}>
-              <option value="">Semua lab</option>
-              {labs.map((l) => (
-                <option key={l.id} value={l.id}>
-                  {l.kode} - {l.nama}
-                </option>
-              ))}
-            </select>
+      <section className="feature-band info-body">
+        {canManage && (
+          <div style={{ display: "flex", gap: 12, flexWrap: "wrap", alignItems: "center", marginBottom: 14 }}>
+            <label style={{ display: "flex", alignItems: "center", gap: 7, fontSize: 15 }}>
+              <input type="checkbox" checked={myOnly} onChange={(e) => setMyOnly(e.target.checked)} />
+              Jadwal saya
+            </label>
+            <div style={{ marginLeft: "auto" }} className="chip-row">
+              <button className={`chip ${view === "grid" ? "is-active" : ""}`} onClick={() => setView("grid")} type="button">
+                <Icon name="calendar" size={13} /> Peta
+              </button>
+              <button className={`chip ${view === "list" ? "is-active" : ""}`} onClick={() => setView("list")} type="button">
+                <Icon name="report" size={13} /> Daftar
+              </button>
+            </div>
           </div>
-          <label style={{ display: "flex", alignItems: "center", gap: 7, marginTop: 18, fontSize: 15.5 }}>
-            <input type="checkbox" checked={myOnly} onChange={(e) => setMyOnly(e.target.checked)} />
-            Jadwal saya
-          </label>
-          <div style={{ marginLeft: "auto", marginTop: 18 }} className="chip-row">
-            <button className={`chip ${view === "grid" ? "is-active" : ""}`} onClick={() => setView("grid")} type="button">
-              <Icon name="calendar" size={13} /> Peta
-            </button>
-            <button className={`chip ${view === "list" ? "is-active" : ""}`} onClick={() => setView("list")} type="button">
-              <Icon name="report" size={13} /> Daftar
-            </button>
-          </div>
-        </div>
-      </div>
+        )}
 
-      {loading ? (
-        <div className="card">
-          {[0, 1, 2].map((i) => (
-            <div className="skeleton" key={i} style={{ height: 40, marginBottom: 8 }} />
+        <div className="chip-row day-chip-row" style={{ marginBottom: 14 }}>
+          {HARI.map((h, i) => (
+            <button key={h} type="button" className={`chip ${day === i ? "is-active" : ""}`} onClick={() => setDay(i)}>
+              {h}
+            </button>
           ))}
         </div>
-      ) : schedules.length === 0 ? (
-        <div className="card">
-          <div className="empty">
+
+        {loading ? (
+          <div className="card">
+            {[0, 1, 2].map((i) => (
+              <div className="skeleton" key={i} style={{ height: 40, marginBottom: 8 }} />
+            ))}
+          </div>
+        ) : schedules.length === 0 ? (
+          <div className="empty" style={{ padding: 40, textAlign: "center" }}>
             <Icon name="calendar" size={26} />
             <p className="empty-title">Belum ada jadwal</p>
             <p className="empty-text">
               Tambahkan jadwal praktikum untuk mulai memetakan penggunaan lab.
             </p>
+            {canManage && (
+              <button type="button" className="btn" onClick={() => setShowForm(true)}>
+                <Icon name="plus" size={15} /> Tambah jadwal
+              </button>
+            )}
+          </div>
+        ) : view === "grid" ? (
+          <ScheduleGrid
+            schedules={daySessions}
+            labs={labs}
+            hourRange={hourRange}
+            emptyLabel={`Tidak ada sesi pada hari ${HARI[day]}`}
+            onScheduleClick={setDetail}
+          />
+        ) : (
+          <>
+            {HARI.map((h, i) => {
+              const items = grouped[i] || [];
+              if (items.length === 0) return null;
+              return (
+                <div key={i} className="info-card" style={{ marginBottom: 14 }}>
+                  <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 8, marginBottom: 10 }}>
+                    <h3 style={{ margin: 0, fontSize: 16, fontWeight: 600 }}>{h}</h3>
+                    <span className="badge badge-plain">{items.length} sesi</span>
+                  </div>
+                  <div style={{ display: "flex", flexDirection: "column", gap: 6 }}>
+                    {items.map((s) => (
+                      <div key={s.id} style={{ display: "flex", alignItems: "center", gap: 8, padding: "8px 10px", borderBottom: "1px solid var(--line)", fontSize: 14, color: "var(--ink)" }}>
+                        <span style={{ flex: "0 0 auto", minWidth: 56, color: "var(--ink-soft)", fontSize: 12, fontFamily: "var(--font-mono)" }}>{s.lab?.kode}</span>
+                        <button
+                          type="button"
+                          className="schedule-course schedule-course-btn"
+                          onClick={() => setDetail(s)}
+                          style={{ background: "none", border: "none", padding: 0, color: "var(--petrol-600)", cursor: "pointer", fontSize: 14, textAlign: "left", flex: 1 }}
+                        >
+                          {s.mataKuliah}
+                        </button>
+                        <span style={{ flex: "0 0 auto", color: "var(--ink-soft)", fontSize: 13, whiteSpace: "nowrap" }}>{s.jamMulai}–{s.jamSelesai}</span>
+                        <span style={{ color: "var(--ink-soft)", fontSize: 13 }}>{s.pengampuNama || s.course?.instruktur?.nama || "-"}</span>
+                        <span style={{ flex: "0 0 auto" }}>
+                          <span className={`badge ${s.jenis === "PRAKTIKUM_RUTIN" ? "badge-success" : "badge-info"}`}>
+                            {s.jenis === "PRAKTIKUM_RUTIN" ? "Praktikum" : "Kegiatan"}
+                          </span>
+                        </span>
+                        {canManage && (
+                          <button className="btn btn-danger btn-sm" onClick={() => remove(s.id)}>Hapus</button>
+                        )}
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              );
+            })}
+          </>
+        )}
+
+        <div className="info-card" style={{ marginTop: 18 }}>
+          <span className="info-icon">
+            <Icon name="booking" size={20} />
+          </span>
+          <h3 style={{ margin: 0, fontSize: 18 }}>Butuh lab di luar jadwal?</h3>
+          <p className="section-note" style={{ margin: 0 }}>
+            Ajukan peminjaman melalui halaman pengajuan. Anda akan diminta masuk dengan akun kampus.
+          </p>
+          <div className="info-cta">
+            <a href="/informasi/peminjaman" className="btn">
+              <Icon name="booking" size={15} /> Informasi peminjaman
+            </a>
           </div>
         </div>
-      ) : view === "grid" ? (
-        <>
-          <div className="day-tabs" role="tablist" aria-label="Pilih hari">
-            {dayTabs.map((i) => (
-              <button
-                key={i}
-                type="button"
-                role="tab"
-                aria-selected={day === i}
-                className={`day-tab ${day === i ? "is-active" : ""}`}
-                onClick={() => setDay(i)}
-              >
-                <span className="day-tab-name">{HARI[i]}</span>
-                <span className="day-tab-count">{grouped[i]?.length || 0}</span>
-              </button>
-            ))}
-          </div>
 
-          <div className="card card-flush schedule-board">
-            <div className="schedule-board-head">
-              <div>
-                <h2 className="schedule-board-title">{HARI[day]}</h2>
-                <p className="schedule-board-note">
-                  {daySessions.length} sesi · {dayLabCount} lab terpakai
-                </p>
-              </div>
-              <span className="schedule-board-range">
-                {String(hourRange.start).padStart(2, "0")}:00–
-                {String(hourRange.end).padStart(2, "0")}:00
-              </span>
-            </div>
-            <ScheduleGrid
-              schedules={daySessions}
-              labs={labs}
-              hourRange={hourRange}
-              emptyLabel={`Tidak ada sesi pada hari ${HARI[day]}`}
-              onScheduleClick={setDetail}
-            />
-          </div>
-        </>
-      ) : (
-        <>
-          {HARI.map((h, i) => {
-            const items = grouped[i] || [];
-            if (items.length === 0) return null;
-            return (
-              <div key={i} className="card card-flush" style={{ marginBottom: 14 }}>
-                <div className="card-head">
-                  <h2 className="card-title">{h}</h2>
-                  <span className="badge badge-plain">{items.length} sesi</span>
-                </div>
-                <div className="table-wrap" style={{ border: "none", borderRadius: 0, marginTop: 8 }}>
-                  <table className="table schedule-table">
-                    <thead>
-                      <tr>
-                        <th style={{ width: 70 }}>Lab</th>
-                        <th>Mata kuliah</th>
-                        <th style={{ width: 80 }}>Kelas</th>
-                        <th style={{ width: 120 }}>Jam</th>
-                        <th>Pengampu</th>
-                        <th style={{ width: 100 }}>Jenis</th>
-                        <th style={{ width: 110 }}>{canManage ? "Aksi" : ""}</th>
-                      </tr>
-                    </thead>
-                    <tbody>
-                      {items.map((s) => (
-                        <tr key={s.id} className="schedule-row">
-                          <td className="num">
-                            <span className="schedule-lab-chip">{s.lab?.kode}</span>
-                          </td>
-                          <td>
-                            <button
-                              type="button"
-                              className="schedule-course schedule-course-btn"
-                              onClick={() => setDetail(s)}
-                            >
-                              {s.mataKuliah}
-                            </button>
-                            <div className="schedule-meta">
-                              {s.kelas ? <span className="schedule-meta-item">Kelas {s.kelas}</span> : null}
-                              {s.jenis === "KEGIATAN_KHUSUS" ? (
-                                <span className="schedule-meta-item">
-                                  Sekali pakai · {fmtDate(s.tanggalMulai)}
-                                </span>
-                              ) : null}
-                              {s.semester ? <span className="schedule-meta-item">{s.semester}</span> : null}
-                            </div>
-                          </td>
-                          <td className="num">
-                            <span className="schedule-time-chip">{s.jamMulai}–{s.jamSelesai}</span>
-                          </td>
-                          <td>
-                            {s.pengampuNama || s.course?.instruktur?.nama || (
-                              <span className="schedule-meta-none">-</span>
-                            )}
-                          </td>
-                          <td>
-                            <span
-                              className={`badge ${s.jenis === "PRAKTIKUM_RUTIN" ? "badge-success" : "badge-info"}`}
-                            >
-                              {s.jenis === "PRAKTIKUM_RUTIN" ? "Praktikum" : "Kegiatan"}
-                            </span>
-                          </td>
-                          <td>
-                            {canManage && (
-                              <button className="btn btn-danger btn-sm" onClick={() => remove(s.id)}>
-                                Hapus
-                              </button>
-                            )}
-                          </td>
-                        </tr>
-                      ))}
-                    </tbody>
-                  </table>
-                </div>
-              </div>
-            );
-          })}
-        </>
-      )}
+        <ScheduleDetailModal
+          schedule={detail}
+          onClose={() => setDetail(null)}
+          canManage={canManage}
+          onDelete={() => {
+            const id = detail.id;
+            setDetail(null);
+            remove(id);
+          }}
+        />
+      </section>
 
-      <ScheduleDetailModal
-        schedule={detail}
-        onClose={() => setDetail(null)}
-        canManage={canManage}
-        onDelete={() => {
-          const id = detail.id;
-          setDetail(null);
-          remove(id);
-        }}
-      />
       {confirmDialog}
     </>
   );
