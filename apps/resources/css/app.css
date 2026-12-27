@@ -6611,8 +6611,8 @@ button.tt-block:focus-visible {
   z-index: -2;
   pointer-events: none;
   background:
-    linear-gradient(90deg, rgba(1, 13, 40, 0.95) 0%, rgba(2, 20, 54, 0.86) 40%, rgba(2, 22, 60, 0.5) 70%, rgba(2, 20, 55, 0.25) 100%),
-    linear-gradient(180deg, rgba(1, 13, 38, 0.6) 0%, rgba(1, 13, 38, 0) 35%, rgba(1, 12, 34, 0.55) 100%),
+    linear-gradient(90deg, rgba(1, 13, 40, 0.98) 0%, rgba(2, 20, 54, 0.95) 30%, rgba(2, 22, 60, 0.85) 60%, rgba(2, 20, 55, 0.75) 100%),
+    linear-gradient(180deg, rgba(1, 13, 38, 0.75) 0%, rgba(1, 13, 38, 0.5) 40%, rgba(1, 12, 34, 0.75) 100%),
     url("/photo%20of%20Institut%20Teknologi%20Garut.jpeg") center 38% / cover no-repeat,
     var(--lab-navy);
 }
