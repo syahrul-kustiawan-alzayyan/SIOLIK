@@ -2609,7 +2609,7 @@ button.schedule-course-btn:hover {
   gap: 16px;
   padding: 15px 20px;
   border-bottom: 1px solid var(--line);
-  background: var(--surface-2);
+  background: var(--surface);
 }
 .schedule-board-title {
   margin: 0;
@@ -3017,7 +3017,7 @@ button.tt-block:focus-visible {
   border: 1px solid var(--line);
   border-radius: var(--radius-lg);
   overflow: hidden;
-  background: var(--surface);
+  background: var(--surface-2);
 }
 
 .day-chip-row .chip {
@@ -4489,7 +4489,7 @@ button.tt-block:focus-visible {
   gap: 16px;
 }
 .info-card {
-  background: var(--surface);
+  background: var(--surface-2);
   border: 1px solid var(--line);
   border-radius: var(--radius-lg);
   padding: 24px;
