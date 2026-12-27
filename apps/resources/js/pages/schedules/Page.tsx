@@ -134,34 +134,32 @@ export default function SchedulesPage() {
         title="Jadwal Lab"
         note="Peta penggunaan lab per jam, praktikum rutin, dan kegiatan khusus."
       >
-        <div className="info-hero-side">
-          <div className="field" style={{ minWidth: 220, maxWidth: 340, flex: "0 1 340px" }}>
-            <label htmlFor="admin-filter-lab">Filter lab</label>
-            <select id="admin-filter-lab" value={filterLab} onChange={(e) => setFilterLab(e.target.value)}>
-              <option value="">Semua lab</option>
-              {labs.map((l) => (
-                <option key={l.id} value={l.id}>
-                  {l.kode} - {l.nama}
-                </option>
-              ))}
-            </select>
-          </div>
-          {canManage && (
-            <button
-              className="btn btn-secondary"
-              type="button"
-              onClick={() => setShowForm((v) => !v)}
-            >
-              <Icon name="plus" size={15} /> {showForm ? "Tutup form" : "Tambah jadwal"}
-            </button>
-          )}
+        <div className="field" style={{ minWidth: 220, maxWidth: 340, flex: "0 1 340px" }}>
+          <label htmlFor="admin-filter-lab">Filter lab</label>
+          <select id="admin-filter-lab" value={filterLab} onChange={(e) => setFilterLab(e.target.value)}>
+            <option value="">Semua lab</option>
+            {labs.map((l) => (
+              <option key={l.id} value={l.id}>
+                {l.kode} - {l.nama}
+              </option>
+            ))}
+          </select>
         </div>
+        {canManage && (
+          <button
+            className="btn btn-secondary"
+            type="button"
+            onClick={() => setShowForm((v) => !v)}
+          >
+            <Icon name="plus" size={15} /> {showForm ? "Tutup form" : "Tambah jadwal"}
+          </button>
+        )}
       </PublicPageHero>
 
       {msg && <div className={`alert alert-${msg.type}`}>{msg.text}</div>}
 
       {showForm && canManage && (
-        <div className="card reveal" style={{ marginBottom: 16 }}>
+        <div className="card reveal" style={{ marginBottom: 20 }}>
           <div className="card-head">
             <h2 className="card-title">Jadwal baru</h2>
             <span className="badge badge-plain">semester aktif</span>
@@ -237,12 +235,12 @@ export default function SchedulesPage() {
 
       <section className="feature-band info-body">
         {canManage && (
-          <div style={{ display: "flex", gap: 12, flexWrap: "wrap", alignItems: "center", marginBottom: 14 }}>
-            <label style={{ display: "flex", alignItems: "center", gap: 7, fontSize: 15 }}>
+          <div className="adm-jadwal-toolbar" style={{ display: "flex", gap: 12, flexWrap: "wrap", alignItems: "center", marginBottom: 16 }}>
+            <label style={{ display: "flex", alignItems: "center", gap: 7, fontSize: 15, margin: 0 }}>
               <input type="checkbox" checked={myOnly} onChange={(e) => setMyOnly(e.target.checked)} />
               Jadwal saya
             </label>
-            <div style={{ marginLeft: "auto" }} className="chip-row">
+            <div className="chip-row" style={{ marginLeft: "auto" }}>
               <button className={`chip ${view === "grid" ? "is-active" : ""}`} onClick={() => setView("grid")} type="button">
                 <Icon name="calendar" size={13} /> Peta
               </button>
@@ -253,7 +251,7 @@ export default function SchedulesPage() {
           </div>
         )}
 
-        <div className="chip-row day-chip-row" style={{ marginBottom: 14 }}>
+        <div className="chip-row day-chip-row" style={{ marginBottom: 16 }}>
           {HARI.map((h, i) => (
             <button key={h} type="button" className={`chip ${day === i ? "is-active" : ""}`} onClick={() => setDay(i)}>
               {h}
@@ -268,26 +266,42 @@ export default function SchedulesPage() {
             ))}
           </div>
         ) : schedules.length === 0 ? (
-          <div className="empty" style={{ padding: 40, textAlign: "center" }}>
-            <Icon name="calendar" size={26} />
-            <p className="empty-title">Belum ada jadwal</p>
-            <p className="empty-text">
-              Tambahkan jadwal praktikum untuk mulai memetakan penggunaan lab.
-            </p>
-            {canManage && (
-              <button type="button" className="btn" onClick={() => setShowForm(true)}>
-                <Icon name="plus" size={15} /> Tambah jadwal
-              </button>
-            )}
+          <div className="card">
+            <div className="empty" style={{ padding: 40, textAlign: "center" }}>
+              <Icon name="calendar" size={26} />
+              <p className="empty-title">Belum ada jadwal</p>
+              <p className="empty-text">
+                Tambahkan jadwal praktikum untuk mulai memetakan penggunaan lab.
+              </p>
+              {canManage && (
+                <button type="button" className="btn" onClick={() => setShowForm(true)}>
+                  <Icon name="plus" size={15} /> Tambah jadwal
+                </button>
+              )}
+            </div>
           </div>
         ) : view === "grid" ? (
-          <ScheduleGrid
-            schedules={daySessions}
-            labs={labs}
-            hourRange={hourRange}
-            emptyLabel={`Tidak ada sesi pada hari ${HARI[day]}`}
-            onScheduleClick={setDetail}
-          />
+          <div className="card card-flush reveal">
+            <div className="schedule-board-head">
+              <div>
+                <h2 className="schedule-board-title">{HARI[day]}</h2>
+                <p className="schedule-board-note">
+                  {daySessions.length} sesi · {dayLabCount} lab terpakai
+                </p>
+              </div>
+              <span className="schedule-board-range">
+                {String(hourRange.start).padStart(2, "0")}:00–
+                {String(hourRange.end).padStart(2, "0")}:00
+              </span>
+            </div>
+            <ScheduleGrid
+              schedules={daySessions}
+              labs={labs}
+              hourRange={hourRange}
+              emptyLabel={`Tidak ada sesi pada hari ${HARI[day]}`}
+              onScheduleClick={setDetail}
+            />
+          </div>
         ) : (
           <>
             {HARI.map((h, i) => {
@@ -330,7 +344,7 @@ export default function SchedulesPage() {
           </>
         )}
 
-        <div className="info-card" style={{ marginTop: 18 }}>
+        <div className="info-card" style={{ marginTop: 20 }}>
           <span className="info-icon">
             <Icon name="booking" size={20} />
           </span>
