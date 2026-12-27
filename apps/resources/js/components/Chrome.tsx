@@ -6,6 +6,7 @@ import { api, getSelectedPeriodeId, setSelectedPeriodeId } from "@/lib/api";
 import { roleLabel } from "@/lib/roles";
 import { BrandFullRail, BrandIcon } from "./Brand";
 import { Icon, IconName } from "./Icon";
+import { useConfirm } from "@/components/Modal";
 
 type NavItem = {
   href: string;
@@ -92,6 +93,7 @@ export default function Chrome({ children }: { children: React.ReactNode }) {
   const [notifications, setNotifications] = useState<any[]>([]);
   const [unread, setUnread] = useState(0);
   const [today, setToday] = useState("");
+  const { confirm, dialog: confirmDialog } = useConfirm();
   const [periods, setPeriods] = useState<any[]>([]);
   const [currentPeriod, setCurrentPeriod] = useState<any>(null);
   const popRef = useRef<HTMLDivElement>(null);
@@ -295,6 +297,17 @@ export default function Chrome({ children }: { children: React.ReactNode }) {
   }
 
   async function logout() {
+    const ok = await confirm({
+      title: "Keluar dari akun?",
+      message: (
+        <>
+          Yakin ingin keluar dari akun <strong>{user?.nama || user?.email}</strong>?
+          Semua sesi yang aktif akan ditutup.
+        </>
+      ),
+      confirmLabel: "Keluar",
+    });
+    if (!ok) return;
     try {
       await api("/auth/logout", { method: "POST" });
     } catch {
@@ -614,6 +627,7 @@ export default function Chrome({ children }: { children: React.ReactNode }) {
         <main id="konten" className="content">
           {children}
         </main>
+        {confirmDialog}
       </div>
     </div>
   );
