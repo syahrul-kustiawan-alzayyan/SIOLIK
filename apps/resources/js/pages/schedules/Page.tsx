@@ -1,11 +1,11 @@
 ﻿"use client";
 
 import { useCallback, useEffect, useMemo, useState } from "react";
+import { Link } from "@inertiajs/react";
 import { api, withPeriode, getSelectedPeriodeId } from "@/lib/api";
 import { fmtDate } from "@/lib/format";
 import { Icon } from "@/components/Icon";
 import { useConfirm } from "@/components/Modal";
-import { PublicPageHero } from "@/components/PublicPageHero";
 import { ScheduleGrid, hourRangeFor } from "@/components/ScheduleGrid";
 import { ScheduleDetailModal } from "@/components/ScheduleDetailModal";
 
@@ -129,32 +129,36 @@ export default function SchedulesPage() {
 
   return (
     <>
-      <PublicPageHero
-        eyebrow="Jadwal laboratorium"
-        title="Jadwal Lab"
-        note="Peta penggunaan lab per jam, praktikum rutin, dan kegiatan khusus."
-      >
-        <div className="field" style={{ minWidth: 220, maxWidth: 340, flex: "0 1 340px" }}>
-          <label htmlFor="admin-filter-lab">Filter lab</label>
-          <select id="admin-filter-lab" value={filterLab} onChange={(e) => setFilterLab(e.target.value)}>
-            <option value="">Semua lab</option>
-            {labs.map((l) => (
-              <option key={l.id} value={l.id}>
-                {l.kode} - {l.nama}
-              </option>
-            ))}
-          </select>
+      <div className="page-header">
+        <div>
+          <h1 className="page-title">Jadwal Lab</h1>
+          <p className="page-subtitle">
+            Peta penggunaan lab per jam, praktikum rutin, dan kegiatan khusus.
+          </p>
         </div>
-        {canManage && (
-          <button
-            className="btn btn-secondary"
-            type="button"
-            onClick={() => setShowForm((v) => !v)}
-          >
-            <Icon name="plus" size={15} /> {showForm ? "Tutup form" : "Tambah jadwal"}
-          </button>
-        )}
-      </PublicPageHero>
+        <div className="page-actions">
+          <div className="field" style={{ minWidth: 220, maxWidth: 340, flex: "0 1 340px" }}>
+            <label htmlFor="admin-filter-lab">Filter lab</label>
+            <select id="admin-filter-lab" value={filterLab} onChange={(e) => setFilterLab(e.target.value)}>
+              <option value="">Semua lab</option>
+              {labs.map((l) => (
+                <option key={l.id} value={l.id}>
+                  {l.kode} - {l.nama}
+                </option>
+              ))}
+            </select>
+          </div>
+          {canManage && (
+            <button
+              className="btn btn-secondary"
+              type="button"
+              onClick={() => setShowForm((v) => !v)}
+            >
+              <Icon name="plus" size={15} /> {showForm ? "Tutup form" : "Tambah jadwal"}
+            </button>
+          )}
+        </div>
+      </div>
 
       {msg && <div className={`alert alert-${msg.type}`}>{msg.text}</div>}
 
@@ -233,7 +237,6 @@ export default function SchedulesPage() {
         </div>
       )}
 
-      <section className="feature-band info-body">
         {canManage && (
           <div className="adm-jadwal-toolbar" style={{ display: "flex", gap: 12, flexWrap: "wrap", alignItems: "center", marginBottom: 16 }}>
             <label style={{ display: "flex", alignItems: "center", gap: 7, fontSize: 15, margin: 0 }}>
@@ -369,8 +372,6 @@ export default function SchedulesPage() {
             remove(id);
           }}
         />
-      </section>
-
       {confirmDialog}
     </>
   );
