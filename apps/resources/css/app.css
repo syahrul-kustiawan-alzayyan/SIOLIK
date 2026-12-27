@@ -2864,7 +2864,7 @@ button.schedule-course-btn:hover {
   border-radius: 7px;
   padding: 8px 10px;
   color: #fff;
-  background: linear-gradient(160deg, #0B63D6 0%, var(--petrol-600) 45%, #0A53B5 100%);
+  background: linear-gradient(160deg, #0a3474 0%, #071f4d 100%);
   border-left: 3px solid #041633;
   overflow: hidden;
   cursor: pointer;
@@ -16832,5 +16832,6 @@ a.instr-row-title:hover {
     padding: 5px 8px;
   }
 }
+
 
 
