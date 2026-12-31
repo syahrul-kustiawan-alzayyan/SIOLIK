@@ -10,23 +10,28 @@ export function initials(name?: string | null) {
     .join("");
 }
 
-/** Tanggal pendek Indonesia, mis. "09 Des 2026". */
+/** Tanggal pendek Indonesia, mis. "09 Des 2026". Gunakan zona Jakarta agar SSR & client konsisten. */
 export function fmtDate(value?: string | null) {
   if (!value) return "-";
   return new Date(value).toLocaleDateString("id-ID", {
     day: "2-digit",
     month: "short",
     year: "numeric",
+    timeZone: "Asia/Jakarta",
   });
 }
 
 /** Tanggal sesi (YYYY-MM-DD) tanpa pergeseran zona waktu. */
 export function formatTanggal(dateStr: string | null) {
   if (!dateStr) return "-";
-  return new Date(`${dateStr.slice(0, 10)}T00:00:00`).toLocaleDateString("id-ID", {
+  // Parse as local Jakarta date to avoid timezone shift
+  const [y, m, d] = dateStr.slice(0, 10).split("-").map(Number);
+  const date = new Date(Date.UTC(y, m - 1, d));
+  return date.toLocaleDateString("id-ID", {
     day: "2-digit",
     month: "short",
     year: "numeric",
+    timeZone: "Asia/Jakarta",
   });
 }
 
