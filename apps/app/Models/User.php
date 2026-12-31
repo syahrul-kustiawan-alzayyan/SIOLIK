@@ -3,7 +3,6 @@
 namespace App\Models;
 
 use App\Models\Concerns\HasCuid;
-use App\Support\PgTextArray;
 use App\Support\UserScope;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -30,7 +29,7 @@ class User extends Model
     protected function casts(): array
     {
         return [
-            'subRoles' => PgTextArray::class,
+            'subRoles' => 'array',
             'periodeNonaktifAt' => 'datetime',
             'deletedAt' => 'datetime',
             'createdAt' => 'datetime',

@@ -8,11 +8,11 @@ runtime Node.js**.
 ## Persyaratan
 
 - PHP 8.3+ (Laragon: `C:\laragon\bin\php\php-8.3.36-Win32-vs16-x64`)
-  - ekstensi `pdo_pgsql` WAJIB aktif (cek `php -m | findstr pgsql`)
+  - ekstensi `pdo_mysql` WAJIB aktif (cek `php -m | findstr mysql`)
 - Composer 2.x
 - Node.js 20+ dan pnpm 9+ (hanya untuk build aset dan pengujian)
-- PostgreSQL `labops` di port 5433 (sudah ada — JANGAN migrate ulang;
-  skema dibuat oleh Prisma dan dipakai apa adanya)
+- MySQL `labops` di port 3306, user `root` tanpa kata sandi (Laragon; skema
+  dibuat oleh Prisma dan dipakai apa adanya)
 
 ## Menjalankan (dev)
 

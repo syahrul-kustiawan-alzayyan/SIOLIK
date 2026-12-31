@@ -137,9 +137,9 @@ class UsersService
         if (! empty($q['search'])) {
             $s = $q['search'];
             $query->where(function ($w) use ($s) {
-                $w->where('nama', 'ilike', "%{$s}%")
-                    ->orWhere('email', 'ilike', "%{$s}%")
-                    ->orWhere('nim', 'ilike', "%{$s}%");
+                $w->where('nama', 'like', "%{$s}%")
+                    ->orWhere('email', 'like', "%{$s}%")
+                    ->orWhere('nim', 'like', "%{$s}%");
             });
         }
         // Filter periode hanya menyaring akun per-periode; akun tetap tidak ikut

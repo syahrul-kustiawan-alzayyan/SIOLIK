@@ -59,14 +59,22 @@ function clamp(n: number, min: number, max: number) {
  */
 export function hourRangeFor(items: { jamMulai: string; jamSelesai: string }[]) {
   if (items.length === 0) return { start: DEFAULT_START, end: DEFAULT_END };
-  let start = DEFAULT_START;
-  let end = DEFAULT_END;
+  let start = Infinity;
+  let end = -Infinity;
   for (const item of items) {
     start = Math.min(start, Math.floor(toHour(item.jamMulai)));
     end = Math.max(end, Math.ceil(toHour(item.jamSelesai)));
   }
-  if (end - start < MIN_SPAN) end = start + MIN_SPAN;
-  return { start: clamp(start, 0, 23), end: clamp(end, 1, 24) };
+  start = clamp(start, 0, 23);
+  end = clamp(end, 1, 24);
+  if (end - start < MIN_SPAN) {
+    if (start + MIN_SPAN <= 24) {
+      end = start + MIN_SPAN;
+    } else {
+      start = Math.max(0, end - MIN_SPAN);
+    }
+  }
+  return { start, end };
 }
 
 /**
@@ -137,6 +145,8 @@ export function ScheduleGrid({
       schedules.some((s) => s.labId === lab.id) ||
       (showBookings && bookings.some((b) => b.labId === lab.id)),
   );
+  const hasRoutine = schedules.some((s) => s.jenis !== "KEGIATAN_KHUSUS");
+  const hasSpecial = schedules.some((s) => s.jenis === "KEGIATAN_KHUSUS");
 
   if (rows.length === 0) {
     return (
@@ -236,7 +246,7 @@ export function ScheduleGrid({
                           <button
                             key={block.key}
                             type="button"
-                            className="tt-block"
+                            className={`tt-block${sekaliPakai ? " special" : ""}`}
                             style={style}
                             title={title}
                             aria-label={`Lihat detail ${title}`}
@@ -250,7 +260,7 @@ export function ScheduleGrid({
                         <Link
                           key={block.key}
                           href={`/schedules?lab=${s.labId}`}
-                          className="tt-block"
+                          className={`tt-block${sekaliPakai ? " special" : ""}`}
                           style={style}
                           title={title}
                         >
@@ -282,9 +292,16 @@ export function ScheduleGrid({
         </div>
       </div>
       <div className="tt-legend">
-        <span>
-          <i className="tt-swatch" style={{ background: "var(--petrol-600)" }} /> Praktikum
-        </span>
+        {hasRoutine && (
+          <span>
+            <i className="tt-swatch" style={{ background: "var(--petrol-600)" }} /> Praktikum
+          </span>
+        )}
+        {hasSpecial && (
+          <span>
+            <i className="tt-swatch tt-swatch-special" /> Kegiatan khusus
+          </span>
+        )}
         {showBookings && (
           <span>
             <i

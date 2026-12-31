@@ -18,7 +18,7 @@ const { PrismaClient } = require("@prisma/client");
 const bcrypt = require("bcrypt");
 
 process.env.DATABASE_URL =
-  process.env.DATABASE_URL || "postgresql://labops:labops@localhost:5433/labops?schema=public";
+  process.env.DATABASE_URL || "mysql://root@127.0.0.1:3306/labops";
 
 const prisma = new PrismaClient();
 

@@ -34,7 +34,7 @@ export default function JadwalPage() {
     [schedules, filterLab],
   );
   const daySessions = filtered.filter((s) => s.hari === day);
-  const hourRange = useMemo(() => hourRangeFor(schedules), [schedules]);
+  const hourRange = hourRangeFor(daySessions);
 
   return (
     <PublicShell>

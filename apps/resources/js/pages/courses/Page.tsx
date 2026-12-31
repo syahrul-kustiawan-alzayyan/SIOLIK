@@ -100,6 +100,10 @@ export default function CoursesPage() {
   const [editCourse, setEditCourse] = useState<any>(null);
   const [editForm, setEditForm] = useState<any>(EMPTY_FORM);
   const [editStatus, setEditStatus] = useState("AKTIF");
+  const [editKelasRows, setEditKelasRows] = useState<Array<{
+    id: string | null;
+    form: KelasForm;
+  }>>([]);
 
   const [detailCourse, setDetailCourse] = useState<any>(null);
 
@@ -259,6 +263,20 @@ export default function CoursesPage() {
       prodiId: course.prodiId || "",
     });
     setEditStatus(course.status);
+    const rows = (course.kelas || []).map((k: any) => ({
+      id: k.id,
+      form: {
+        nama: k.kelas,
+        labId: k.labId || "",
+        hari: k.hari,
+        jamMulai: k.jamMulai,
+        jamSelesai: k.jamSelesai,
+        tanggalMulai: String(k.tanggalMulai).slice(0, 10),
+        tanggalSelesai: String(k.tanggalSelesai).slice(0, 10),
+        semester: k.semester,
+      },
+    }));
+    setEditKelasRows(rows);
     setShowForm(false);
     setKelasEditor(null);
     setMsg(null);
@@ -285,6 +303,80 @@ export default function CoursesPage() {
       setMsg({ type: "success", text: `Mata kuliah ${editForm.nama} diperbarui.` });
       setEditCourse(null);
       setDetailCourse(null);
+      load();
+    } catch (err: any) {
+      setMsg({ type: "danger", text: err.message });
+    } finally {
+      setSaving(false);
+    }
+  }
+
+  function updateEditKelasForm(index: number, patch: Partial<KelasForm>) {
+    setEditKelasRows((rows) =>
+      rows.map((row, i) =>
+        i === index ? { ...row, form: { ...row.form, ...patch } } : row
+      )
+    );
+  }
+
+  async function saveEditKelas(index: number) {
+    const row = editKelasRows[index];
+    const course = editCourse;
+    if (!row || !course) return;
+    setSaving(true);
+    setMsg(null);
+    try {
+      if (row.id) {
+        await api(`/courses/${course.id}/kelas/${row.id}`, {
+          method: "PUT",
+          body: row.form,
+        });
+        setMsg({ type: "success", text: `Kelas ${row.form.nama} diperbarui.` });
+      } else {
+        const created = await api<any>(`/courses/${course.id}/kelas`, {
+          method: "POST",
+          body: row.form,
+        });
+        setMsg({ type: "success", text: `Kelas ${row.form.nama} ditambahkan.` });
+        if (created?.id) {
+          setEditKelasRows((rows) =>
+            rows.map((r, i) => (i === index ? { ...r, id: created.id } : r))
+          );
+        }
+      }
+      load();
+    } catch (err: any) {
+      setMsg({ type: "danger", text: err.message });
+    } finally {
+      setSaving(false);
+    }
+  }
+
+  function addEditKelasRow() {
+    setEditKelasRows((rows) => [
+      ...rows,
+      {
+        id: null,
+        form: emptyKelas(nextKelasName(rows.map((r) => r.form.nama))),
+      },
+    ]);
+  }
+
+  async function removeEditKelasRow(index: number) {
+    const row = editKelasRows[index];
+    const course = editCourse;
+    if (!row || !row.id || !course) return;
+    const ok = await confirm({
+      title: "Hapus kelas",
+      message: `Hapus kelas ${row.form.nama}?`,
+      confirmLabel: "Hapus kelas",
+    });
+    if (!ok) return;
+    setSaving(true);
+    try {
+      await api(`/courses/${course.id}/kelas/${row.id}`, { method: "DELETE" });
+      setMsg({ type: "success", text: `Kelas ${row.form.nama} dihapus.` });
+      setEditKelasRows((rows) => rows.filter((_, i) => i !== index));
       load();
     } catch (err: any) {
       setMsg({ type: "danger", text: err.message });
@@ -1315,6 +1407,76 @@ export default function CoursesPage() {
                 onChange={(patch) => setEditForm({ ...editForm, ...patch })}
                 onUsersChange={(next) => setUsers(next)}
               />
+            </section>
+
+            <section className="course-form-section">
+              <div className="course-form-section-head">
+                <span className="course-form-step" aria-hidden="true">
+                  3
+                </span>
+                <div>
+                  <h3 className="course-form-section-title">Kelas &amp; jadwal praktikum</h3>
+                  <p className="course-form-section-note">
+                    Ubah lab, hari, jam, dan rentang tanggal setiap kelas. Tambah kelas baru jika
+                    diperlukan.
+                  </p>
+                </div>
+                {canManage && (
+                  <button
+                    type="button"
+                    className="btn btn-secondary btn-sm"
+                    onClick={addEditKelasRow}
+                  >
+                    <Icon name="plus" size={13} /> Tambah kelas
+                  </button>
+                )}
+              </div>
+              <div className="course-kelas-list">
+                {editKelasRows.map((row, index) => (
+                  <div
+                    className="course-kelas-row"
+                    key={row.id ?? `new-edit-${index}`}
+                  >
+                    <div className="course-kelas-head">
+                      <span className="course-form-index">
+                        Kelas {row.form.nama}
+                      </span>
+                      {row.id && (
+                        <button
+                          type="button"
+                          className="btn btn-ghost btn-sm"
+                          onClick={() => removeEditKelasRow(index)}
+                        >
+                          <Icon name="trash" size={13} /> Hapus
+                        </button>
+                      )}
+                    </div>
+                    <KelasFields
+                      value={row.form}
+                      labs={labs}
+                      idPrefix={`edit-course-${index}`}
+                      onChange={(patch) => updateEditKelasForm(index, patch)}
+                    />
+                    <div className="course-kelas-save">
+                      <button
+                        type="button"
+                        className="btn"
+                        disabled={saving}
+                        onClick={() => saveEditKelas(index)}
+                      >
+                        {saving
+                          ? "Menyimpan…"
+                          : row.id
+                            ? "Simpan kelas"
+                            : "Simpan kelas baru"}
+                      </button>
+                    </div>
+                  </div>
+                ))}
+                {editKelasRows.length === 0 && (
+                  <p className="field-hint">Belum ada kelas. Tambahkan kelas pertama.</p>
+                )}
+              </div>
             </section>
           </form>
         </Modal>

@@ -11,6 +11,10 @@ return new class extends Migration
      */
     public function up(): void
     {
+        if (! Schema::hasTable('dosen') || Schema::hasColumn('dosen', 'jenis')) {
+            return;
+        }
+
         Schema::table('dosen', function (Blueprint $table) {
             $table->enum('jenis', ['PENGAMPU', 'ASISTEN'])->default('PENGAMPU')->after('nama');
             $table->index('jenis');

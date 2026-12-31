@@ -46,6 +46,18 @@ export function ScheduleDetailModal({
 }: ScheduleDetailModalProps) {
   if (!schedule) return null;
 
+  const isSpecial = schedule.jenis === "KEGIATAN_KHUSUS";
+  const jenisLabel = isSpecial ? "Kegiatan khusus" : "Praktikum rutin";
+  const asistenNames = Array.isArray(schedule.asistenNama)
+    ? schedule.asistenNama
+    : Array.isArray(schedule.asisten)
+      ? schedule.asisten.map((a: any) => a?.nama).filter(Boolean)
+      : [];
+  const tanggalRange =
+    schedule.tanggalMulai || schedule.tanggalSelesai
+      ? `${fmtDate(schedule.tanggalMulai)} – ${fmtDate(schedule.tanggalSelesai)}`
+      : "-";
+
   return (
     <Modal
       open
@@ -57,7 +69,12 @@ export function ScheduleDetailModal({
       footer={
         <>
           {canManage && onDelete && (
-            <button type="button" className="btn btn-danger" onClick={onDelete}>
+            <button
+              type="button"
+              className="btn btn-danger"
+              onClick={onDelete}
+              style={{ marginRight: "auto" }}
+            >
               Hapus jadwal
             </button>
           )}
@@ -67,7 +84,14 @@ export function ScheduleDetailModal({
         </>
       }
     >
-      <dl className="status-list">
+      <div className="schedule-detail-top">
+        <span className={`badge ${isSpecial ? "badge-info" : "badge-success"}`}>{jenisLabel}</span>
+        {schedule.lab?.kode && <span className="schedule-lab-chip">{schedule.lab.kode}</span>}
+        {schedule.kelas && <span className="schedule-time-chip">Kelas {schedule.kelas}</span>}
+        {schedule.semester && <span className="schedule-time-chip">{schedule.semester}</span>}
+      </div>
+
+      <dl className="schedule-detail-grid">
         <div>
           <dt>Lab</dt>
           <dd>
@@ -80,18 +104,18 @@ export function ScheduleDetailModal({
           <dd>{schedule.course?.kode || "-"}</dd>
         </div>
         <div>
-          <dt>Kelas</dt>
-          <dd>{schedule.kelas || "-"}</dd>
-        </div>
-        <div>
           <dt>Hari</dt>
           <dd>{HARI[schedule.hari] || "-"}</dd>
         </div>
         <div>
           <dt>Jam</dt>
-          <dd style={{ fontFamily: "var(--font-mono)" }}>
+          <dd className="schedule-detail-mono">
             {schedule.jamMulai}–{schedule.jamSelesai}
           </dd>
+        </div>
+        <div>
+          <dt>Kelas</dt>
+          <dd>{schedule.kelas || "-"}</dd>
         </div>
         <div>
           <dt>Semester</dt>
@@ -99,36 +123,23 @@ export function ScheduleDetailModal({
         </div>
         <div>
           <dt>Jenis</dt>
-          <dd>{schedule.jenis === "PRAKTIKUM_RUTIN" ? "Praktikum rutin" : "Kegiatan khusus"}</dd>
+          <dd>{jenisLabel}</dd>
         </div>
         <div>
           <dt>Dosen Pengampu</dt>
           <dd>{schedule.course?.dosenNama || "-"}</dd>
         </div>
-        <div>
+        <div className="schedule-detail-wide">
           <dt>Instruktur</dt>
-          <dd>
-            {schedule.pengampuNama || schedule.course?.instruktur?.nama || "-"}
-          </dd>
+          <dd>{schedule.pengampuNama || schedule.course?.instruktur?.nama || "-"}</dd>
         </div>
-        <div>
+        <div className="schedule-detail-wide">
           <dt>Asisten</dt>
-          <dd>
-            {(() => {
-              const names = Array.isArray(schedule.asistenNama)
-                ? schedule.asistenNama
-                : Array.isArray(schedule.asisten)
-                  ? schedule.asisten.map((a: any) => a?.nama).filter(Boolean)
-                  : [];
-              return names.length ? names.join(", ") : "-";
-            })()}
-          </dd>
+          <dd>{asistenNames.length ? asistenNames.join(", ") : "-"}</dd>
         </div>
-        <div>
+        <div className="schedule-detail-wide">
           <dt>Rentang tanggal</dt>
-          <dd>
-            {fmtDate(schedule.tanggalMulai)} – {fmtDate(schedule.tanggalSelesai)}
-          </dd>
+          <dd>{tanggalRange}</dd>
         </div>
       </dl>
     </Modal>

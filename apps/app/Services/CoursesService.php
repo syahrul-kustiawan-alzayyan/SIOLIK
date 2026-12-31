@@ -146,8 +146,8 @@ class CoursesService
         $search = trim((string) ($q['search'] ?? ''));
         if ($search !== '') {
             $query->where(function ($w) use ($search) {
-                $w->where('kode', 'ilike', '%'.$search.'%')
-                    ->orWhere('nama', 'ilike', '%'.$search.'%');
+                $w->where('kode', 'like', '%'.$search.'%')
+                    ->orWhere('nama', 'like', '%'.$search.'%');
             });
         }
 

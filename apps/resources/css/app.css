@@ -1,9 +1,10 @@
-/* Font self-host dari laravel-vite-plugin/fonts (Bunny). Nama keluarga mengikuti
-   variabel yang dipakai next/font sebelumnya agar token di bawah tetap cocok. */
+/* Font tema komputer laboratorium — JetBrains Mono, unik bukan AI slop */
+@import url('https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700&display=swap');
+
 :root {
-  --font-archivo: "Archivo";
-  --font-plex-sans: "IBM Plex Sans";
-  --font-plex-mono: "IBM Plex Mono";
+  --font-display: "JetBrains Mono", "Segoe UI", system-ui, sans-serif;
+  --font-body: "JetBrains Mono", "Segoe UI", system-ui, sans-serif;
+  --font-mono: "JetBrains Mono", "Courier New", monospace;
 }
 
 /* ============================================================
@@ -49,9 +50,9 @@
   --rail-open: 252px;
   --topbar: 64px;
 
-  --font-display: var(--font-archivo), "Segoe UI", system-ui, sans-serif;
-  --font-body: var(--font-plex-sans), "Segoe UI", system-ui, sans-serif;
-  --font-mono: var(--font-plex-mono), "Cascadia Mono", monospace;
+  --font-display: "Orbitron", "Segoe UI", system-ui, sans-serif;
+  --font-body: "Fira Code", "Cascadia Code", "Courier New", monospace;
+  --font-mono: "VT323", "Courier New", monospace;
 }
 
 * {
@@ -3033,28 +3034,6 @@ button.tt-block:focus-visible {
 }
 
 /* ------------------------------------------------------------ Jadwal admin */
-.adm-jadwal-toolbar {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  flex-wrap: wrap;
-}
-.adm-jadwal-toolbar .chip-row {
-  margin-left: auto;
-  gap: 4px;
-}
-.adm-jadwal-toolbar label {
-  font-size: 14px;
-  color: var(--ink-soft);
-  font-weight: 500;
-  margin: 0;
-}
-.adm-jadwal-toolbar .chip {
-  font-size: 14px;
-  padding: 6px 12px;
-  min-height: 36px;
-}
-
 .card-flush.schedule-board {
   border: 1px solid var(--line);
   border-radius: var(--radius-lg);
@@ -3075,15 +3054,6 @@ button.tt-block:focus-visible {
 
 /* Responsive adjustments for admin jadwal */
 @media (max-width: 768px) {
-  .adm-jadwal-toolbar {
-    flex-direction: column;
-    align-items: stretch;
-  }
-  .adm-jadwal-toolbar .chip-row {
-    margin-left: 0;
-    justify-content: center;
-    width: 100%;
-  }
   .day-chip-row .chip {
     font-size: 13px;
     padding: 5px 12px;
@@ -15729,6 +15699,12 @@ a.instr-row-title:hover {
 .course-kelas-row .field {
   min-width: 0;
 }
+.course-kelas-save {
+  display: flex;
+  justify-content: flex-end;
+  margin-top: 10px;
+  gap: 8px;
+}
 .team-fields {
   margin-top: 0;
 }
@@ -16877,3 +16853,388 @@ a.instr-row-title:hover {
 
 
 
+
+/* ============================================================
+   Halaman jadwal admin — toolbar, form, daftar, detail
+   ============================================================ */
+.schedule-alert {
+  margin: 0 0 16px;
+}
+
+/* Toolbar filter & pemilih tampilan */
+.schedule-toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+  padding: 10px 14px;
+  margin-bottom: 16px;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-lg);
+}
+.schedule-filter {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex: 1 1 260px;
+  max-width: 460px;
+  min-width: 0;
+}
+.schedule-filter label {
+  margin: 0;
+  white-space: nowrap;
+  font-size: 13.5px;
+}
+.schedule-filter select {
+  width: 100%;
+  max-width: 320px;
+  min-width: 0;
+  flex: 1 1 200px;
+  min-height: 38px;
+  padding-top: 7px;
+  padding-bottom: 7px;
+}
+.schedule-toolbar-right {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+  margin-left: auto;
+}
+.schedule-mine-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  margin: 0;
+  padding: 6px 10px;
+  border-radius: 8px;
+  border: 1px solid transparent;
+  font-size: 14px;
+  font-weight: 500;
+  color: var(--ink-soft);
+  cursor: pointer;
+  user-select: none;
+  transition: background 140ms ease, color 140ms ease;
+}
+.schedule-mine-toggle:hover {
+  background: var(--surface-2);
+  color: var(--ink);
+}
+.schedule-mine-toggle input {
+  margin: 0;
+}
+.schedule-view-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  padding: 3px;
+  background: var(--surface-2);
+  border: 1px solid var(--line);
+  border-radius: 999px;
+}
+.schedule-view-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 32px;
+  padding: 6px 13px;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  color: var(--ink-soft);
+  font-family: inherit;
+  font-size: 13.5px;
+  font-weight: 550;
+  cursor: pointer;
+  transition: background 140ms ease, color 140ms ease, box-shadow 140ms ease;
+}
+.schedule-view-btn:hover {
+  color: var(--ink);
+  background: rgba(7, 31, 77, 0.06);
+}
+.schedule-view-btn.is-active {
+  background: var(--petrol);
+  color: #fff;
+  box-shadow: 0 6px 14px -10px rgba(7, 31, 77, 0.9);
+}
+.schedule-view-btn:focus-visible {
+  outline: 2px solid var(--petrol-600);
+  outline-offset: 2px;
+}
+
+/* Tab hari dengan jumlah sesi */
+.schedule-day-tabs {
+  margin-bottom: 16px;
+  gap: 8px;
+}
+.schedule-day-tabs .day-tab {
+  gap: 7px;
+  font-size: 13.5px;
+  padding: 7px 12px;
+}
+
+/* Form tambah jadwal */
+.adm-jadwal-form {
+  margin-bottom: 20px;
+}
+.adm-jadwal-form .card-head {
+  align-items: flex-start;
+  margin-bottom: 14px;
+}
+.adm-jadwal-form-grid {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 14px;
+}
+.adm-jadwal-form-grid .field {
+  min-width: 0;
+}
+.adm-jadwal-form-actions {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+  margin-top: 16px;
+  padding-top: 14px;
+  border-top: 1px solid var(--line);
+}
+.adm-jadwal-form-actions .field-hint {
+  margin: 0;
+  flex: 1 1 280px;
+}
+.adm-jadwal-form-btns {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-left: auto;
+}
+
+/* Daftar jadwal per hari */
+.schedule-list-card {
+  padding: 0;
+  margin-bottom: 16px;
+  overflow: hidden;
+}
+.schedule-list-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 12px 16px;
+  border-bottom: 1px solid var(--line);
+}
+.schedule-list-head-title {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: 16px;
+  font-weight: 700;
+  color: var(--ink);
+}
+.schedule-list-scroll {
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+}
+.schedule-list-card .schedule-table {
+  min-width: 720px;
+}
+.schedule-list-card .schedule-table th {
+  padding: 9px 12px;
+  white-space: nowrap;
+}
+.schedule-list-card .schedule-table td {
+  padding: 10px 12px;
+}
+.schedule-list-card .schedule-table th:first-child,
+.schedule-list-card .schedule-table td:first-child {
+  padding-left: 16px;
+}
+.schedule-list-card .schedule-table th:last-child,
+.schedule-list-card .schedule-table td:last-child {
+  padding-right: 16px;
+}
+.schedule-list-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px 10px;
+  margin-top: 4px;
+  font-size: 12.5px;
+  line-height: 1.4;
+  color: var(--ink-soft);
+}
+.schedule-list-meta .mono {
+  font-family: var(--font-mono);
+  font-size: 11.5px;
+}
+.schedule-list-person {
+  color: var(--ink-soft);
+  font-size: 13.5px;
+  min-width: 160px;
+}
+.schedule-list-actions {
+  width: 54px;
+  text-align: right;
+}
+.schedule-list-actions .btn-icon {
+  width: 34px;
+}
+
+/* CTA peminjaman versi ringkas */
+.info-card.schedule-cta {
+  flex-direction: row;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 14px;
+  padding: 16px 20px;
+  margin-top: 20px;
+}
+.schedule-cta .info-icon {
+  flex: none;
+}
+.schedule-cta-copy {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  flex: 1 1 240px;
+  min-width: 0;
+}
+.info-card.schedule-cta h3 {
+  margin: 0;
+  font-size: 16px;
+}
+.info-card.schedule-cta .section-note {
+  margin: 0;
+  font-size: 14px;
+}
+.schedule-cta .btn {
+  flex: none;
+}
+
+/* Blok kegiatan khusus pada peta waktu */
+.tt-block.special,
+.landing .tt-block.special {
+  background: linear-gradient(160deg, #f4c15d 0%, #de9b23 100%);
+  color: #3d2800;
+  border-left-color: #a66a0c;
+}
+.tt-block.special .tt-time {
+  opacity: 0.8;
+}
+.tt-block.special:hover {
+  filter: brightness(1.05);
+}
+.tt-swatch-special {
+  background: #de9b23;
+}
+
+/* Detail jadwal di modal */
+.schedule-detail-top {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-bottom: 14px;
+}
+.schedule-detail-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+  margin: 0;
+}
+.schedule-detail-grid > div {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+  padding: 9px 11px;
+  background: var(--surface-2);
+  border: 1px solid var(--line);
+  border-radius: 8px;
+}
+.schedule-detail-grid > div.schedule-detail-wide {
+  grid-column: 1 / -1;
+}
+.schedule-detail-grid dt {
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--ink-soft);
+}
+.schedule-detail-grid dd {
+  margin: 0;
+  font-size: 14px;
+  color: var(--ink);
+  overflow-wrap: anywhere;
+}
+.schedule-detail-grid dd.schedule-detail-mono {
+  font-family: var(--font-mono);
+}
+
+@media (max-width: 1180px) {
+  .adm-jadwal-form-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 760px) {
+  .adm-jadwal-form-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .schedule-toolbar {
+    align-items: stretch;
+    padding: 12px;
+  }
+  .schedule-filter {
+    flex: 1 1 100%;
+    max-width: none;
+  }
+  .schedule-filter select {
+    max-width: none;
+  }
+  .schedule-toolbar-right {
+    margin-left: 0;
+    width: 100%;
+    justify-content: space-between;
+  }
+  .schedule-day-tabs {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    padding-bottom: 4px;
+    scrollbar-width: none;
+  }
+  .schedule-day-tabs::-webkit-scrollbar {
+    display: none;
+  }
+  .schedule-day-tabs .day-tab {
+    flex: 0 0 auto;
+  }
+}
+
+@media (max-width: 520px) {
+  .adm-jadwal-form-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .adm-jadwal-form-btns {
+    width: 100%;
+    margin-left: 0;
+  }
+  .adm-jadwal-form-btns .btn {
+    flex: 1;
+  }
+  .info-card.schedule-cta {
+    flex-direction: column;
+    align-items: stretch;
+  }
+  .schedule-cta .info-icon {
+    align-self: flex-start;
+  }
+  .schedule-cta .btn {
+    width: 100%;
+  }
+  .schedule-detail-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

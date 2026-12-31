@@ -244,7 +244,7 @@ class ReportsService
             $scheduleWhere->where('labId', $labId);
         }
         if ($mataKuliah) {
-            $scheduleWhere->where('mataKuliah', 'ilike', '%' . $mataKuliah . '%');
+            $scheduleWhere->where('mataKuliah', 'like', '%' . $mataKuliah . '%');
         }
         $schedules = $scheduleWhere->get();
 

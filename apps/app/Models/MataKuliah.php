@@ -3,7 +3,6 @@
 namespace App\Models;
 
 use App\Models\Concerns\HasCuid;
-use App\Support\PgTextArray;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
@@ -29,7 +28,7 @@ class MataKuliah extends Model
         return [
             'sks' => 'integer',
             'semester' => 'integer',
-            'asistenNama' => PgTextArray::class,
+            'asistenNama' => 'array',
             'deletedAt' => 'datetime',
             'createdAt' => 'datetime',
             'updatedAt' => 'datetime',

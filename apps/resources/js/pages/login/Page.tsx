@@ -199,11 +199,6 @@ export default function LoginPage() {
                   onChange={(e) => setEmail(e.target.value)}
                   required
                 />
-                <p className="login-hint">
-                  Gunakan email institusi, mis.
-                  <br />
-                  gilang_ramadhan@labops.local.
-                </p>
               </div>
 
               <div className="login-field">

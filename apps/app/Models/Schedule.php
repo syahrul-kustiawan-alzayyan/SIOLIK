@@ -3,7 +3,6 @@
 namespace App\Models;
 
 use App\Models\Concerns\HasCuid;
-use App\Support\PgTextArray;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
@@ -27,7 +26,7 @@ class Schedule extends Model
     protected function casts(): array
     {
         return [
-            'asistenNama' => PgTextArray::class,
+            'asistenNama' => 'array',
             'hari' => 'integer',
             'tanggalMulai' => 'datetime',
             'tanggalSelesai' => 'datetime',

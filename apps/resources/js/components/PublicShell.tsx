@@ -129,7 +129,7 @@ export function PublicShell({ children }: { children: ReactNode }) {
           <div className="foot-contact">
             <div className="foot-contact-item">
               <Icon name="prodi" size={18} />
-              <span className="foot-contact-label">Program studi</span>
+              <span className="foot-contact-label">Fakultas</span>
               <span className="foot-contact-value">{settings?.prodi || "Ilmu Komputer"}</span>
             </div>
             <div className="foot-contact-item">

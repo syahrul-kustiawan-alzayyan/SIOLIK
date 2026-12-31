@@ -384,8 +384,8 @@ class RecruitmentService
         $apps = Application::query()
             ->whereNull('deletedAt')
             ->where(function ($q) use ($key) {
-                $q->whereRaw('LOWER("emailKontak") = ?', [$key])
-                    ->orWhereRaw('LOWER("nim") = ?', [$key]);
+                $q->whereRaw('LOWER(`emailKontak`) = ?', [$key])
+                    ->orWhereRaw('LOWER(`nim`) = ?', [$key]);
             })
             ->with(['period:id,posisi,mataKuliah,tenggat,status'])
             ->orderByDesc('createdAt')
@@ -524,7 +524,7 @@ class RecruitmentService
 
         // 1. Cocok tepat, case-insensitive.
         $course = MataKuliah::query()
-            ->whereRaw('LOWER("nama") = LOWER(?)', [$courseName])
+            ->whereRaw('LOWER(`nama`) = LOWER(?)', [$courseName])
             ->whereNull('deletedAt')
             ->first();
 
@@ -546,7 +546,7 @@ class RecruitmentService
         $query = MataKuliah::query()->whereNull('deletedAt');
         foreach ($words as $word) {
             $safe = addcslashes(trim($word), '%_\\');
-            $query->whereRaw('LOWER("nama") LIKE LOWER(?) ESCAPE ?', ["%{$safe}%", '\\']);
+            $query->whereRaw('LOWER(`nama`) LIKE LOWER(?) ESCAPE ?', ["%{$safe}%", '\\']);
         }
 
         return $query->first();

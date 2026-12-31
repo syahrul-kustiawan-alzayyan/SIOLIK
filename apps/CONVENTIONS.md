@@ -7,7 +7,7 @@ mengarang endpoint, pesan error, atau aturan bisnis baru.
 ## Konteks
 
 - Backend NestJS lama: `C:\Users\ilkom\Projects\SIOLIK\apps\api\src` (dihapus nanti).
-- Database PostgreSQL `labops` (port 5433) SUDAH ADA, dibuat oleh Prisma.
+- Database MySQL `labops` (port 3306) SUDAH ADA, dibuat oleh Prisma.
   **JANGAN membuat migrasi.** Skema: tabel PascalCase (`User`, `Booking`,
   `MataKuliah`, `JadwalTambahan`, `AuditLog`, ...), kolom camelCase
   (`deletedAt`, `createdAt`, `jamMulai`, ...).
@@ -26,9 +26,9 @@ Notification, AuditLog, SystemBug, SiteContent, JadwalTambahan.
 Aturan:
 - Kolom camelCase di query & mass assignment: `whereNull('deletedAt')`,
   `where('labId', ...)`, `create(['kodePengajuan' => ...])`.
-- Kolom `text[]` (subRoles, fotoUrls, asistenNama) pakai cast
-  `App\Support\PgTextArray` (sudah terpasang di model).
-- Kolom jsonb (oldValue/newValue/value) pakai cast `'array'` (sudah ada).
+- Kolom JSON array (subRoles, fotoUrls, asistenNama) pakai cast `'array'`
+  (sudah terpasang di model).
+- Kolom JSON (oldValue/newValue/value) pakai cast `'array'` (sudah ada).
 - Relasi Eloquent meniru `include` Prisma; nama method = nama field Prisma
   (`course`, `sesi`, `period`, `penanggungJawab`, ...).
 - Soft delete MANUAL via kolom `deletedAt` (bukan SoftDeletes trait).

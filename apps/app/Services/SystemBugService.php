@@ -28,10 +28,10 @@ class SystemBugService
         if (!empty($q['search'])) {
             $s = $q['search'];
             $query->where(function ($w) use ($s) {
-                $w->where('title', 'ilike', "%{$s}%")
-                    ->orWhere('description', 'ilike', "%{$s}%")
-                    ->orWhere('errorMessage', 'ilike', "%{$s}%")
-                    ->orWhere('page', 'ilike', "%{$s}%");
+                $w->where('title', 'like', "%{$s}%")
+                    ->orWhere('description', 'like', "%{$s}%")
+                    ->orWhere('errorMessage', 'like', "%{$s}%")
+                    ->orWhere('page', 'like', "%{$s}%");
             });
         }
         // Setara `Number(q.page) || 1` / `Number(q.limit) || 100`: nilai kosong,

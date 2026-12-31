@@ -3,7 +3,6 @@
 namespace App\Models;
 
 use App\Models\Concerns\HasCuid;
-use App\Support\PgTextArray;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
@@ -28,7 +27,7 @@ class Lab extends Model
     {
         return [
             'kapasitas' => 'integer',
-            'fotoUrls' => PgTextArray::class,
+            'fotoUrls' => 'array',
             'deletedAt' => 'datetime',
             'createdAt' => 'datetime',
             'updatedAt' => 'datetime',

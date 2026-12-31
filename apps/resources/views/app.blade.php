@@ -8,6 +8,7 @@
         <meta name="application-name" content="SIOLIK">
         <meta name="author" content="Laboratorium Ilmu Komputer ITG">
         <link rel="manifest" href="/manifest.webmanifest?v=20261227-2">
+        <link rel="icon" href="/favicon.svg?v=20261227-2" type="image/svg+xml">
         <link rel="icon" href="/favicon.ico?v=20261227-2" sizes="any">
         <link rel="icon" href="/icon-192.png?v=20261227-2" type="image/png" sizes="192x192">
         <link rel="icon" href="/icon-512.png?v=20261227-2" type="image/png" sizes="512x512">

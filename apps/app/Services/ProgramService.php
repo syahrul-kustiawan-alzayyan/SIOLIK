@@ -214,8 +214,8 @@ class ProgramService
         if ($keyword !== '') {
             $pattern = '%'.addcslashes($keyword, '%_\\').'%';
             $query->where(function ($q) use ($pattern) {
-                $q->whereRaw('LOWER("judul") LIKE LOWER(?) ESCAPE ?', [$pattern, '\\'])
-                    ->orWhereRaw('LOWER(COALESCE("kategori", \'\')) LIKE LOWER(?) ESCAPE ?', [$pattern, '\\']);
+                $q->whereRaw('LOWER(`judul`) LIKE LOWER(?) ESCAPE ?', [$pattern, '\\'])
+                    ->orWhereRaw('LOWER(COALESCE(`kategori`, \'\')) LIKE LOWER(?) ESCAPE ?', [$pattern, '\\']);
             });
         }
 

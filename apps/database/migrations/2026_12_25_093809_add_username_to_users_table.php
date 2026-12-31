@@ -11,6 +11,10 @@ return new class extends Migration
      */
     public function up(): void
     {
+        if (! Schema::hasTable('User') || Schema::hasColumn('User', 'username')) {
+            return;
+        }
+
         Schema::table('User', function (Blueprint $table) {
             $table->string('username')->nullable()->unique()->after('email');
         });

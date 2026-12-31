@@ -3,7 +3,7 @@ generator client {
 }
 
 datasource db {
-  provider = "postgresql"
+  provider = "mysql"
   url      = env("DATABASE_URL")
 }
 
@@ -131,10 +131,11 @@ model User {
   id           String     @id @default(cuid())
   nama         String
   email        String     @unique
+  username     String?    @unique
   nim          String?    @unique
   passwordHash String
   role         Role       @default(INSTRUKTUR)
-  subRoles     String[]   @default([])
+  subRoles     Json       @default("[]")
   status       UserStatus @default(ACTIVE)
   /// Kelompok pengguna; instansi berubah mengikuti peran akun.
   scope        UserScope  @default(TETAP)
@@ -222,7 +223,7 @@ model Lab {
   status    LabStatus @default(AKTIF)
   foto      String?
   /// Galeri foto ruang lab. Foto pertama dipakai sebagai sampul.
-  fotoUrls  String[]  @default([])
+  fotoUrls  Json      @default("[]")
   deletedAt DateTime?
   createdAt DateTime  @default(now())
   updatedAt DateTime  @updatedAt
@@ -245,7 +246,7 @@ model Schedule {
   kelas         String
   // Pengampu dan asisten disimpan sebagai data teks (nama), bukan akun User.
   pengampuNama  String?
-  asistenNama   String[]         @default([])
+  asistenNama   Json             @default("[]")
   hari          Int
   jamMulai      String
   jamSelesai    String
@@ -330,7 +331,7 @@ model MataKuliah {
   // Sistem tidak lagi memiliki peran dosen/asisten sebagai pengguna login.
   dosenNama    String?
   instrukturId String?
-  asistenNama  String[]         @default([])
+  asistenNama  Json             @default("[]")
   deskripsi    String?
   status       MataKuliahStatus @default(AKTIF)
   deletedAt    DateTime?
@@ -404,7 +405,7 @@ model Issue {
   kategori         IssueCategory
   urgensi          IssueUrgency  @default(SEDANG)
   deskripsi        String
-  fotoUrls         String[]
+  fotoUrls         Json
   status           IssueStatus   @default(BARU)
   dueAt            DateTime?
   resolvedAt       DateTime?
@@ -489,7 +490,7 @@ model IncentiveRate {
   nominalPerPertemuan Int
   /// Insentif transportasi per hari untuk instruktur. Asisten dosen tidak memakai nilai ini.
   nominalTransportasi Int           @default(0)
-  /// Kunci unik yang mengakomodasi kolom opsional pada Postgres.
+  /// Kunci unik yang mengakomodasi kolom opsional pada database.
   scopeKey            String        @unique
   createdBy           String?
   updatedBy           String?

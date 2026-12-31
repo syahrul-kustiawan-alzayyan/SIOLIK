@@ -1,7 +1,7 @@
 # SIOLIK — Sistem Informasi Operasional Laboratorium Ilmu Komputer
 
 Sistem operasional Laboratorium Ilmu Komputer, Institut Teknologi Garut. Nama sebelumnya: LabOps.
-Aplikasi tunggal **Laravel 13 + Inertia.js + React 19** dengan PostgreSQL/Prisma.
+Aplikasi tunggal **Laravel 13 + Inertia.js + React 19** dengan MySQL/Prisma.
 Frontend dibangun dengan Vite dan dirender di server Laravel; produksi tidak memerlukan runtime Node.js.
 
 ## Fitur
@@ -28,30 +28,15 @@ Enum domain didefinisikan di Prisma schema dan dipakai langsung oleh frontend.
 
 ## Prasyarat
 
-- PHP 8.3+ (ekstensi `pdo_pgsql` aktif) dan Composer 2+
+- PHP 8.3+ (ekstensi `pdo_mysql` aktif) dan Composer 2+
 - Node.js 20+ dan pnpm 9+ (hanya untuk build aset Vite dan pengujian; bukan runtime produksi)
-- PostgreSQL 18 di port 5433, DB `labops`, user `labops`
+- MySQL 8 di port 3306, DB `labops`, user `root` tanpa kata sandi (default Laragon)
 
-## PostgreSQL di mesin ini
+## MySQL di mesin ini
 
-Aplikasi memakai cluster PostgreSQL 18 khusus pengembangan di port `5433`,
-terpisah dari instance utama yang berjalan di port `5432` (instance itu tidak
-disentuh).
-
-- Binary: `C:\Program Files\PostgreSQL\18\bin`
-- Data directory: `%LOCALAPPDATA%\LabOps\pgsql18\data`
-- Port `5433`, superuser `labops`, database `labops`
-- Cluster dibuat dengan `initdb -U labops --auth=trust`, sehingga koneksi dari
-  localhost tidak meminta kata sandi. Nilai password pada `DATABASE_URL`
-  diabaikan dan hanya dipertahankan agar seragam dengan `.env.example`.
-
-Nyalakan server setelah restart Windows:
-
-```powershell
-powershell -ExecutionPolicy Bypass -File scripts/start-postgres.ps1
-```
-
-Matikan dengan `scripts/stop-postgres.ps1`.
+Aplikasi memakai MySQL 8.4 (Laragon) di port `3306` dengan database `labops`
+dan user `root` tanpa kata sandi. Nyalakan MySQL melalui Laragon sebelum
+menjalankan aplikasi atau migrasi Prisma.
 
 ## Konfigurasi
 
@@ -60,19 +45,19 @@ Salin `.env.example` menjadi `.env` di root (untuk Prisma/seed/E2E) dan
 
 ```env
 # .env (root)
-DATABASE_URL="postgresql://labops:labops@localhost:5433/labops?schema=public"
+DATABASE_URL="mysql://root@127.0.0.1:3306/labops"
 ```
 
 ```env
 # apps/.env (contoh — lihat apps/.env.example)
 APP_URL=http://localhost:8000
 INERTIA_SSR_ENABLED=false
-DB_CONNECTION=pgsql
+DB_CONNECTION=mysql
 DB_HOST=127.0.0.1
-DB_PORT=5433
+DB_PORT=3306
 DB_DATABASE=labops
-DB_USERNAME=labops
-DB_PASSWORD=labops
+DB_USERNAME=root
+DB_PASSWORD=
 JWT_SECRET="ganti-dengan-rahasia-acak-minimal-32-karakter"
 JWT_REFRESH_SECRET="ganti-dengan-rahasia-refresh-acak-minimal-32-karakter"
 WEB_ORIGIN="http://localhost:8000"
@@ -161,9 +146,9 @@ Perintah ini menghasilkan `apps/public/build/` (termasuk
    APP_DEBUG=false
    APP_URL=https://domain-anda.ac.id
    INERTIA_SSR_ENABLED=false
-   DB_CONNECTION=pgsql
+   DB_CONNECTION=mysql
    DB_HOST=127.0.0.1
-   DB_PORT=5432
+   DB_PORT=3306
    DB_DATABASE=nama_db
    DB_USERNAME=user_db
    DB_PASSWORD=kata_sandi_db

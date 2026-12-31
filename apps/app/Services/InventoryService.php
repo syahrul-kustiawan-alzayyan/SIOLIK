@@ -201,7 +201,7 @@ class InventoryService
             ->whereNull('deletedAt')
             // Kolom camelCase wajib dikutip di SQL mentah (selectRaw);
             // groupBy/orderBy sudah dibungkus Laravel secara otomatis.
-            ->selectRaw('"labId", "kondisi", count(*) as total')
+            ->selectRaw('`labId`, `kondisi`, count(*) as total')
             ->groupBy('labId', 'kondisi')
             ->orderBy('labId')
             ->orderBy('kondisi')

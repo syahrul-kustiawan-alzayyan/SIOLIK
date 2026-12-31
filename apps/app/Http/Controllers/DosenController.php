@@ -15,7 +15,7 @@ class DosenController extends Controller
         $query = Dosen::query()->notDeleted()->orderBy('nama');
 
         if ($search = $request->query('search')) {
-            $query->where('nama', 'ilike', "%{$search}%");
+            $query->where('nama', 'like', "%{$search}%");
         }
 
         if ($jenis = $request->query('jenis')) {

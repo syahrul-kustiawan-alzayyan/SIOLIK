@@ -19,7 +19,7 @@ const MENU: { href: string; label: string; detail: string; icon: IconName }[] = 
 
 const IDENTITY = [
   { label: "Institusi", value: "Institut Teknologi Garut" },
-  { label: "Program studi", value: "Ilmu Komputer" },
+  { label: "Fakultas", value: "Ilmu Komputer" },
   { label: "Pengelola", value: "Fakultas Ilmu Komputer" },
   { label: "Lokasi", value: "Kampus ITG, Garut" },
 ];
@@ -211,7 +211,7 @@ export default function HomePage() {
     : [];
   const identity = [
     { label: "Institusi", value: settings?.institusi || IDENTITY[0].value },
-    { label: "Program studi", value: settings?.prodi || IDENTITY[1].value },
+    { label: "Fakultas", value: settings?.prodi || IDENTITY[1].value },
     { label: "Pengelola", value: settings?.pengelola || IDENTITY[2].value },
     { label: "Lokasi", value: settings?.lokasi || IDENTITY[3].value },
   ];
