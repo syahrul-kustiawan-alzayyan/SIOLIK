@@ -92,13 +92,9 @@ export default function DekanAttendancePage() {
   const topPengajarItems = topPengajarBars(recap, 8);
   const trendSeries = prodiTrendSeries(recap);
 
-  // Statistik pengajar
-  const totalPengajar = useMemo(() =>
-    recap.prodis.reduce(
-      (sum, p) => sum + p.courses.reduce((s2, c) => s2 + (c.instruktur ? 1 : 0) + c.asisten.length, 0),
-      0
-    ),
-    [recap]
+  const totalPengajar = recap.prodis.reduce(
+    (sum, p) => sum + p.courses.reduce((s2, c) => s2 + (c.instruktur ? 1 : 0) + c.asisten.length, 0),
+    0
   );
 
   return (
