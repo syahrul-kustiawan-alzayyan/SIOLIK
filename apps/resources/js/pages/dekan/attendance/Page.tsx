@@ -211,6 +211,76 @@ export default function DekanAttendancePage() {
           </table>
         </div>
       </div>
+
+      {/* Tabel pengajar per prodi per mata kuliah */}
+      <div className="card reveal reveal-2" style={{ marginTop: 16 }}>
+        <div className="card-head">
+          <div>
+            <h2 className="card-title">Rekap per Pengajar</h2>
+            <p className="card-note">Instruktur dan asisten dosen grouped per prodi dan mata kuliah.</p>
+          </div>
+        </div>
+        <div className="table-wrap">
+          {recap.prodis.map((p) => (
+            <div key={p.id} style={{ marginBottom: 24 }}>
+              <h3 className="card-subtitle" style={{ marginBottom: 10 }}>
+                {p.nama} · {p.summary.mataKuliah} mata kuliah
+              </h3>
+              {p.courses.map((c) => {
+                const rate = hadirRate(c.total, c.hadir);
+                const pengajar: Array<{ nama: string; peran: string }> = [];
+                if (c.instruktur) pengajar.push({ nama: c.instruktur.nama, peran: "Instruktur" });
+                for (const a of c.asisten) pengajar.push({ nama: a.nama, peran: "Asisten dosen" });
+                if (pengajar.length === 0) return null;
+                return (
+                  <div key={c.id} style={{ marginBottom: 16 }}>
+                    <h4 className="card-subtitle" style={{ marginBottom: 6, fontSize: 14, fontWeight: 600 }}>
+                      {c.kode} — {c.nama}
+                    </h4>
+                    <div className="table-wrap">
+                      <table className="table" style={{ minWidth: 600 }}>
+                        <thead>
+                          <tr>
+                            <th>Nama</th>
+                            <th>Peran</th>
+                            <th>Total</th>
+                            <th>Hadir</th>
+                            <th>Tidak Hadir</th>
+                            <th>Tingkat</th>
+                          </tr>
+                        </thead>
+                        <tbody>
+                          {pengajar.map((pg) => {
+                            const pRate = c.total ? Math.round((c.hadir / c.total) * 100) : 0;
+                            return (
+                              <tr key={`${pg.nama}-${pg.peran}`}>
+                                <td className="num" style={{ fontWeight: 600 }}>{pg.nama}</td>
+                                <td>
+                                  <span className={`badge ${pg.peran === "Instruktur" ? "badge-info" : "badge-muted"}`}>
+                                    {pg.peran}
+                                  </span>
+                                </td>
+                                <td className="num">{c.total}</td>
+                                <td className="num">{c.hadir}</td>
+                                <td className="num">{c.total - c.hadir}</td>
+                                <td>
+                                  <span className={`badge ${pRate >= 80 ? "badge-success" : pRate >= 50 ? "badge-warning" : "badge-danger"}`}>
+                                    {pRate}%
+                                  </span>
+                                </td>
+                              </tr>
+                            );
+                          })}
+                        </tbody>
+                      </table>
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          ))}
+        </div>
+      </div>
     </>
   );
 }
