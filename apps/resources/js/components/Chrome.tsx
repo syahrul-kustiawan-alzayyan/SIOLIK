@@ -26,7 +26,8 @@ type NavItem = {
 
 const NAV: NavItem[] = [
   // --- Operasi Laboratorium ---
-  { href: "/dashboard", label: "Dasbor", icon: "terminal", roles: ["ADMIN_SYSTEM", "COORDINATOR", "DEKAN"], group: "Operasi Laboratorium" },
+  { href: "/dashboard", label: "Dasbor", icon: "terminal", roles: ["ADMIN_SYSTEM", "COORDINATOR"], group: "Operasi Laboratorium" },
+  { href: "/dekan/dashboard", label: "Dasbor Dekan", icon: "dashboard", roles: ["DEKAN"], group: "Operasi Laboratorium" },
   { href: "/koordinator", label: "Dasbor Koordinator", icon: "network", roles: ["ADMIN_SYSTEM", "COORDINATOR"], group: "Operasi Laboratorium", coordGroup: "Operasi Laboratorium" },
   { href: "/kaprodi", label: "Dasbor Kaprodi", icon: "database", roles: ["ADMIN_SYSTEM", "KAPRODI"], group: "Operasi Laboratorium" },
   { href: "/instruktur", label: "Dasbor Instruktur", icon: "code", roles: ["INSTRUKTUR"], group: "Operasi Laboratorium" },
@@ -399,7 +400,7 @@ export default function Chrome({ children }: { children: React.ReactNode }) {
       : isKaprodi
         ? "/kaprodi"
         : isDekan
-          ? "/dashboard"
+          ? "/dekan/dashboard"
           : isInstruktur
             ? "/instruktur"
             : "/dashboard";
