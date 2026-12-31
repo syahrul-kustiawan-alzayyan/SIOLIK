@@ -32,7 +32,6 @@ export default function DekanAttendancePage() {
     setMsg(null);
     try {
       const per = withPeriode({});
-      const perQuery = Object.keys(per).length ? "?" + new URLSearchParams(per as Record<string, string>).toString() : "";
       const data = await loadDekanRecap(per.periodeId).catch(() => null);
       setRecap(data);
     } catch (e: any) {
@@ -55,14 +54,12 @@ export default function DekanAttendancePage() {
   if (!recap) {
     return (
       <>
-        <div className="page-header">
+        <header className="page-header">
           <div>
-            <p className="hero-eyebrow" style={{ marginBottom: 6 }}>
-              Kehadiran Dekan
-            </p>
+            <p className="hero-eyebrow">Kehadiran Dekan</p>
             <h1 className="page-title">Rekap Kehadiran</h1>
           </div>
-        </div>
+        </header>
         {msg && (
           <div className="alert alert-danger alert-retry" role="alert">
             <span>{msg}</span>
@@ -71,10 +68,13 @@ export default function DekanAttendancePage() {
             </button>
           </div>
         )}
-        {!loading && <div className="empty" style={{ padding: 32 }}>
-          <Icon name="attendance" size={32} />
-          <p className="empty-title">Belum ada data kehadiran</p>
-        </div>}
+        {!loading && (
+          <section className="empty-section" aria-label="Kosong">
+            <Icon name="attendance" size={40} />
+            <h2 className="empty-title">Belum ada data kehadiran</h2>
+            <p className="empty-desc">Data kehadiran instruktur dan asisten dosen akan muncul di sini setelah ada catatan absensi.</p>
+          </section>
+        )}
       </>
     );
   }
@@ -92,16 +92,23 @@ export default function DekanAttendancePage() {
   const topPengajarItems = topPengajarBars(recap, 8);
   const trendSeries = prodiTrendSeries(recap);
 
+  // Statistik pengajar
+  const totalPengajar = useMemo(() =>
+    recap.prodis.reduce(
+      (sum, p) => sum + p.courses.reduce((s2, c) => s2 + (c.instruktur ? 1 : 0) + c.asisten.length, 0),
+      0
+    ),
+    [recap]
+  );
+
   return (
     <>
-      <div className="page-header">
+      <header className="page-header">
         <div>
-          <p className="hero-eyebrow" style={{ marginBottom: 6 }}>
-            Kehadiran Dekan
-          </p>
+          <p className="hero-eyebrow">Kehadiran Dekan</p>
           <h1 className="page-title">Rekap Kehadiran Tim Pengajar</h1>
           <p className="page-subtitle">
-            Seluruh prodi · {recap.prodis.length} prodi · {grandRate}% tingkat kehadiran
+            Seluruh prodi: {recap.prodis.length} prodi · {grandRate}% tingkat kehadiran
           </p>
         </div>
         <div className="page-actions">
@@ -112,7 +119,7 @@ export default function DekanAttendancePage() {
             <Icon name="code" size={16} /> Mata Kuliah
           </Link>
         </div>
-      </div>
+      </header>
 
       {msg && (
         <div className="alert alert-danger alert-retry" role="alert">
@@ -124,85 +131,96 @@ export default function DekanAttendancePage() {
       )}
 
       {/* Statistik cepat */}
-      <div className="ops-strip reveal">
-        <div className="ops-stat">
-          <span className="ops-stat-label"><Icon name="book" size={14} /> Prodi</span>
-          <span className="ops-stat-value">{recap.prodis.length}</span>
+      <section className="stats-strip" aria-label="Statistik ringkas">
+        <div className="stat-card">
+          <span className="stat-icon" aria-hidden="true"><Icon name="book" size={16} /></span>
+          <div className="stat-content">
+            <span className="stat-value">{recap.prodis.length}</span>
+            <span className="stat-label">Prodi</span>
+          </div>
         </div>
-        <div className="ops-stat">
-          <span className="ops-stat-label"><Icon name="users" size={14} /> Pengajar</span>
-          <span className="ops-stat-value">{recap.prodis.reduce((sum, p) => sum + p.courses.reduce((s2, c) => s2 + (c.instruktur ? 1 : 0) + c.asisten.length, 0), 0)}</span>
+        <div className="stat-card">
+          <span className="stat-icon" aria-hidden="true"><Icon name="users" size={16} /></span>
+          <div className="stat-content">
+            <span className="stat-value">{totalPengajar}</span>
+            <span className="stat-label">Pengajar</span>
+          </div>
         </div>
-        <div className="ops-stat">
-          <span className="ops-stat-label"><Icon name="attendance" size={14} /> Kehadiran</span>
-          <span className="ops-stat-value">{grandRate}%</span>
-          <span className="ops-stat-note">{grandHadir} dari {grandTotal}</span>
+        <div className="stat-card">
+          <span className="stat-icon" aria-hidden="true"><Icon name="attendance" size={16} /></span>
+          <div className="stat-content">
+            <span className="stat-value">{grandRate}%</span>
+            <span className="stat-label">Tingkat kehadiran</span>
+            <span className="stat-detail">{grandHadir} dari {grandTotal}</span>
+          </div>
         </div>
-        <div className="ops-stat">
-          <span className="ops-stat-label"><Icon name="check" size={14} /> Pertemuan</span>
-          <span className="ops-stat-value">{s.pertemuan ?? 0}</span>
+        <div className="stat-card">
+          <span className="stat-icon" aria-hidden="true"><Icon name="check" size={16} /></span>
+          <div className="stat-content">
+            <span className="stat-value">{s.pertemuan ?? 0}</span>
+            <span className="stat-label">Total pertemuan</span>
+          </div>
         </div>
-      </div>
+      </section>
 
       {/* Grafik baris atas: 4 kartu */}
-      <div className="chart-grid" aria-label="Ringkasan visual kehadiran">
+      <section className="chart-grid" aria-label="Ringkasan visual kehadiran">
         <ChartCard title="Hadir vs Tidak Hadir" note="Persentase kehadiran keseluruhan semua prodi.">
           <DonutGauge segments={donutSegments} label="Tingkat kehadiran" centerValue={`${grandRate}%`} centerLabel="hadir" />
         </ChartCard>
         <ChartCard title="Kehadiran per Prodi" note="Perbandingan tingkat kehadiran antar prodi.">
           <BarChart items={prodiBarItems} label="Kehadiran per prodi" max={100} />
         </ChartCard>
-        <ChartCard title="MK Perlu Perhatian" note="6 mata kuliah dengan tingkat kehadiran terendah.">
+        <ChartCard title="MK Perlu Perhatian" note="Mata kuliah dengan tingkat kehadiran terendah.">
           <BarChart items={lowCourseItems} label="Kehadiran mata kuliah" max={100} />
         </ChartCard>
-        <ChartCard title="Pengajar Terbaik" note="8 instruktur & asisten dengan kehadiran tertinggi.">
+        <ChartCard title="Pengajar Terbaik" note="Instruktur & asisten dengan kehadiran tertinggi.">
           <BarChart items={topPengajarItems} label="Kehadiran pengajar" max={100} />
         </ChartCard>
-      </div>
+      </section>
 
       {/* Grafik baris bawah: tren per pertemuan (full width) */}
-      <div className="chart-grid" style={{ marginTop: 24 }}>
+      <section className="chart-grid chart-grid--full" aria-label="Tren kehadiran">
         <ChartCard className="chart-full" title="Tren Kehadiran per Pertemuan" note="Perkembangan persentase kehadiran dari waktu ke waktu per prodi.">
           <MultiLineChart series={trendSeries} label="Tren kehadiran" max={100} />
         </ChartCard>
-      </div>
+      </section>
 
-      {/* Tabel ringkas */}
-      <div className="card reveal reveal-2" style={{ marginTop: 16 }}>
-        <div className="card-head">
+      {/* Tabel ringkas per prodi */}
+      <section className="card-section" aria-labelledby="prodi-table-title">
+        <header className="card-head">
           <div>
-            <h2 className="card-title">Rekap per Prodi</h2>
-            <p className="card-note">Ringkasan kehadiran grouped per prodi.</p>
+            <h2 id="prodi-table-title" className="card-title">Rekap per Prodi</h2>
+            <p className="card-desc">Ringkasan kehadiran dikelompokkan per program studi.</p>
           </div>
-        </div>
-        <div className="table-wrap">
-          <table className="table" style={{ minWidth: 700 }}>
+        </header>
+        <div className="table-container">
+          <table className="data-table" role="grid">
             <thead>
               <tr>
-                <th>Prodi</th>
-                <th>MK</th>
-                <th>Kelas</th>
-                <th>Pertemuan</th>
-                <th>Total</th>
-                <th>Hadir</th>
-                <th>Tingkat</th>
+                <th scope="col">Prodi</th>
+                <th scope="col" className="num">MK</th>
+                <th scope="col" className="num">Kelas</th>
+                <th scope="col" className="num">Pertemuan</th>
+                <th scope="col" className="num">Total</th>
+                <th scope="col" className="num">Hadir</th>
+                <th scope="col">Tingkat</th>
               </tr>
             </thead>
             <tbody>
               {recap.prodis.map((p) => {
                 const rate = hadirRate(p.summary.total, p.summary.hadir);
+                const rateClass = rate >= 80 ? "rate-good" : rate >= 50 ? "rate-warn" : "rate-poor";
                 return (
                   <tr key={p.id}>
-                    <td className="num" style={{ fontWeight: 600 }}>{p.nama}</td>
+                    <td className="cell-primary">{p.nama}</td>
                     <td className="num">{p.summary.mataKuliah}</td>
                     <td className="num">{p.summary.kelas}</td>
                     <td className="num">{p.summary.pertemuan}</td>
                     <td className="num">{p.summary.total}</td>
                     <td className="num">{p.summary.hadir}</td>
                     <td>
-                      <span className={`badge ${rate >= 80 ? "badge-success" : rate >= 50 ? "badge-warning" : "badge-danger"}`}>
-                        {rate}%
-                      </span>
+                      <span className={`rate-badge ${rateClass}`}>{rate}%</span>
                     </td>
                   </tr>
                 );
@@ -210,77 +228,82 @@ export default function DekanAttendancePage() {
             </tbody>
           </table>
         </div>
-      </div>
+      </section>
 
       {/* Tabel pengajar per prodi per mata kuliah */}
-      <div className="card reveal reveal-2" style={{ marginTop: 16 }}>
-        <div className="card-head">
+      <section className="card-section" aria-labelledby="pengajar-table-title">
+        <header className="card-head">
           <div>
-            <h2 className="card-title">Rekap per Pengajar</h2>
-            <p className="card-note">Instruktur dan asisten dosen grouped per prodi dan mata kuliah.</p>
+            <h2 id="pengajar-table-title" className="card-title">Rekap per Pengajar</h2>
+            <p className="card-desc">Instruktur dan asisten dosen dikelompokkan per program studi dan mata kuliah.</p>
           </div>
-        </div>
-        <div className="table-wrap">
+        </header>
+        <div className="pengajar-sections">
           {recap.prodis.map((p) => (
-            <div key={p.id} style={{ marginBottom: 24 }}>
-              <h3 className="card-subtitle" style={{ marginBottom: 10 }}>
-                {p.nama} · {p.summary.mataKuliah} mata kuliah
-              </h3>
-              {p.courses.map((c) => {
-                const rate = hadirRate(c.total, c.hadir);
-                const pengajar: Array<{ nama: string; peran: string }> = [];
-                if (c.instruktur) pengajar.push({ nama: c.instruktur.nama, peran: "Instruktur" });
-                for (const a of c.asisten) pengajar.push({ nama: a.nama, peran: "Asisten dosen" });
-                if (pengajar.length === 0) return null;
-                return (
-                  <div key={c.id} style={{ marginBottom: 16 }}>
-                    <h4 className="card-subtitle" style={{ marginBottom: 6, fontSize: 14, fontWeight: 600 }}>
-                      {c.kode} — {c.nama}
-                    </h4>
-                    <div className="table-wrap">
-                      <table className="table" style={{ minWidth: 600 }}>
-                        <thead>
-                          <tr>
-                            <th>Nama</th>
-                            <th>Peran</th>
-                            <th>Total</th>
-                            <th>Hadir</th>
-                            <th>Tidak Hadir</th>
-                            <th>Tingkat</th>
-                          </tr>
-                        </thead>
-                        <tbody>
-                          {pengajar.map((pg) => {
-                            const pRate = c.total ? Math.round((c.hadir / c.total) * 100) : 0;
-                            return (
-                              <tr key={`${pg.nama}-${pg.peran}`}>
-                                <td className="num" style={{ fontWeight: 600 }}>{pg.nama}</td>
-                                <td>
-                                  <span className={`badge ${pg.peran === "Instruktur" ? "badge-info" : "badge-muted"}`}>
-                                    {pg.peran}
-                                  </span>
-                                </td>
-                                <td className="num">{c.total}</td>
-                                <td className="num">{c.hadir}</td>
-                                <td className="num">{c.total - c.hadir}</td>
-                                <td>
-                                  <span className={`badge ${pRate >= 80 ? "badge-success" : pRate >= 50 ? "badge-warning" : "badge-danger"}`}>
-                                    {pRate}%
-                                  </span>
-                                </td>
-                              </tr>
-                            );
-                          })}
-                        </tbody>
-                      </table>
-                    </div>
-                  </div>
-                );
-              })}
-            </div>
+            <article key={p.id} className="prodi-block">
+              <header className="prodi-header">
+                <h3 className="prodi-title">{p.nama}</h3>
+                <span className="prodi-meta">{p.summary.mataKuliah} mata kuliah</span>
+              </header>
+              <div className="course-list">
+                {p.courses.map((c) => {
+                  const rate = hadirRate(c.total, c.hadir);
+                  const pengajar: Array<{ nama: string; peran: string }> = [];
+                  if (c.instruktur) pengajar.push({ nama: c.instruktur.nama, peran: "Instruktur" });
+                  for (const a of c.asisten) pengajar.push({ nama: a.nama, peran: "Asisten dosen" });
+                  if (pengajar.length === 0) return null;
+                  return (
+                    <section key={c.id} className="course-block">
+                      <header className="course-header">
+                        <h4 className="course-title">{c.kode} <span className="course-name">{c.nama}</span></h4>
+                        <span className={`rate-badge ${rate >= 80 ? "rate-good" : rate >= 50 ? "rate-warn" : "rate-poor"}`}>
+                          {rate}%
+                        </span>
+                      </header>
+                      <div className="table-container">
+                        <table className="data-table" role="grid">
+                          <thead>
+                            <tr>
+                              <th scope="col">Nama</th>
+                              <th scope="col">Peran</th>
+                              <th scope="col" className="num">Total</th>
+                              <th scope="col" className="num">Hadir</th>
+                              <th scope="col" className="num">Tidak Hadir</th>
+                              <th scope="col">Tingkat</th>
+                            </tr>
+                          </thead>
+                          <tbody>
+                            {pengajar.map((pg) => {
+                              const pRate = c.total ? Math.round((c.hadir / c.total) * 100) : 0;
+                              const pRateClass = pRate >= 80 ? "rate-good" : pRate >= 50 ? "rate-warn" : "rate-poor";
+                              return (
+                                <tr key={`${pg.nama}-${pg.peran}`}>
+                                  <td className="cell-primary">{pg.nama}</td>
+                                  <td>
+                                    <span className={`role-badge ${pg.peran === "Instruktur" ? "role-instruktur" : "role-asisten"}`}>
+                                      {pg.peran}
+                                    </span>
+                                  </td>
+                                  <td className="num">{c.total}</td>
+                                  <td className="num">{c.hadir}</td>
+                                  <td className="num">{c.total - c.hadir}</td>
+                                  <td>
+                                    <span className={`rate-badge ${pRateClass}`}>{pRate}%</span>
+                                  </td>
+                                </tr>
+                              );
+                            })}
+                          </tbody>
+                        </table>
+                      </div>
+                    </section>
+                  );
+                })}
+              </div>
+            </article>
           ))}
         </div>
-      </div>
+      </section>
     </>
   );
 }
