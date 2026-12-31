@@ -12,7 +12,6 @@ const C = {
   muted: "var(--chart-muted)",
 } as const;
 
-/** Donut: hadir vs tidak hadir secara keseluruhan. */
 export function attendanceSegments(summary: { hadir: number; tidakHadir: number }): ChartSegment[] {
   return [
     { key: "HADIR", label: "Hadir", value: summary.hadir || 0, color: C.ok },
@@ -20,7 +19,6 @@ export function attendanceSegments(summary: { hadir: number; tidakHadir: number 
   ];
 }
 
-/** Bar: tingkat kehadiran per prodi. */
 export function prodiBars(prodis: DekanRecapProdi[]): BarItem[] {
   return prodis
     .map((p) => {
@@ -29,30 +27,28 @@ export function prodiBars(prodis: DekanRecapProdi[]): BarItem[] {
         key: p.id,
         label: p.nama,
         value: rate,
-        valueLabel: `${rate}%`,
+        valueLabel: rate + "%",
         color: rate >= 80 ? C.ok : rate >= 50 ? C.signal : C.danger,
       };
     })
-    .sort((a, b) => b.value - a.value);
+    .sort((a, b) => b.value - a.value || a.label.localeCompare(b.label));
 }
 
-/** Bar: mata kuliah dengan kehadiran terendah (perlu perhatian). */
 export function lowAttendanceCourses(data: DekanRecapData, limit = 6): BarItem[] {
   const all = data.prodis.flatMap((p) => p.courses).filter((c) => c.total > 0);
   return [...all]
-    .sort((a, b) => a.hadirRate - b.hadirRate)
+    .sort((a, b) => a.hadirRate - b.hadirRate || a.kode.localeCompare(b.kode))
     .slice(0, limit)
     .map((c) => ({
       key: c.id,
-      label: `${c.kode} (${pName(data, c.prodiId)})`,
+      label: c.kode + " (" + pName(data, c.prodiId) + ")",
       value: c.hadirRate,
-      valueLabel: `${c.hadirRate}%`,
+      valueLabel: c.hadirRate + "%",
       color: C.danger,
-      title: `${c.nama} · ${c.hadir}/${c.total} hadir`,
+      title: c.nama + " " + c.hadir + "/" + c.total + " hadir",
     }));
 }
 
-/** Bar: 10 instruktur/asisten dengan kehadiran tertinggi. */
 export function topPengajarBars(data: DekanRecapData, limit = 10): BarItem[] {
   const byMember = new Map<string, { nama: string; total: number; hadir: number }>();
   for (const p of data.prodis) {
@@ -78,15 +74,14 @@ export function topPengajarBars(data: DekanRecapData, limit = 10): BarItem[] {
         key: m.nama,
         label: m.nama,
         value: rate,
-        valueLabel: `${rate}%`,
+        valueLabel: rate + "%",
         color: rate >= 80 ? C.ok : C.signal,
       };
     })
-    .sort((a, b) => b.value - a.value)
+    .sort((a, b) => b.value - a.value || a.label.localeCompare(b.label))
     .slice(0, limit);
 }
 
-/** Multi-line: tren kehadiran per prodi (rata-rata per pertemuan). */
 export function prodiTrendSeries(data: DekanRecapData): MultiLineSeries[] {
   const COLORS = [C.navy, C.cyan, C.ok, C.signal];
   return data.prodis.map((p, i) => {
@@ -109,9 +104,9 @@ export function prodiTrendSeries(data: DekanRecapData): MultiLineSeries[] {
     const points = [...byNo.entries()]
       .sort(([a], [b]) => a - b)
       .map(([no, { total, hadir }]) => ({
-        label: `P${no}`,
+        label: "P" + no,
         value: total ? Math.round((hadir / total) * 100) : 0,
-        title: `${p.nama} pertemuan ${no}`,
+        title: p.nama + " pertemuan " + no,
       }));
     return {
       key: p.id,
