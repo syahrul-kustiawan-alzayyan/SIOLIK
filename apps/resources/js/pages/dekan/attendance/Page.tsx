@@ -144,7 +144,7 @@ export default function DekanAttendancePage() {
         </div>
       </div>
 
-      {/* Grafik */}
+      {/* Grafik baris atas: 4 kartu */}
       <div className="chart-grid" aria-label="Ringkasan visual kehadiran">
         <ChartCard title="Hadir vs Tidak Hadir" note="Persentase kehadiran keseluruhan semua prodi.">
           <DonutGauge segments={donutSegments} label="Tingkat kehadiran" centerValue={`${grandRate}%`} centerLabel="hadir" />
@@ -152,14 +152,18 @@ export default function DekanAttendancePage() {
         <ChartCard title="Kehadiran per Prodi" note="Perbandingan tingkat kehadiran antar prodi.">
           <BarChart items={prodiBarItems} label="Kehadiran per prodi" max={100} />
         </ChartCard>
-        <ChartCard title="Tren Kehadiran per Pertemuan" note="Perkembangan persentase kehadiran dari waktu ke waktu per prodi.">
-          <MultiLineChart series={trendSeries} label="Tren kehadiran" max={100} />
-        </ChartCard>
-        <ChartCard title="Mata Kuliah Perlu Perhatian" note="6 mata kuliah dengan tingkat kehadiran terendah.">
+        <ChartCard title="MK Perlu Perhatian" note="6 mata kuliah dengan tingkat kehadiran terendah.">
           <BarChart items={lowCourseItems} label="Kehadiran mata kuliah" max={100} />
         </ChartCard>
         <ChartCard title="Pengajar Terbaik" note="8 instruktur & asisten dengan kehadiran tertinggi.">
           <BarChart items={topPengajarItems} label="Kehadiran pengajar" max={100} />
+        </ChartCard>
+      </div>
+
+      {/* Grafik baris bawah: tren per pertemuan (full width) */}
+      <div className="chart-grid" style={{ marginTop: 24 }}>
+        <ChartCard className="chart-full" title="Tren Kehadiran per Pertemuan" note="Perkembangan persentase kehadiran dari waktu ke waktu per prodi.">
+          <MultiLineChart series={trendSeries} label="Tren kehadiran" max={100} />
         </ChartCard>
       </div>
 

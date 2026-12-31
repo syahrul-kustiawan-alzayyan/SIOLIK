@@ -11153,9 +11153,23 @@ a.instr-row-title:hover {
    ============================================================ */
 .chart-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+  grid-template-columns: repeat(4, minmax(240px, 1fr));
   gap: 16px;
   margin: 16px 0 20px;
+}
+.chart-full {
+  grid-column: 1 / -1;
+  min-height: 320px;
+}
+@media (max-width: 900px) {
+  .chart-grid {
+    grid-template-columns: repeat(2, minmax(240px, 1fr));
+  }
+}
+@media (max-width: 600px) {
+  .chart-grid {
+    grid-template-columns: 1fr;
+  }
 }
 .chart-card {
   min-height: 260px;
@@ -11353,6 +11367,9 @@ a.instr-row-title:hover {
   display: block;
   width: 100%;
   height: auto;
+}
+.chart-full .chart-multi-line-svg {
+  max-height: 260px;
 }
 .chart-multi-line-labels {
   font-family: var(--font-mono);
