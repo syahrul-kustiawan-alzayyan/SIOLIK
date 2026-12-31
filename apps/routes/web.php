@@ -37,6 +37,7 @@ Route::middleware('page.access')->group(function () {
     Route::get('/koordinator', fn () => Inertia::render('koordinator/Page'))->name('koordinator');
     Route::get('/kaprodi', fn () => Inertia::render('kaprodi/Page'))->name('kaprodi');
     Route::get('/dekan/attendance', fn () => Inertia::render('dekan/attendance/Page'))->name('dekan.attendance');
+    Route::get('/dekan/dashboard', fn () => Inertia::render('dekan/dashboard/Page'))->name('dekan.dashboard');
     Route::get('/instruktur', fn () => Inertia::render('instruktur/Page'))->name('instruktur');
 
     // Modul operasional

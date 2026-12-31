@@ -28,6 +28,8 @@ class EnsurePageAccess
         '/attendance/admin' => ['ADMIN_SYSTEM'],
         '/attendance' => ['ADMIN_SYSTEM', 'INSTRUKTUR', 'KAPRODI', 'DEKAN'],
         '/dekan/attendance' => ['ADMIN_SYSTEM', 'DEKAN'],
+        '/dekan/dashboard' => ['ADMIN_SYSTEM', 'DEKAN'],
+        '/dekan/dashboard' => ['ADMIN_SYSTEM', 'DEKAN'],
         '/instruktur/matakuliah' => ['INSTRUKTUR'],
         '/instruktur' => ['INSTRUKTUR'],
         '/bookings' => ['ADMIN_SYSTEM', 'COORDINATOR', 'INSTRUKTUR', 'DEKAN'],
