@@ -15,7 +15,7 @@ class UserScope
     public const PER_PERIODE_ROLES = ['INSTRUKTUR'];
 
     /** Peran pengguna tetap (tidak terikat periode). */
-    public const PERMANENT_ROLES = ['ADMIN_SYSTEM', 'COORDINATOR', 'KAPRODI'];
+    public const PERMANENT_ROLES = ['ADMIN_SYSTEM', 'COORDINATOR', 'KAPRODI', 'DEKAN'];
 
     /** Tentukan kelompok pengguna dari peran utamanya. */
     public static function scopeFromRole(?string $role): string

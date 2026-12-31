@@ -4,6 +4,7 @@ export const ROLE_LABEL: Record<string, string> = {
   COORDINATOR: "Koordinator lab",
   INSTRUKTUR: "Instruktur",
   KAPRODI: "Kepala Prodi",
+  DEKAN: "Dekan",
 };
 
 /** Kelompok pengguna: tetap (tidak terikat periode) atau per-periode. */

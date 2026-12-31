@@ -54,8 +54,8 @@ Route::post('/public/files/upload', [Controllers\PublicFilesController::class, '
 // ── Users (semua butuh login) ───────────────────────────────────────────────
 Route::middleware('auth.jwt')->group(function () {
     Route::prefix('users')->group(function () {
-        Route::get('/', [Controllers\UsersController::class, 'index'])->middleware('roles:ADMIN_SYSTEM,COORDINATOR,KAPRODI');
-        Route::get('/dosen', [Controllers\UsersController::class, 'dosen'])->middleware('roles:ADMIN_SYSTEM,COORDINATOR,KAPRODI');
+        Route::get('/', [Controllers\UsersController::class, 'index'])->middleware('roles:ADMIN_SYSTEM,COORDINATOR,KAPRODI,DEKAN');
+        Route::get('/dosen', [Controllers\UsersController::class, 'dosen'])->middleware('roles:ADMIN_SYSTEM,COORDINATOR,KAPRODI,DEKAN');
         Route::post('/import', [Controllers\UsersController::class, 'importCsv'])->middleware('roles:ADMIN_SYSTEM');
         Route::post('/periode-sync', [Controllers\UsersController::class, 'syncPeriode'])->middleware('roles:ADMIN_SYSTEM');
         Route::get('/{id}', [Controllers\UsersController::class, 'show'])->middleware('roles:ADMIN_SYSTEM,COORDINATOR,KAPRODI');
@@ -68,7 +68,7 @@ Route::middleware('auth.jwt')->group(function () {
 
     // Dosen (nama saja, tanpa mata kuliah atau jadwal)
     Route::prefix('dosen')->group(function () {
-        Route::get('/', [Controllers\DosenController::class, 'index'])->middleware('roles:ADMIN_SYSTEM,COORDINATOR,KAPRODI');
+        Route::get('/', [Controllers\DosenController::class, 'index'])->middleware('roles:ADMIN_SYSTEM,COORDINATOR,KAPRODI,DEKAN');
         Route::post('/', [Controllers\DosenController::class, 'store'])->middleware('roles:ADMIN_SYSTEM,COORDINATOR');
         Route::put('/{id}', [Controllers\DosenController::class, 'update'])->middleware('roles:ADMIN_SYSTEM,COORDINATOR');
         Route::delete('/{id}', [Controllers\DosenController::class, 'destroy'])->middleware('roles:ADMIN_SYSTEM,COORDINATOR');
@@ -98,7 +98,7 @@ Route::middleware('auth.jwt')->group(function () {
 
 // ── Courses ─────────────────────────────────────────────────────────────────
 Route::middleware('auth.jwt')->prefix('courses')->group(function () {
-    Route::get('/', [Controllers\CoursesController::class, 'index'])->middleware('roles:ADMIN_SYSTEM,COORDINATOR,KAPRODI');
+    Route::get('/', [Controllers\CoursesController::class, 'index'])->middleware('roles:ADMIN_SYSTEM,COORDINATOR,KAPRODI,DEKAN');
     Route::post('/personel', [Controllers\CoursesController::class, 'createPersonel'])->middleware('roles:ADMIN_SYSTEM,COORDINATOR');
     Route::post('/', [Controllers\CoursesController::class, 'store'])->middleware('roles:ADMIN_SYSTEM,COORDINATOR');
     Route::get('/{id}', [Controllers\CoursesController::class, 'show'])->middleware('roles:ADMIN_SYSTEM,COORDINATOR,KAPRODI');
@@ -111,7 +111,7 @@ Route::middleware('auth.jwt')->prefix('courses')->group(function () {
 
 // ── Bookings ────────────────────────────────────────────────────────────────
 Route::middleware('auth.jwt')->prefix('bookings')->group(function () {
-    Route::get('/', [Controllers\BookingsController::class, 'index'])->middleware('roles:ADMIN_SYSTEM,COORDINATOR,INSTRUKTUR');
+    Route::get('/', [Controllers\BookingsController::class, 'index'])->middleware('roles:ADMIN_SYSTEM,COORDINATOR,INSTRUKTUR,DEKAN');
     Route::get('/availability/check', [Controllers\BookingsController::class, 'checkAvailability'])->middleware('roles:ADMIN_SYSTEM,COORDINATOR,INSTRUKTUR');
     Route::get('/{id}', [Controllers\BookingsController::class, 'show'])->middleware('roles:ADMIN_SYSTEM,COORDINATOR,INSTRUKTUR');
     Route::post('/', [Controllers\BookingsController::class, 'store'])->middleware('roles:ADMIN_SYSTEM,COORDINATOR,INSTRUKTUR');
@@ -123,7 +123,7 @@ Route::middleware('auth.jwt')->prefix('bookings')->group(function () {
 
 // ── Issues ──────────────────────────────────────────────────────────────────
 Route::middleware('auth.jwt')->prefix('issues')->group(function () {
-    Route::get('/', [Controllers\IssuesController::class, 'index'])->middleware('roles:ADMIN_SYSTEM,COORDINATOR,INSTRUKTUR,KAPRODI');
+    Route::get('/', [Controllers\IssuesController::class, 'index'])->middleware('roles:ADMIN_SYSTEM,COORDINATOR,INSTRUKTUR,KAPRODI,DEKAN');
     Route::post('/', [Controllers\IssuesController::class, 'store'])->middleware('roles:ADMIN_SYSTEM,COORDINATOR,INSTRUKTUR');
     Route::get('/{id}', [Controllers\IssuesController::class, 'show'])->middleware('roles:ADMIN_SYSTEM,COORDINATOR,INSTRUKTUR,KAPRODI');
     Route::patch('/{id}/verify', [Controllers\IssuesController::class, 'verify'])->middleware('roles:ADMIN_SYSTEM,COORDINATOR');
@@ -133,7 +133,7 @@ Route::middleware('auth.jwt')->prefix('issues')->group(function () {
 
 // ── Inventory ───────────────────────────────────────────────────────────────
 Route::middleware('auth.jwt')->prefix('inventory')->group(function () {
-    Route::get('/', [Controllers\InventoryController::class, 'index'])->middleware('roles:ADMIN_SYSTEM,COORDINATOR,INSTRUKTUR');
+    Route::get('/', [Controllers\InventoryController::class, 'index'])->middleware('roles:ADMIN_SYSTEM,COORDINATOR,INSTRUKTUR,DEKAN');
     Route::get('/summary', [Controllers\InventoryController::class, 'summary'])->middleware('roles:ADMIN_SYSTEM,COORDINATOR');
     Route::post('/import', [Controllers\InventoryController::class, 'importCsv'])->middleware('roles:ADMIN_SYSTEM');
     Route::get('/{id}', [Controllers\InventoryController::class, 'show'])->middleware('roles:ADMIN_SYSTEM,COORDINATOR,INSTRUKTUR');
@@ -171,6 +171,7 @@ Route::prefix('attendance')->group(function () {
         Route::post('/admin/adjust', [Controllers\AttendanceController::class, 'adminAdjust'])->middleware('roles:ADMIN_SYSTEM');
 
         Route::get('/kaprodi/recap', [Controllers\AttendanceController::class, 'kaprodiRecap'])->middleware('roles:KAPRODI');
+        Route::get('/dekan/recap', [Controllers\AttendanceController::class, 'dekanRecap'])->middleware('roles:DEKAN');
         Route::post('/kaprodi/validate', [Controllers\AttendanceController::class, 'kaprodiValidate'])->middleware('roles:KAPRODI');
         Route::post('/kaprodi/validate-session', [Controllers\AttendanceController::class, 'kaprodiValidateSession'])->middleware('roles:KAPRODI');
 

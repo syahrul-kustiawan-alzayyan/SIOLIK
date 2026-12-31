@@ -185,6 +185,17 @@ class AttendanceController extends Controller
         );
     }
 
+    /** @see AttendanceController.dekanRecap */
+    public function dekanRecap(Request $request)
+    {
+        return $this->svc->dekanRecap(
+            [
+                'periodeId' => $request->query('periodeId'),
+            ],
+            $this->actor($request) ?? [],
+        );
+    }
+
     /** @see AttendanceController.kaprodiValidate */
     public function kaprodiValidate(Request $request)
     {

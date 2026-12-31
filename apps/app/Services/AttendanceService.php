@@ -2422,6 +2422,360 @@ class AttendanceService
     }
 
     /**
+     * Rekap kehadiran untuk Dekan: seluruh prodi, tidak terikat satu prodi.
+     * Data instruktur dan asisten dosen dari semua prodi digabung.
+     */
+    public function dekanRecap(array $q, array $actor)
+    {
+        $periodeId = $q['periodeId'] ?? null;
+
+        $prodis = Prodi::query()->whereNull('deletedAt')->orderBy('nama', 'asc')->get(['id', 'nama']);
+
+        $prodiList = [];
+        $grandTotal = [
+            'mataKuliah' => 0,
+            'mataKuliahTercatat' => 0,
+            'kelas' => 0,
+            'kelasTercatat' => 0,
+            'pertemuan' => 0,
+            'total' => 0,
+            'hadir' => 0,
+            'tidakHadir' => 0,
+            'kaprodiValidated' => 0,
+            'siapInsentif' => 0,
+        ];
+
+        foreach ($prodis as $prodi) {
+            $prodiId = $prodi->id;
+
+            $courses = MataKuliah::query()
+                ->whereNull('deletedAt')
+                ->where('prodiId', $prodiId)
+                ->when($periodeId, fn ($x, $p) => $x->where('periodeId', $p))
+                ->with([
+                    'schedules' => fn ($x) => $x
+                        ->whereNull('deletedAt')
+                        ->where('status', 'AKTIF')
+                        ->when($periodeId, fn ($y, $p) => $y->where('periodeId', $p))
+                        ->select(['kelas'])
+                        ->orderBy('kelas', 'asc'),
+                ])
+                ->orderBy('kode', 'asc')
+                ->get(['id', 'kode', 'nama', 'instrukturId', 'asistenNama']);
+
+            $courseIds = $courses->pluck('id')->all();
+            $rows = collect();
+            if (count($courseIds) > 0) {
+                $rows = Attendance::query()
+                    ->whereNull('deletedAt')
+                    ->where('qrTokenScanned', 'INSTRUKTUR_SESSION')
+                    ->whereHas('sesi', fn ($x) => $x->whereIn('mataKuliahId', $courseIds))
+                    ->when($periodeId, fn ($x, $p) => $x->where('periodeId', $p))
+                    ->with([
+                        'sesi' => fn ($x) => $x
+                            ->select(['id', 'mataKuliahId', 'kelas', 'jamMulai', 'jamSelesai'])
+                            ->with(['lab' => fn ($y) => $y->select(['id', 'kode'])]),
+                        'user' => fn ($x) => $x->select(['id', 'nama', 'email', 'role', 'subRoles']),
+                    ])
+                    ->orderByDesc('tanggal')
+                    ->orderByDesc('pertemuanKe')
+                    ->orderByDesc('scannedAt')
+                    ->get();
+            }
+
+            $userIds = [];
+            foreach ($courses as $c) {
+                if ($c->instrukturId) {
+                    $userIds[$c->instrukturId] = true;
+                }
+            }
+            foreach ($rows as $a) {
+                if ($a->correctedBy) {
+                    $userIds[$a->correctedBy] = true;
+                }
+            }
+            $userById = [];
+            if ($userIds) {
+                $users = User::query()
+                    ->whereIn('id', array_keys($userIds))
+                    ->get(['id', 'nama', 'email']);
+                foreach ($users as $u) {
+                    $userById[$u->id] = ['id' => $u->id, 'nama' => $u->nama, 'email' => $u->email];
+                }
+            }
+            $namaOf = function (?string $id) use ($userById) {
+                if (! $id) return '—';
+                $nama = $userById[$id]['nama'] ?? '';
+                return $nama !== '' ? $nama : '—';
+            };
+
+            $emptyClass = function (string $courseId, string $kelas): array {
+                return [
+                    'key' => $courseId.'|'.$kelas,
+                    'kelas' => $kelas,
+                    'total' => 0,
+                    'hadir' => 0,
+                    'tidakHadir' => 0,
+                    'validated' => 0,
+                    'kaprodiValidated' => 0,
+                    'siapInsentif' => 0,
+                    'lastTanggal' => null,
+                    'sessions' => [],
+                ];
+            };
+
+            $byCourse = [];
+            foreach ($courses as $c) {
+                $classes = [];
+                foreach ($c->schedules as $s) {
+                    $kelas = ($s->kelas ?: '—');
+                    $classes[$c->id.'|'.$kelas] = $emptyClass($c->id, $kelas);
+                }
+                if (count($classes) === 0) {
+                    $classes[$c->id.'|—'] = $emptyClass($c->id, '—');
+                }
+                $byCourse[$c->id] = [
+                    'id' => $c->id,
+                    'kode' => $c->kode,
+                    'nama' => $c->nama,
+                    'instruktur' => $c->instrukturId ? ['id' => $c->instrukturId, 'nama' => $namaOf($c->instrukturId)] : null,
+                    'asisten' => array_map(fn ($nama) => ['id' => $nama, 'nama' => $nama], $c->asistenNama ?? []),
+                    'total' => 0,
+                    'hadir' => 0,
+                    'tidakHadir' => 0,
+                    'validated' => 0,
+                    'kaprodiValidated' => 0,
+                    'siapInsentif' => 0,
+                    'lastTanggal' => null,
+                    'classes' => $classes,
+                ];
+            }
+
+            foreach ($rows as $a) {
+                $courseId = $a->sesi?->mataKuliahId;
+                if (! $courseId || ! isset($byCourse[$courseId])) {
+                    continue;
+                }
+
+                $kelas = ($a->sesi->kelas ?: '—');
+                $classKey = $courseId.'|'.$kelas;
+                if (! isset($byCourse[$courseId]['classes'][$classKey])) {
+                    $byCourse[$courseId]['classes'][$classKey] = $emptyClass($courseId, $kelas);
+                }
+
+                $tanggal = $a->tanggal ? Time::isoDate($a->tanggal) : null;
+                $sessionKey = $a->sesiId.'|'.$kelas.'|'.($tanggal ?? '-').'|'.($a->pertemuanKe ?? 0);
+                if (! isset($byCourse[$courseId]['classes'][$classKey]['sessions'][$sessionKey])) {
+                    $byCourse[$courseId]['classes'][$classKey]['sessions'][$sessionKey] = [
+                        'key' => $sessionKey,
+                        'sesiId' => $a->sesiId,
+                        'tanggal' => $tanggal,
+                        'pertemuanKe' => $a->pertemuanKe,
+                        'kelas' => $kelas,
+                        'labKode' => $a->sesi?->lab?->kode ?? null,
+                        'jamMulai' => $a->sesi?->jamMulai,
+                        'jamSelesai' => $a->sesi?->jamSelesai,
+                        'materi' => $a->materi,
+                        'dicatatOleh' => $namaOf($a->correctedBy),
+                        'total' => 0,
+                        'hadir' => 0,
+                        'tidakHadir' => 0,
+                        'validated' => 0,
+                        'kaprodiValidated' => 0,
+                        'siapInsentif' => 0,
+                        'members' => [],
+                    ];
+                }
+
+                $peran = PeranPengajar::peran($a->user);
+                $isAsisten = ! $a->userId && $a->asistenNama;
+                $kaprodiValidated = (bool) $a->kaprodiValidatedAt;
+                $siapInsentif = $a->status === 'HADIR' && (bool) $a->validatedAt && $kaprodiValidated;
+                $byCourse[$courseId]['classes'][$classKey]['sessions'][$sessionKey]['members'][] = [
+                    'id' => $isAsisten ? $a->asistenNama : $a->userId,
+                    'attendanceId' => $a->id,
+                    'nama' => $isAsisten ? $a->asistenNama : ($a->user?->nama ?? null),
+                    'peran' => $peran === 'INSTRUKTUR' ? 'Instruktur' : 'Asisten dosen',
+                    'status' => $a->status,
+                    'validated' => (bool) $a->validatedAt,
+                    'kaprodiValidated' => $kaprodiValidated,
+                ];
+
+                foreach ([
+                    [$courseId, null, null],
+                    [$courseId, $classKey, null],
+                    [$courseId, $classKey, $sessionKey],
+                ] as [$cid, $ck, $sk]) {
+                    $target = &$byCourse[$cid];
+                    if ($ck !== null) {
+                        $target = &$target['classes'][$ck];
+                    }
+                    if ($sk !== null) {
+                        $target = &$target['sessions'][$sk];
+                    }
+                    $target['total'] += 1;
+                    if ($a->status === 'HADIR') {
+                        $target['hadir'] += 1;
+                    }
+                    if ($a->status === 'TIDAK_HADIR') {
+                        $target['tidakHadir'] += 1;
+                    }
+                    if ($a->validatedAt) {
+                        $target['validated'] += 1;
+                    }
+                    if ($kaprodiValidated) {
+                        $target['kaprodiValidated'] += 1;
+                    }
+                    if ($siapInsentif) {
+                        $target['siapInsentif'] += 1;
+                    }
+                    unset($target);
+                }
+
+                if ($tanggal) {
+                    foreach ([[$courseId, null], [$courseId, $classKey]] as [$cid, $ck]) {
+                        $bucket = &$byCourse[$cid];
+                        if ($ck !== null) {
+                            $bucket = &$bucket['classes'][$ck];
+                        }
+                        if (! $bucket['lastTanggal'] || $tanggal > $bucket['lastTanggal']) {
+                            $bucket['lastTanggal'] = $tanggal;
+                        }
+                        unset($bucket);
+                    }
+                }
+            }
+
+            // Sort members: instruktur before asisten
+            foreach ($byCourse as $cid => $course) {
+                foreach ($course['classes'] as $ck => $class) {
+                    foreach ($class['sessions'] as $sk => $session) {
+                        $byCourse[$cid]['classes'][$ck]['sessions'][$sk]['members'] =
+                            $this->sortPengajar($session['members']);
+                    }
+                }
+            }
+
+            $sortSessions = function (array $sessions): array {
+                usort($sessions, function ($a, $b) {
+                    $byDate = strcmp((string) ($b['tanggal'] ?? ''), (string) ($a['tanggal'] ?? ''));
+                    return $byDate
+                        ?: (((int) ($b['pertemuanKe'] ?? 0)) - ((int) ($a['pertemuanKe'] ?? 0)))
+                        ?: strcmp((string) $a['kelas'], (string) $b['kelas']);
+                });
+                return $sessions;
+            };
+
+            $courseList = [];
+            foreach ($byCourse as $c) {
+                $classes = [];
+                foreach ($c['classes'] as $k) {
+                    $sessions = $sortSessions(array_values($k['sessions']));
+                    $classes[] = [
+                        'key' => $k['key'],
+                        'kelas' => $k['kelas'],
+                        'total' => $k['total'],
+                        'hadir' => $k['hadir'],
+                        'tidakHadir' => $k['tidakHadir'],
+                        'validated' => $k['validated'],
+                        'kaprodiValidated' => $k['kaprodiValidated'],
+                        'siapInsentif' => $k['siapInsentif'],
+                        'lastTanggal' => $k['lastTanggal'],
+                        'pertemuanCount' => count($sessions),
+                        'hadirRate' => $k['total'] ? (int) round(($k['hadir'] / $k['total']) * 100) : 0,
+                        'sessions' => $sessions,
+                    ];
+                }
+                usort($classes, fn ($a, $b) => strnatcmp((string) $a['kelas'], (string) $b['kelas']));
+                $pertemuanCount = array_sum(array_column($classes, 'pertemuanCount'));
+                $allSessions = [];
+                foreach ($classes as $k) {
+                    foreach ($k['sessions'] as $s) {
+                        $allSessions[] = $s;
+                    }
+                }
+                $courseList[] = [
+                    'id' => $c['id'],
+                    'kode' => $c['kode'],
+                    'nama' => $c['nama'],
+                    'instruktur' => $c['instruktur'],
+                    'asisten' => $c['asisten'],
+                    'total' => $c['total'],
+                    'hadir' => $c['hadir'],
+                    'tidakHadir' => $c['tidakHadir'],
+                    'validated' => $c['validated'],
+                    'kaprodiValidated' => $c['kaprodiValidated'],
+                    'siapInsentif' => $c['siapInsentif'],
+                    'lastTanggal' => $c['lastTanggal'],
+                    'classes' => $classes,
+                    'kelasCount' => count($classes),
+                    'kelasTercatat' => count(array_filter($classes, fn ($k) => $k['pertemuanCount'] > 0)),
+                    'pertemuanCount' => $pertemuanCount,
+                    'hadirRate' => $c['total'] ? (int) round(($c['hadir'] / $c['total']) * 100) : 0,
+                    'sessions' => $allSessions,
+                    'prodiId' => $prodiId,
+                    'prodiNama' => $prodi->nama,
+                ];
+            }
+
+            $summary = [
+                'mataKuliah' => count($courseList),
+                'mataKuliahTercatat' => 0,
+                'kelas' => 0,
+                'kelasTercatat' => 0,
+                'pertemuan' => 0,
+                'total' => 0,
+                'hadir' => 0,
+                'tidakHadir' => 0,
+                'kaprodiValidated' => 0,
+                'siapInsentif' => 0,
+            ];
+            foreach ($courseList as $c) {
+                $summary['mataKuliahTercatat'] += $c['pertemuanCount'] ? 1 : 0;
+                $summary['kelas'] += count($c['classes']);
+                $summary['kelasTercatat'] += count(array_filter($c['classes'], fn ($k) => $k['pertemuanCount']));
+                $summary['pertemuan'] += $c['pertemuanCount'];
+                $summary['total'] += $c['total'];
+                $summary['hadir'] += $c['hadir'];
+                $summary['tidakHadir'] += $c['tidakHadir'];
+                $summary['kaprodiValidated'] += $c['kaprodiValidated'];
+                $summary['siapInsentif'] += $c['siapInsentif'];
+            }
+            $summary['hadirRate'] = $summary['total']
+                ? round(($summary['hadir'] / $summary['total']) * 1000) / 10
+                : 0;
+
+            $prodiList[] = [
+                'id' => $prodi->id,
+                'nama' => $prodi->nama,
+                'summary' => $summary,
+                'courses' => $courseList,
+            ];
+
+            // Grand total
+            $grandTotal['mataKuliah'] += $summary['mataKuliah'];
+            $grandTotal['mataKuliahTercatat'] += $summary['mataKuliahTercatat'];
+            $grandTotal['kelas'] += $summary['kelas'];
+            $grandTotal['kelasTercatat'] += $summary['kelasTercatat'];
+            $grandTotal['pertemuan'] += $summary['pertemuan'];
+            $grandTotal['total'] += $summary['total'];
+            $grandTotal['hadir'] += $summary['hadir'];
+            $grandTotal['tidakHadir'] += $summary['tidakHadir'];
+            $grandTotal['kaprodiValidated'] += $summary['kaprodiValidated'];
+            $grandTotal['siapInsentif'] += $summary['siapInsentif'];
+        }
+
+        $grandTotal['hadirRate'] = $grandTotal['total']
+            ? round(($grandTotal['hadir'] / $grandTotal['total']) * 1000) / 10
+            : 0;
+
+        return [
+            'prodis' => $prodiList,
+            'summary' => $grandTotal,
+        ];
+    }
+
+    /**
      * @see AttendanceService.manual
      */
     public function manual(string $sesiId, string $userId, string $status, string $reason, string $actorId, ?string $tanggal = null)

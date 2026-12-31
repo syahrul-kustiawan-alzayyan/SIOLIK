@@ -28,6 +28,7 @@ const DEMO_ROLES = [
   { id: "koordinator", label: "Koordinator", email: "koordinator@labops.local", pass: "koord123" },
   { id: "kaprodi-tif", label: "Kaprodi TIF", email: "kaprodi-tif@labops.local", pass: "kaprodi123" },
   { id: "kaprodi-sis", label: "Kaprodi SIS", email: "kaprodi-sis@labops.local", pass: "kaprodi123" },
+  { id: "dekan", label: "Dekan", email: "dekan@labops.local", pass: "dekan123" },
 ] as const;
 
 export default function LoginPage() {
@@ -60,6 +61,7 @@ export default function LoginPage() {
         }
         if (me?.user?.role === "COORDINATOR") fallback = "/koordinator";
         else if (me?.user?.role === "KAPRODI") fallback = "/kaprodi";
+        else if (me?.user?.role === "DEKAN") fallback = "/dashboard";
         else if (me?.user?.role === "INSTRUKTUR") fallback = "/instruktur";
       } catch {
         /* tetap arahkan ke dasbor umum bila sesi belum terbaca */
