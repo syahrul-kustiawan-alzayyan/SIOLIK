@@ -1,9 +1,9 @@
-/* Font tema komputer laboratorium — JetBrains Mono, unik bukan AI slop */
-@import url('https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700&display=swap');
+/* Font tema komputer laboratorium — Fira Sans untuk teks, JetBrains Mono untuk kode, unik bukan AI slop */
+@import url('https://fonts.googleapis.com/css2?family=Fira+Sans:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600;700&display=swap');
 
 :root {
-  --font-display: "JetBrains Mono", "Segoe UI", system-ui, sans-serif;
-  --font-body: "JetBrains Mono", "Segoe UI", system-ui, sans-serif;
+  --font-display: "Fira Sans", "Segoe UI", system-ui, sans-serif;
+  --font-body: "Fira Sans", "Segoe UI", system-ui, sans-serif;
   --font-mono: "JetBrains Mono", "Courier New", monospace;
 }
 
