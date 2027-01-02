@@ -180,6 +180,7 @@ export default function ReportsPage() {
     <>
       <div className="page-header">
         <div>
+          <p className="hero-eyebrow">Wawasan operasional</p>
           <h1 className="page-title">Laporan & Analitik</h1>
           <p className="page-subtitle">Ringkasan operasional laboratorium untuk koordinator dan pimpinan program studi.</p>
         </div>

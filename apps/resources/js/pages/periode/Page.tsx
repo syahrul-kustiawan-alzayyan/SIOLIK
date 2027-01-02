@@ -120,6 +120,7 @@ export default function PeriodePage() {
     <>
       <div className="page-header">
         <div>
+          <p className="hero-eyebrow">Manajemen akademik</p>
           <h1 className="page-title">Periode</h1>
           <p className="page-subtitle">
             Kelola periode akademik. Periode berjalan (status aktif dan rentang tanggal hari ini)

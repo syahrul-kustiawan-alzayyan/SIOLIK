@@ -156,6 +156,7 @@ export default function SchedulesPage() {
     <>
       <div className="page-header">
         <div>
+          <p className="hero-eyebrow">Operasi laboratorium</p>
           <h1 className="page-title">Jadwal Lab</h1>
           <p className="page-subtitle">
             Peta penggunaan lab per jam, praktikum rutin, dan kegiatan khusus.

@@ -339,6 +339,7 @@ export default function UsersPage() {
     <>
       <div className="page-header usr-header">
         <div>
+          <p className="hero-eyebrow">Manajemen data</p>
           <h1 className="page-title">Pengguna</h1>
           <p className="page-subtitle">
             Kelola akun sistem: admin, koordinator, kaprodi, dan instruktur. Akun instruktur mengikuti status periodenya secara otomatis.

@@ -296,26 +296,32 @@ export default function AdminAttendancePage() {
 
   if (loading) {
     return (
-      <div className="content">
+      <>
         <div className="page-header">
-          <h1 className="page-title">Admin Absensi</h1>
-          <p className="page-subtitle">Dashboard kehadiran instruktur dan asisten dosen per mata kuliah.</p>
+          <div>
+            <p className="hero-eyebrow">Wawasan kehadiran</p>
+            <h1 className="page-title">Admin Absensi</h1>
+            <p className="page-subtitle">Dashboard kehadiran instruktur dan asisten dosen per mata kuliah.</p>
+          </div>
         </div>
         <div className="empty" style={{ padding: 60, textAlign: "center" }}>
           <div className="skeleton" style={{ height: 300, borderRadius: 14, margin: "0 auto", maxWidth: 400 }} />
         </div>
-      </div>
+      </>
     );
   }
 
   if (msg) {
     return (
-      <div className="content">
+      <>
         <div className="page-header">
-          <h1 className="page-title">Admin Absensi</h1>
+          <div>
+            <p className="hero-eyebrow">Wawasan kehadiran</p>
+            <h1 className="page-title">Admin Absensi</h1>
+          </div>
         </div>
         <div className={`alert alert-${msg.type}`}>{msg.text}</div>
-      </div>
+      </>
     );
   }
 
@@ -336,9 +342,10 @@ export default function AdminAttendancePage() {
     const sesiTotal = riwayat.length;
 
     return (
-      <div className="content">
+      <>
         <div className="page-header">
           <div>
+            <p className="hero-eyebrow">Wawasan kehadiran</p>
             <h1 className="page-title">Detail Absensi</h1>
             <p className="page-subtitle">
               Kehadiran instruktur dan asisten dosen per pertemuan untuk <strong>{courseDetail.nama}</strong>.
@@ -547,8 +554,8 @@ export default function AdminAttendancePage() {
                       </span>
                       <span className="adm-session-count">{hadir}/{session.members.length} hadir</span>
                       <span className="adm-session-badges">
-                        <span className={`badge ${km ? "badge-success" : "badge-muted"}`}>{km ? "KM ✓" : "KM —"}</span>
-                        <span className={`badge ${kaprodi ? "badge-success" : "badge-muted"}`}>{kaprodi ? "Kaprodi ✓" : "Kaprodi —"}</span>
+                        <span className={`badge ${km ? "badge-success" : "badge-muted"}`}>{km ? "KM ✓" : "KM -"}</span>
+                        <span className={`badge ${kaprodi ? "badge-success" : "badge-muted"}`}>{kaprodi ? "Kaprodi ✓" : "Kaprodi -"}</span>
                       </span>
                     </summary>
                     <div className="adm-session-body">
@@ -560,15 +567,16 @@ export default function AdminAttendancePage() {
             </div>
           )}
         </div>
-      </div>
+      </>
     );
   }
 
   // Admin dashboard view
   return (
-    <div className="content">
+    <>
       <div className="page-header">
         <div>
+          <p className="hero-eyebrow">Wawasan kehadiran</p>
           <h1 className="page-title">Admin Absensi</h1>
           <p className="page-subtitle">
             Pantau kehadiran instruktur dan asisten dosen per mata kuliah. Klik mata kuliah untuk lihat detail per pertemuan.
@@ -700,6 +708,6 @@ export default function AdminAttendancePage() {
           </div>
         )}
       </div>
-    </div>
+    </>
   );
 }

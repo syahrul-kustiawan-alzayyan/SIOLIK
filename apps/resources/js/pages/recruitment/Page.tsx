@@ -356,7 +356,7 @@ export default function RecruitmentPage() {
     }));
     const safeMk = String(g.mataKuliah).replace(/[^\w\s-]/gi, "_").trim();
     void downloadExcel(`lamaran-${safeMk}.xlsx`, rows, {
-      title: `Lamaran Asisten — ${g.mataKuliah}`,
+      title: `Lamaran Asisten - ${g.mataKuliah}`,
       subtitle: `${rows.length} pelamar · diunduh ${new Date().toLocaleDateString("id-ID")}`,
       columns: [
         { key: "Nama Pelamar", header: "Nama Pelamar", width: 28 },
@@ -515,6 +515,7 @@ export default function RecruitmentPage() {
     <>
       <div className="page-header">
         <div>
+          <p className="hero-eyebrow">Manajemen pengajar</p>
           <h1 className="page-title">Rekrutmen Asisten</h1>
           <p className="page-subtitle">Periode, lamaran, dan tahapan seleksi instruktur serta asisten dosen.</p>
         </div>

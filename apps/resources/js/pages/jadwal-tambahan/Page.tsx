@@ -175,6 +175,7 @@ export default function JadwalTambahanPage() {
     <>
       <div className="page-header">
         <div>
+          <p className="hero-eyebrow">Operasi jadwal</p>
           <h1 className="page-title">Jadwal Tambahan</h1>
           <p className="page-subtitle">
             {isCoord

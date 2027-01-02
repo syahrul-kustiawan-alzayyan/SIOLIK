@@ -528,7 +528,7 @@ export default function MatakuliahSayaPage() {
               <div className="imd-stat">
                 <span className="imd-stat-label">Kehadiran</span>
                 <strong className="imd-stat-value">
-                  {detailStat?.total ? `${detailPct}%` : "—"}
+                  {detailStat?.total ? `${detailPct}%` : "-"}
                 </strong>
               </div>
               <div className="imd-stat">

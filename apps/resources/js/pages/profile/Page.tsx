@@ -95,6 +95,7 @@ export default function ProfilePage() {
     <>
       <div className="page-header">
         <div>
+          <p className="hero-eyebrow">Akun saya</p>
           <h1 className="page-title">Profil saya</h1>
           <p className="page-subtitle">
             Lihat data akun Anda, ubah nama tampilan/username, dan perbarui kata sandi.

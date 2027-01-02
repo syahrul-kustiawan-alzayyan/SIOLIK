@@ -104,6 +104,7 @@ export default function AuditPage() {
     <>
       <div className="page-header">
         <div>
+          <p className="hero-eyebrow">Wawasan sistem</p>
           <h1 className="page-title">Jejak Audit</h1>
           <p className="page-subtitle">Catatan 100 aktivitas terakhir: siapa melakukan apa, pada objek mana, dan kapan.</p>
         </div>

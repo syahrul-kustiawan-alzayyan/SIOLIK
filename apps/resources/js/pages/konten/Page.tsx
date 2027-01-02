@@ -270,6 +270,7 @@ export default function KontenPage() {
       <>
         <div className="page-header">
           <div>
+            <p className="hero-eyebrow">Konten publik</p>
             <h1 className="page-title">Konten</h1>
             <p className="page-subtitle">Memuat konten halaman publikâ€¦</p>
           </div>
@@ -284,6 +285,7 @@ export default function KontenPage() {
     <>
       <div className="page-header">
         <div>
+          <p className="hero-eyebrow">Konten publik</p>
           <h1 className="page-title">{isCoordinator ? "Prestasi Mahasiswa" : "Konten"}</h1>
           <p className="page-subtitle">
             {isCoordinator

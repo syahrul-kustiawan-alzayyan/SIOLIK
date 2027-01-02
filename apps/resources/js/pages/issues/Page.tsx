@@ -247,6 +247,7 @@ export default function IssuesPage() {
     <>
       <div className="page-header">
         <div>
+          <p className="hero-eyebrow">Operasi laboratorium</p>
           <h1 className="page-title">Kendala Lab</h1>
           <p className="page-subtitle">
             Setiap laporan menjadi tiket bernomor dengan penanggung jawab, riwayat status, dan tenggat penanganan.

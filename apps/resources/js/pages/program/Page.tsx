@@ -399,6 +399,7 @@ export default function ProgramManagePage() {
     <>
       <div className="page-header">
         <div>
+          <p className="hero-eyebrow">Konten publik</p>
           <h1 className="page-title">Program & Kegiatan</h1>
           <p className="page-subtitle">
             Kelola program fakultas, foto, field pendaftaran dinamis, dan lihat daftar pendaftar

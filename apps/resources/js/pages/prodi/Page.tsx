@@ -111,6 +111,7 @@ export default function ProdiPage() {
     <>
       <div className="page-header">
         <div>
+          <p className="hero-eyebrow">Wawasan pimpinan</p>
           <h1 className="page-title">Dasbor Prodi</h1>
           <p className="page-subtitle">Pandangan pimpinan atas pemanfaatan lab, kehadiran praktikum, dan kendala yang terbuka.</p>
         </div>

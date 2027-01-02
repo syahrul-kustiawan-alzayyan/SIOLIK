@@ -78,6 +78,7 @@ export default function NotificationsPage() {
     <>
       <div className="page-header">
         <div>
+          <p className="hero-eyebrow">Kabar operasional</p>
           <h1 className="page-title">Notifikasi</h1>
           <p className="page-subtitle">Kabar operasional terbaru: keputusan peminjaman, penugasan kendala, dan status lamaran.</p>
         </div>

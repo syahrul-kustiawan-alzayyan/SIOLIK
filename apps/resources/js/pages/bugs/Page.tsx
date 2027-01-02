@@ -155,6 +155,7 @@ export default function BugsPage() {
     <>
       <div className="page-header">
         <div>
+          <p className="hero-eyebrow">Wawasan sistem</p>
           <h1 className="page-title">Pantau Bug Sistem</h1>
           <p className="page-subtitle">
             Catatan laporan error dan gangguan sistem. Hanya admin sistem yang dapat mengelola status bug.

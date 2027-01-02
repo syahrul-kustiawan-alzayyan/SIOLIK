@@ -350,6 +350,7 @@ export default function LabsPage() {
     <>
       <div className="page-header">
         <div>
+          <p className="hero-eyebrow">Data referensi</p>
           <h1 className="page-title">Manajemen Lab</h1>
           <p className="page-subtitle">Kapasitas, lokasi, dan status setiap laboratorium.</p>
         </div>

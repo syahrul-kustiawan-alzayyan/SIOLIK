@@ -120,6 +120,7 @@ export default function PengaturanPage() {
     <>
       <div className="page-header">
         <div>
+          <p className="hero-eyebrow">Konten publik</p>
           <h1 className="page-title">Pengaturan</h1>
           <p className="page-subtitle">
             Identitas dan kontak laboratorium. Perubahan tampil di beranda dan halaman informasi publik.

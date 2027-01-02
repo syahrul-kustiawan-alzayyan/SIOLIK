@@ -187,6 +187,7 @@ export default function AttendancePage() {
     <>
       <div className="page-header">
         <div>
+          <p className="hero-eyebrow">Operasi absensi</p>
           <h1 className="page-title">Absensi</h1>
           <p className="page-subtitle">
             Buka QR per sesi, kelola peserta, dan koreksi kehadiran dengan alasan tercatat.

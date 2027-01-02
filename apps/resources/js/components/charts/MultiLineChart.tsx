@@ -88,7 +88,7 @@ export function MultiLineChart({
               />
               {coords.map((c, i) => (
                 <circle key={i} cx={c.x} cy={c.y} r={3} fill={s.color} stroke="var(--surface)" strokeWidth={1.5}>
-                  <title>{`${s.label} — ${c.title ?? c.label}: ${c.value}${unit}`}</title>
+                  <title>{`${s.label} - ${c.title ?? c.label}: ${c.value}${unit}`}</title>
                 </circle>
               ))}
             </g>

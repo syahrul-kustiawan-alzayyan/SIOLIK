@@ -246,6 +246,7 @@ export default function BookingsPage() {
     <>
       <div className="page-header">
         <div>
+          <p className="hero-eyebrow">Operasi laboratorium</p>
           <h1 className="page-title">Peminjaman Lab</h1>
           <p className="page-subtitle">
             {isCoord

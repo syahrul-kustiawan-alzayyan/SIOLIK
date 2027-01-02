@@ -168,7 +168,7 @@ export default function ValidateAttendancePage() {
       <PublicPageHero
         eyebrow="Kehadiran praktikum"
         title="Validasi KM kelas"
-        note="Halaman ini dibuka oleh KM kelas saat memindai QR sesi dari instruktur. Tidak perlu masuk — periksa daftar tim, lalu konfirmasi kehadiran."
+        note="Halaman ini dibuka oleh KM kelas saat memindai QR sesi dari instruktur. Tidak perlu masuk, cukup periksa daftar tim, lalu konfirmasi kehadiran."
       >
         <span className="badge badge-plain">
           <Icon name="shield" size={12} /> Tanpa login
