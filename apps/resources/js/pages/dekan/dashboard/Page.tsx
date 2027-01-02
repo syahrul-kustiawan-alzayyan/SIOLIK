@@ -4,16 +4,22 @@ import { useCallback, useEffect, useState } from "react";
 import { Link } from "@inertiajs/react";
 import { api, withPeriode } from "@/lib/api";
 import { Icon } from "@/components/Icon";
-
-const HARI = ["Minggu", "Senin", "Selasa", "Rabu", "Kamis", "Jumat", "Sabtu"];
-
-const STATUS_BOOKING: Record<string, string> = {
-  DIAJUKAN: "Diajukan",
-  DISETUJUI: "Disetujui",
-  DITOLAK: "Ditolak",
-  DIBATALKAN: "Dibatalkan",
-  SELESAI: "Selesai",
-};
+import { BarChart } from "@/components/charts/BarChart";
+import { ChartCard } from "@/components/charts/ChartCard";
+import { DonutGauge } from "@/components/charts/DonutGauge";
+import { MultiLineChart } from "@/components/charts/MultiLineChart";
+import { StackedBar } from "@/components/charts/StackedBar";
+import {
+  ISSUE_STATUS_LABEL,
+  URGENSI_LABEL,
+  bookingSegments,
+  inventoryRows,
+  inventorySegments,
+  issueStatusBars,
+  monthlyActivity,
+  scheduleByDayBars,
+  scheduleByLabBars,
+} from "@/lib/dekan-dashboard";
 
 function formatTanggal(value: string | null) {
   if (!value) return "-";
@@ -25,22 +31,28 @@ function formatTanggal(value: string | null) {
   });
 }
 
-type LabStat = { total: number; baik: number; perawatan: number; rusak: number };
+function urgencyBadge(urgensi: string) {
+  if (urgensi === "TINGGI") return "rate-poor";
+  if (urgensi === "SEDANG") return "rate-warn";
+  return "rate-good";
+}
 
-/** Halaman Dasbor Dekan: ringkasan operasi laboratorium (jadwal, peminjaman, kendala, inventaris). */
+function issueStatusBadge(status: string) {
+  if (status === "BARU") return "rate-poor";
+  if (status === "DIVERIFIKASI" || status === "DALAM_PENANGANAN") return "rate-warn";
+  if (status === "SELESAI") return "rate-good";
+  return "rate-muted";
+}
+
+/** Halaman Dasbor Dekan: ringkasan operasional laboratorium dengan visualisasi data. */
 export default function DekanDashboardPage() {
   const [loaded, setLoaded] = useState(false);
-  const [stats, setStats] = useState({
-    totalLabs: 0,
-    totalSchedules: 0,
-    pendingBookings: 0,
-    openIssues: 0,
-  });
+  const [labs, setLabs] = useState<any[]>([]);
   const [schedules, setSchedules] = useState<any[]>([]);
   const [bookings, setBookings] = useState<any[]>([]);
   const [issues, setIssues] = useState<any[]>([]);
-  const [labs, setLabs] = useState<any[]>([]);
   const [inventory, setInventory] = useState<any[]>([]);
+  const [updatedAt, setUpdatedAt] = useState("");
   const [msg, setMsg] = useState<string | null>(null);
 
   const load = useCallback(async () => {
@@ -50,31 +62,29 @@ export default function DekanDashboardPage() {
       const perQuery = new URLSearchParams(per as Record<string, string>).toString();
       const suffix = perQuery ? `&${perQuery}` : "";
 
-      const [labList, allSchedules, pendingBookings, openIssues, inventoryList] = await Promise.all([
-        api<any[]>("/labs").catch(() => []),
-        api<any[]>(`/schedules?limit=500${suffix}`).catch(() => []),
-        api<any[]>(`/bookings?status=DIAJUKAN&limit=500${suffix}`).catch(() => []),
-        api<any[]>(`/issues?status=BARU&limit=500${suffix}`).catch(() => []),
-        api<any[]>("/inventory").catch(() => []),
+      const [labList, scheduleList, bookingList, issueList, inventoryList] = await Promise.all([
+        api<any[]>("/labs"),
+        api<any[]>(`/schedules?limit=500${suffix}`),
+        api<any[]>(`/bookings?limit=500${suffix}`),
+        api<any[]>(`/issues?limit=500${suffix}`),
+        api<any[]>("/inventory"),
       ]);
 
-      const safeLabs = Array.isArray(labList) ? labList : [];
-      const safeSchedules = Array.isArray(allSchedules) ? allSchedules : [];
-      const safeBookings = Array.isArray(pendingBookings) ? pendingBookings : [];
-      const safeIssues = Array.isArray(openIssues) ? openIssues : [];
-      const safeInventory = Array.isArray(inventoryList) ? inventoryList : [];
-
-      setLabs(safeLabs);
-      setInventory(safeInventory);
-      setSchedules(safeSchedules.slice(0, 5));
-      setBookings(safeBookings.slice(0, 5));
-      setIssues(safeIssues.slice(0, 5));
-      setStats({
-        totalLabs: safeLabs.length,
-        totalSchedules: safeSchedules.length,
-        pendingBookings: safeBookings.length,
-        openIssues: safeIssues.length,
-      });
+      setLabs(Array.isArray(labList) ? labList : []);
+      setSchedules(Array.isArray(scheduleList) ? scheduleList : []);
+      setBookings(Array.isArray(bookingList) ? bookingList : []);
+      setIssues(Array.isArray(issueList) ? issueList : []);
+      setInventory(Array.isArray(inventoryList) ? inventoryList : []);
+      setUpdatedAt(
+        new Date().toLocaleString("id-ID", {
+          day: "2-digit",
+          month: "short",
+          year: "numeric",
+          hour: "2-digit",
+          minute: "2-digit",
+          timeZone: "Asia/Jakarta",
+        }),
+      );
     } catch (e: any) {
       setMsg(e?.message || "Tidak dapat memuat data dasbor.");
     } finally {
@@ -92,47 +102,105 @@ export default function DekanDashboardPage() {
     return () => window.removeEventListener("labops:periode-changed", handler);
   }, [load]);
 
-  const inventoryByLab: Record<string, LabStat> = {};
-  for (const item of inventory) {
-    const key = item.labId || "no-lab";
-    if (!inventoryByLab[key]) {
-      inventoryByLab[key] = { total: 0, baik: 0, perawatan: 0, rusak: 0 };
-    }
-    const row = inventoryByLab[key];
-    row.total += 1;
-    if (item.kondisi === "BAIK") row.baik += 1;
-    else if (item.kondisi === "PERLU_PERAWATAN") row.perawatan += 1;
-    else if (item.kondisi === "RUSAK") row.rusak += 1;
-  }
+  const activeLabs = labs.filter((lab) => lab.status === "AKTIF").length;
+  const pendingBookings = bookings.filter((booking) => booking.status === "DIAJUKAN");
+  const approvedBookings = bookings.filter((booking) => booking.status === "DISETUJUI").length;
+  const newIssues = issues.filter((issue) => issue.status === "BARU");
+  const openIssues = issues.filter((issue) => !["SELESAI", "DITOLAK"].includes(issue.status));
+  const highUrgencyIssues = openIssues.filter((issue) => issue.urgensi === "TINGGI").length;
+  const goodInventory = inventory.filter((item) => item.kondisi === "BAIK").length;
+  const goodRate = inventory.length ? Math.round((goodInventory / inventory.length) * 100) : 0;
+  const usedLabs = new Set(
+    schedules.map((schedule) => schedule.labId || schedule.lab?.id).filter(Boolean),
+  ).size;
+
+  const inventorySegs = inventorySegments(inventory);
+  const bookingSegs = bookingSegments(bookings);
+  const issueBars = issueStatusBars(issues);
+  const scheduleDayBars = scheduleByDayBars(schedules);
+  const scheduleLabBars = scheduleByLabBars(schedules);
+  const assetRows = inventoryRows(labs, inventory);
+  const activity = monthlyActivity(bookings, issues);
+  const recentBookings = pendingBookings.slice(0, 5);
+  const recentIssues = [...issues]
+    .sort((a, b) => String(b.createdAt || "").localeCompare(String(a.createdAt || "")))
+    .slice(0, 5);
+
+  const inventoryLegend = inventorySegs.map((segment) => ({
+    label: segment.label,
+    value: segment.value,
+    color: segment.color,
+  }));
+  const bookingLegend = bookingSegs.map((segment) => ({
+    label: segment.label,
+    value: segment.value,
+    color: segment.color,
+  }));
 
   if (!loaded) {
     return (
       <>
         <header className="page-header">
           <div>
+            <p className="hero-eyebrow">Ringkasan Operasional</p>
             <h1 className="page-title">Dasbor Dekan</h1>
-            <p className="page-subtitle">Memuat ringkasan operasi laboratorium...</p>
           </div>
         </header>
+        <div className="dekan-kpi-grid" aria-hidden="true">
+          {[0, 1, 2, 3].map((item) => (
+            <div className="dekan-kpi" key={item}>
+              <div className="skeleton" style={{ width: "45%", height: 14 }} />
+              <div className="skeleton" style={{ width: "35%", height: 30, marginTop: 18 }} />
+              <div className="skeleton" style={{ width: "65%", height: 12, marginTop: 12 }} />
+            </div>
+          ))}
+        </div>
+        <div className="dekan-chart-grid" aria-hidden="true">
+          {[0, 1, 2, 3].map((item) => (
+            <section className="chart-card" key={item}>
+              <div className="skeleton" style={{ width: "45%", height: 18 }} />
+              <div className="skeleton" style={{ width: "75%", height: 130, margin: "18px 0" }} />
+              <div className="skeleton" style={{ width: "60%", height: 12 }} />
+            </section>
+          ))}
+        </div>
       </>
     );
   }
 
   return (
     <>
-      <header className="page-header">
-        <div>
-          <h1 className="page-title">Dasbor Dekan</h1>
-          <p className="page-subtitle">
-            Ringkasan operasional laboratorium: jadwal, peminjaman, kendala, dan inventaris.
+      <header className="dekan-hero">
+        <div className="dekan-hero-copy">
+          <p className="dekan-hero-eyebrow">Ringkasan Operasional</p>
+          <h1 className="dekan-hero-title">Dasbor Dekan</h1>
+          <p className="dekan-hero-desc">
+            Pantau jadwal praktikum, peminjaman, kendala, dan kondisi inventaris laboratorium
+            dalam satu tampilan.
           </p>
+          <ul className="dekan-hero-meta">
+            <li>
+              <Icon name="lab" size={14} /> {labs.length} laboratorium terdaftar
+            </li>
+            <li>
+              <Icon name="calendar" size={14} /> {schedules.length} jadwal aktif
+            </li>
+            {updatedAt && (
+              <li>
+                <Icon name="clock" size={14} /> Diperbarui {updatedAt} WIB
+              </li>
+            )}
+          </ul>
         </div>
-        <div className="page-actions">
-          <Link href="/schedules" className="btn btn-secondary">
+        <div className="dekan-hero-actions">
+          <Link href="/schedules" className="btn">
             <Icon name="calendar" size={16} /> Lihat Jadwal
           </Link>
-          <Link href="/bookings" className="btn btn-secondary">
+          <Link href="/bookings" className="btn">
             <Icon name="booking" size={16} /> Lihat Peminjaman
+          </Link>
+          <Link href="/inventory" className="btn">
+            <Icon name="inventory" size={16} /> Inventaris
           </Link>
         </div>
       </header>
@@ -146,216 +214,330 @@ export default function DekanDashboardPage() {
         </div>
       )}
 
-      {/* Statistik cepat */}
-      <section className="stats-strip" aria-label="Statistik ringkas">
-        <div className="stats-grid">
-          <div className="stat-card">
-            <div className="stat-value">{stats.totalLabs}</div>
-            <div className="stat-label">Laboratorium</div>
+      <section className="dekan-kpi-grid" aria-label="Indikator utama">
+        <Link href="/labs" className="dekan-kpi">
+          <div className="dekan-kpi-top">
+            <span className="dekan-kpi-icon" aria-hidden="true">
+              <Icon name="lab" size={18} />
+            </span>
+            <span className="dekan-kpi-tag">Lab</span>
           </div>
-          <div className="stat-card">
-            <div className="stat-value">{stats.totalSchedules}</div>
-            <div className="stat-label">Jadwal Aktif</div>
+          <strong className="dekan-kpi-value">{labs.length}</strong>
+          <span className="dekan-kpi-label">Laboratorium</span>
+          <span className="dekan-kpi-note">{activeLabs} berstatus aktif</span>
+        </Link>
+
+        <Link href="/schedules" className="dekan-kpi">
+          <div className="dekan-kpi-top">
+            <span className="dekan-kpi-icon" aria-hidden="true">
+              <Icon name="calendar" size={18} />
+            </span>
+            <span className="dekan-kpi-tag">Jadwal</span>
           </div>
-          <div className="stat-card">
-            <div className="stat-value">{stats.pendingBookings}</div>
-            <div className="stat-label">Peminjaman Menunggu</div>
+          <strong className="dekan-kpi-value">{schedules.length}</strong>
+          <span className="dekan-kpi-label">Jadwal Praktikum</span>
+          <span className="dekan-kpi-note">Tersebar di {usedLabs} laboratorium</span>
+        </Link>
+
+        <Link
+          href="/bookings?status=DIAJUKAN"
+          className={`dekan-kpi ${pendingBookings.length > 0 ? "is-warn" : ""}`}
+        >
+          <div className="dekan-kpi-top">
+            <span className="dekan-kpi-icon" aria-hidden="true">
+              <Icon name="booking" size={18} />
+            </span>
+            <span className="dekan-kpi-tag">Peminjaman</span>
           </div>
-          <div className="stat-card">
-            <div className="stat-value">{stats.openIssues}</div>
-            <div className="stat-label">Kendala Baru</div>
+          <strong className="dekan-kpi-value">{pendingBookings.length}</strong>
+          <span className="dekan-kpi-label">Menunggu Persetujuan</span>
+          <span className="dekan-kpi-note">{approvedBookings} peminjaman disetujui</span>
+        </Link>
+
+        <Link href="/issues" className={`dekan-kpi ${newIssues.length > 0 ? "is-danger" : ""}`}>
+          <div className="dekan-kpi-top">
+            <span className="dekan-kpi-icon" aria-hidden="true">
+              <Icon name="issue" size={18} />
+            </span>
+            <span className="dekan-kpi-tag">Kendala</span>
           </div>
+          <strong className="dekan-kpi-value">{newIssues.length}</strong>
+          <span className="dekan-kpi-label">Tiket Baru</span>
+          <span className="dekan-kpi-note">
+            {openIssues.length} tiket terbuka, {highUrgencyIssues} urgensi tinggi
+          </span>
+        </Link>
+      </section>
+
+      <section className="dekan-section" aria-labelledby="dekan-chart-title">
+        <div className="dekan-section-head">
+          <div>
+            <p className="dekan-section-kicker">Visualisasi Data</p>
+            <h2 id="dekan-chart-title" className="dekan-section-title">
+              Peta Operasional Laboratorium
+            </h2>
+          </div>
+          <span className="dekan-section-note">
+            Ringkasan kondisi aset, peminjaman, kendala, dan sebaran jadwal.
+          </span>
+        </div>
+
+        <div className="dekan-chart-grid">
+          <ChartCard
+            title="Kondisi Inventaris"
+            note="Komposisi kondisi seluruh aset laboratorium."
+            legend={inventoryLegend}
+          >
+            <DonutGauge
+              segments={inventorySegs}
+              label="Kondisi inventaris"
+              centerValue={String(inventory.length)}
+              centerLabel="aset"
+            />
+          </ChartCard>
+
+          <ChartCard
+            title="Status Peminjaman"
+            note="Sebaran status pengajuan peminjaman lab."
+            legend={bookingLegend}
+          >
+            <DonutGauge
+              segments={bookingSegs}
+              label="Status peminjaman"
+              centerValue={String(bookings.length)}
+              centerLabel="total"
+            />
+          </ChartCard>
+
+          <ChartCard title="Jadwal per Hari" note="Jumlah jadwal praktikum aktif setiap hari.">
+            <BarChart items={scheduleDayBars} label="Jadwal praktikum per hari" />
+          </ChartCard>
+
+          <ChartCard title="Kendala per Status" note="Distribusi tiket kendala laboratorium.">
+            <BarChart items={issueBars} label="Kendala per status" />
+          </ChartCard>
+        </div>
+
+        <div className="dekan-chart-split">
+          <ChartCard
+            title="Kondisi Aset per Lab"
+            note="Komposisi kondisi inventaris pada tiap laboratorium."
+            legend={[
+              { label: "Baik", color: "var(--ok)" },
+              { label: "Perlu perawatan", color: "var(--signal)" },
+              { label: "Rusak", color: "var(--danger)" },
+              { label: "Dihapuskan", color: "var(--chart-muted)" },
+            ]}
+          >
+            <StackedBar rows={assetRows} label="Kondisi aset per lab" />
+          </ChartCard>
+
+          <ChartCard
+            title="Jadwal per Laboratorium"
+            note="Laboratorium dengan jadwal praktikum aktif terbanyak."
+          >
+            <BarChart items={scheduleLabBars} label="Jadwal per laboratorium" />
+          </ChartCard>
+        </div>
+
+        <div className="dekan-chart-wide">
+          <ChartCard
+            title="Tren Aktivitas 6 Bulan Terakhir"
+            note="Jumlah pengajuan peminjaman dan tiket kendala per bulan."
+          >
+            <MultiLineChart
+              series={activity.series}
+              label="Tren aktivitas peminjaman dan kendala"
+              max={activity.max}
+              unit=""
+            />
+          </ChartCard>
         </div>
       </section>
 
-      {/* Ringkasan jadwal & peminjaman */}
-      <section className="dashboard-grid">
-        <div className="card-section">
-          <header className="card-head">
-            <div>
-              <h2 className="card-title">Jadwal Aktif</h2>
-              <p className="card-desc">Jadwal praktikum yang sedang berjalan.</p>
-            </div>
-            <Link href="/schedules" className="btn btn-sm btn-secondary">
-              Lihat Semua <Icon name="chevron" size={13} />
-            </Link>
-          </header>
-          <div className="table-wrap">
-            <table className="data-table" role="grid">
-              <thead>
-                <tr>
-                  <th scope="col">Mata Kuliah</th>
-                  <th scope="col">Kelas</th>
-                  <th scope="col">Lab</th>
-                  <th scope="col">Hari</th>
-                  <th scope="col">Jam</th>
-                  <th scope="col">Status</th>
-                </tr>
-              </thead>
-              <tbody>
-                {schedules.length === 0 ? (
-                  <tr>
-                    <td colSpan={6}>
-                      <div className="empty" style={{ padding: 24 }}>
-                        <Icon name="calendar" size={24} />
-                        <p className="empty-title">Tidak ada jadwal aktif</p>
-                      </div>
-                    </td>
-                  </tr>
-                ) : (
-                  schedules.map((s: any) => (
-                    <tr key={s.id}>
-                      <td className="cell-primary">{s.course?.nama || s.mataKuliah || "-"}</td>
-                      <td className="num">{s.kelas || "-"}</td>
-                      <td>{s.lab?.nama || s.lab?.kode || "-"}</td>
-                      <td className="num">{HARI[s.hari] ?? "-"}</td>
-                      <td className="num">{s.jamMulai} - {s.jamSelesai}</td>
-                      <td>
-                        <span className={`rate-badge ${s.status === "AKTIF" ? "rate-good" : "rate-muted"}`}>
-                          {s.status}
-                        </span>
-                      </td>
-                    </tr>
-                  ))
-                )}
-              </tbody>
-            </table>
+      <section className="dekan-section" aria-labelledby="dekan-followup-title">
+        <div className="dekan-section-head">
+          <div>
+            <p className="dekan-section-kicker">Tindak Lanjut</p>
+            <h2 id="dekan-followup-title" className="dekan-section-title">
+              Antrian Perlu Perhatian
+            </h2>
           </div>
+          <span className="dekan-section-note">Data terbaru yang menunggu proses lanjutan.</span>
         </div>
 
-        <div className="card-section">
-          <header className="card-head">
-            <div>
-              <h2 className="card-title">Peminjaman Menunggu</h2>
-              <p className="card-desc">Permintaan peminjaman lab yang belum disetujui.</p>
-            </div>
-            <Link href="/bookings" className="btn btn-sm btn-secondary">
-              Lihat Semua <Icon name="chevron" size={13} />
-            </Link>
-          </header>
-          <div className="table-wrap">
-            <table className="data-table" role="grid">
-              <thead>
-                <tr>
-                  <th scope="col">Peminjam</th>
-                  <th scope="col">Lab</th>
-                  <th scope="col">Tanggal</th>
-                  <th scope="col">Jam</th>
-                  <th scope="col">Keperluan</th>
-                  <th scope="col">Status</th>
-                </tr>
-              </thead>
-              <tbody>
-                {bookings.length === 0 ? (
+        <div className="dekan-table-grid">
+          <article className="dekan-table-card">
+            <header className="card-head">
+              <div>
+                <h3 className="card-title">Peminjaman Menunggu</h3>
+                <p className="card-desc">Pengajuan peminjaman yang belum diputuskan.</p>
+              </div>
+              <Link href="/bookings?status=DIAJUKAN" className="btn btn-sm btn-secondary">
+                Lihat Semua <Icon name="chevron" size={13} />
+              </Link>
+            </header>
+            <div className="table-wrap">
+              <table className="data-table" role="grid">
+                <thead>
                   <tr>
-                    <td colSpan={6}>
-                      <div className="empty" style={{ padding: 24 }}>
-                        <Icon name="booking" size={24} />
-                        <p className="empty-title">Tidak ada peminjaman menunggu</p>
-                      </div>
-                    </td>
+                    <th scope="col">Peminjam</th>
+                    <th scope="col">Lab</th>
+                    <th scope="col">Jadwal</th>
+                    <th scope="col">Keperluan</th>
                   </tr>
-                ) : (
-                  bookings.map((b: any) => (
-                    <tr key={b.id}>
-                      <td className="cell-primary">{b.peminjam?.nama || b.namaPeminjam || "-"}</td>
-                      <td>{b.lab?.kode || b.lab?.nama || "-"}</td>
-                      <td className="num">{formatTanggal(b.tanggal)}</td>
-                      <td className="num">{b.jamMulai} - {b.jamSelesai}</td>
-                      <td>{b.keperluan}</td>
-                      <td>
-                        <span className="rate-badge rate-warn">
-                          {STATUS_BOOKING[b.status] || b.status}
-                        </span>
+                </thead>
+                <tbody>
+                  {recentBookings.length === 0 ? (
+                    <tr>
+                      <td colSpan={4}>
+                        <div className="empty" style={{ padding: 22 }}>
+                          <Icon name="booking" size={24} />
+                          <p className="empty-title">Tidak ada peminjaman menunggu</p>
+                        </div>
                       </td>
                     </tr>
-                  ))
-                )}
-              </tbody>
-            </table>
-          </div>
+                  ) : (
+                    recentBookings.map((booking) => (
+                      <tr key={booking.id}>
+                        <td className="cell-primary">{booking.peminjam?.nama || "-"}</td>
+                        <td>{booking.lab?.kode || booking.lab?.nama || "-"}</td>
+                        <td className="num">
+                          {formatTanggal(booking.tanggal)}
+                          <br />
+                          {booking.jamMulai} - {booking.jamSelesai}
+                        </td>
+                        <td className="dekan-col-clip" title={booking.keperluan || ""}>
+                          {booking.keperluan || "-"}
+                        </td>
+                      </tr>
+                    ))
+                  )}
+                </tbody>
+              </table>
+            </div>
+          </article>
+
+          <article className="dekan-table-card">
+            <header className="card-head">
+              <div>
+                <h3 className="card-title">Kendala Terbaru</h3>
+                <p className="card-desc">Tiket kendala terbaru dari seluruh laboratorium.</p>
+              </div>
+              <Link href="/issues" className="btn btn-sm btn-secondary">
+                Lihat Semua <Icon name="chevron" size={13} />
+              </Link>
+            </header>
+            <div className="table-wrap">
+              <table className="data-table" role="grid">
+                <thead>
+                  <tr>
+                    <th scope="col">Tiket</th>
+                    <th scope="col">Lab</th>
+                    <th scope="col">Urgensi</th>
+                    <th scope="col">Status</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {recentIssues.length === 0 ? (
+                    <tr>
+                      <td colSpan={4}>
+                        <div className="empty" style={{ padding: 22 }}>
+                          <Icon name="issue" size={24} />
+                          <p className="empty-title">Belum ada tiket kendala</p>
+                        </div>
+                      </td>
+                    </tr>
+                  ) : (
+                    recentIssues.map((issue) => (
+                      <tr key={issue.id}>
+                        <td className="cell-primary">
+                          {issue.nomorTiket}
+                          <br />
+                          <span className="dekan-row-sub">
+                            {issue.kategori} · {formatTanggal(issue.createdAt)}
+                          </span>
+                        </td>
+                        <td>{issue.lab?.kode || issue.lab?.nama || "-"}</td>
+                        <td>
+                          <span className={`rate-badge ${urgencyBadge(issue.urgensi)}`}>
+                            {URGENSI_LABEL[issue.urgensi] || issue.urgensi}
+                          </span>
+                        </td>
+                        <td>
+                          <span className={`rate-badge ${issueStatusBadge(issue.status)}`}>
+                            {ISSUE_STATUS_LABEL[issue.status] || issue.status}
+                          </span>
+                        </td>
+                      </tr>
+                    ))
+                  )}
+                </tbody>
+              </table>
+            </div>
+          </article>
         </div>
       </section>
 
-      {/* Kendala & Inventaris */}
-      <section className="dashboard-grid">
-        <div className="card-section">
-          <header className="card-head">
-            <div>
-              <h2 className="card-title">Kendala Terbaru</h2>
-              <p className="card-desc">Tiket kendala laboratorium yang belum diverifikasi.</p>
-            </div>
-            <Link href="/issues" className="btn btn-sm btn-secondary">
-              Lihat Semua <Icon name="chevron" size={13} />
-            </Link>
-          </header>
-          <div className="table-wrap">
-            <table className="data-table" role="grid">
-              <thead>
-                <tr>
-                  <th scope="col">Tiket</th>
-                  <th scope="col">Lab</th>
-                  <th scope="col">Kategori</th>
-                  <th scope="col">Urgensi</th>
-                  <th scope="col">Deskripsi</th>
-                  <th scope="col">Status</th>
-                </tr>
-              </thead>
-              <tbody>
-                {issues.length === 0 ? (
-                  <tr>
-                    <td colSpan={6}>
-                      <div className="empty" style={{ padding: 24 }}>
-                        <Icon name="issue" size={24} />
-                        <p className="empty-title">Tidak ada kendala baru</p>
-                      </div>
-                    </td>
-                  </tr>
-                ) : (
-                  issues.map((i: any) => (
-                    <tr key={i.id}>
-                      <td className="cell-primary">{i.nomorTiket}</td>
-                      <td>{i.lab?.kode || i.lab?.nama || "-"}</td>
-                      <td className="num">{i.kategori}</td>
-                      <td>
-                        <span className={`rate-badge ${i.urgensi === "TINGGI" ? "rate-poor" : i.urgensi === "SEDANG" ? "rate-warn" : "rate-good"}`}>
-                          {i.urgensi}
-                        </span>
-                      </td>
-                      <td>{i.deskripsi}</td>
-                      <td>
-                        <span className={`rate-badge ${i.status === "BARU" ? "rate-poor" : "rate-muted"}`}>
-                          {i.status}
-                        </span>
-                      </td>
-                    </tr>
-                  ))
-                )}
-              </tbody>
-            </table>
+      <section className="dekan-section" aria-labelledby="dekan-inventory-title">
+        <div className="dekan-section-head">
+          <div>
+            <p className="dekan-section-kicker">Aset Laboratorium</p>
+            <h2 id="dekan-inventory-title" className="dekan-section-title">
+              Ringkasan Inventaris
+            </h2>
           </div>
+          <span className="dekan-section-note">
+            {inventory.length} aset tercatat, {goodRate}% dalam kondisi baik.
+          </span>
         </div>
 
-        <div className="card-section">
-          <header className="card-head">
+        <div className="dekan-inventory-summary">
+          <div className="dekan-inventory-stat">
+            <span className="dekan-inventory-icon is-ok" aria-hidden="true">
+              <Icon name="check" size={18} />
+            </span>
             <div>
-              <h2 className="card-title">Inventaris Lab</h2>
-              <p className="card-desc">Ringkasan kondisi inventaris per lab.</p>
+              <strong>{goodInventory}</strong>
+              <span>Aset kondisi baik</span>
             </div>
-            <Link href="/inventory" className="btn btn-sm btn-secondary">
-              Lihat Semua <Icon name="chevron" size={13} />
-            </Link>
-          </header>
+          </div>
+          <div className="dekan-inventory-stat">
+            <span className="dekan-inventory-icon is-warn" aria-hidden="true">
+              <Icon name="alert" size={18} />
+            </span>
+            <div>
+              <strong>
+                {inventory.filter((item) => item.kondisi === "PERLU_PERAWATAN").length}
+              </strong>
+              <span>Perlu perawatan</span>
+            </div>
+          </div>
+          <div className="dekan-inventory-stat">
+            <span className="dekan-inventory-icon is-danger" aria-hidden="true">
+              <Icon name="issue" size={18} />
+            </span>
+            <div>
+              <strong>{inventory.filter((item) => item.kondisi === "RUSAK").length}</strong>
+              <span>Aset rusak</span>
+            </div>
+          </div>
+          <Link href="/inventory" className="btn btn-secondary dekan-inventory-link">
+            <Icon name="inventory" size={16} /> Buka Inventaris
+          </Link>
+        </div>
+
+        <div className="dekan-table-card" style={{ marginTop: 16 }}>
           <div className="table-wrap">
             <table className="data-table" role="grid">
               <thead>
                 <tr>
-                  <th scope="col">Lab</th>
-                  <th scope="col">Total Item</th>
-                  <th scope="col">Baik</th>
-                  <th scope="col">Perlu Perawatan</th>
-                  <th scope="col">Rusak</th>
-                  <th scope="col">Status</th>
+                  <th scope="col">Laboratorium</th>
+                  <th scope="col" className="num">Total Aset</th>
+                  <th scope="col" className="num">Baik</th>
+                  <th scope="col" className="num">Perlu Perawatan</th>
+                  <th scope="col" className="num">Rusak</th>
+                  <th scope="col" className="num">Dihapuskan</th>
                 </tr>
               </thead>
               <tbody>
@@ -364,25 +546,28 @@ export default function DekanDashboardPage() {
                     <td colSpan={6}>
                       <div className="empty" style={{ padding: 24 }}>
                         <Icon name="inventory" size={24} />
-                        <p className="empty-title">Tidak ada data laboratorium</p>
+                        <p className="empty-title">Belum ada data laboratorium</p>
                       </div>
                     </td>
                   </tr>
                 ) : (
-                  labs.map((l: any) => {
-                    const stat = inventoryByLab[l.id] || { total: 0, baik: 0, perawatan: 0, rusak: 0 };
+                  labs.map((lab) => {
+                    const items = inventory.filter((item) => item.labId === lab.id);
+                    const count = (kondisi: string) =>
+                      items.filter((item) => item.kondisi === kondisi).length;
                     return (
-                      <tr key={l.id}>
-                        <td className="cell-primary">{l.nama || l.kode}</td>
-                        <td className="num">{stat.total}</td>
-                        <td className="num">{stat.baik}</td>
-                        <td className="num">{stat.perawatan}</td>
-                        <td className="num">{stat.rusak}</td>
-                        <td>
-                          <span className={`rate-badge ${l.status === "AKTIF" ? "rate-good" : "rate-muted"}`}>
-                            {l.status || "-"}
+                      <tr key={lab.id}>
+                        <td className="cell-primary">
+                          {lab.kode} · {lab.nama}
+                          <span className={`rate-badge ${lab.status === "AKTIF" ? "rate-good" : "rate-muted"}`} style={{ marginLeft: 8 }}>
+                            {lab.status || "-"}
                           </span>
                         </td>
+                        <td className="num">{items.length}</td>
+                        <td className="num">{count("BAIK")}</td>
+                        <td className="num">{count("PERLU_PERAWATAN")}</td>
+                        <td className="num">{count("RUSAK")}</td>
+                        <td className="num">{count("DIHAPUSKAN")}</td>
                       </tr>
                     );
                   })
