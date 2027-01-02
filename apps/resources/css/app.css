@@ -17763,6 +17763,9 @@ a.instr-row-title:hover {
   border-top: 1px solid var(--line);
   border-radius: 0;
 }
+.dekan-table-card > .room-list {
+  padding: 0 18px 16px;
+}
 .dekan-table-card .data-table {
   min-width: 0;
   font-size: 14px;
@@ -18070,6 +18073,16 @@ a.ops-stat:hover {
 .ops-stat-icon svg {
   width: 15px;
   height: 15px;
+}
+.ops-stat-label > svg {
+  width: 30px;
+  height: 30px;
+  padding: 7px;
+  flex: none;
+  border-radius: 8px;
+  background: var(--petrol-050);
+  border: 1px solid rgba(11, 99, 214, 0.12);
+  color: var(--petrol-600);
 }
 .ops-stat-value {
   margin-top: 12px;

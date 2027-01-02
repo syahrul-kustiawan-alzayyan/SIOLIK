@@ -103,6 +103,21 @@ export function courseAttendanceBars(courses: RecapCourse[], limit = 6): BarItem
     }));
 }
 
+/** Jumlah pertemuan yang sudah tercatat per mata kuliah. */
+export function coursePertemuanBars(courses: RecapCourse[], limit = 6): BarItem[] {
+  return [...courses]
+    .filter((course) => course.pertemuanCount > 0)
+    .sort((a, b) => b.pertemuanCount - a.pertemuanCount)
+    .slice(0, limit)
+    .map((course) => ({
+      key: course.id,
+      label: course.kode || course.nama,
+      value: course.pertemuanCount,
+      valueLabel: String(course.pertemuanCount),
+      color: CHART.blue,
+    }));
+}
+
 /**
  * One series per mata kuliah: kehadiran tim pengajar per nomor pertemuan.
  * Tiap series = satu MK; titik-titik diurutkan P1, P2, …
@@ -154,14 +169,23 @@ export function courseAttendanceSeries(recap: RecapData | null, limit = 12): Mul
 }
 
 /**
- * 4 segmen donut: status verifikasi per pertemuan.
- * KM: sudah/belum divalidasi KM (dari Σcourse.validated vs pertemuan).
- * Prodi: sudah/belum divalidasi kaprodi (dari summary.kaprodiValidated vs pertemuan).
+ * 4 segmen donut: status verifikasi per pertemuan (sesi catatan tim pengajar).
+ * Satu sesi dianggap tervalidasi bila seluruh anggota tim pengajarnya sudah tervalidasi.
  */
 export function pertemuanVerificationSegments(recap: RecapData | null): ChartSegment[] {
-  const total = Number(recap?.summary?.pertemuan || 0);
-  const kaprodiValidated = Number(recap?.summary?.kaprodiValidated || 0);
-  const kmValidated = (recap?.courses || []).reduce((sum, c) => sum + Number(c.validated || 0), 0);
+  let total = 0;
+  let kmValidated = 0;
+  let kaprodiValidated = 0;
+  for (const course of recap?.courses || []) {
+    for (const kelas of course.classes || []) {
+      for (const session of kelas.sessions || []) {
+        if (!session.total) continue;
+        total += 1;
+        if (session.validated >= session.total) kmValidated += 1;
+        if (session.kaprodiValidated >= session.total) kaprodiValidated += 1;
+      }
+    }
+  }
   return [
     { key: "KM_SUDAH", label: "Sudah verifikasi KM", value: kmValidated, color: CHART.ok },
     { key: "KM_BELUM", label: "Belum verifikasi KM", value: Math.max(0, total - kmValidated), color: CHART.signal },

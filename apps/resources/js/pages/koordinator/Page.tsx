@@ -9,8 +9,14 @@ import { labDisplayName, labRoom } from "@/lib/lab-label";
 import { BarChart } from "@/components/charts/BarChart";
 import { ChartCard } from "@/components/charts/ChartCard";
 import { DonutGauge } from "@/components/charts/DonutGauge";
+import { MultiLineChart } from "@/components/charts/MultiLineChart";
 import { StackedBar } from "@/components/charts/StackedBar";
 import { fmtDate } from "@/lib/format";
+import {
+  monthlyActivity,
+  scheduleByDayBars,
+  scheduleByLabBars,
+} from "@/lib/dekan-dashboard";
 import {
   applicationStatusSegments,
   assetConditionSegments,
@@ -47,8 +53,9 @@ export default function KoordinatorPage() {
   const [assetSummary, setAssetSummary] = useState<any[]>([]);
   const [periods, setPeriods] = useState<any[]>([]);
   const [applications, setApplications] = useState<any[]>([]);
-  const [pending, setPending] = useState<any[]>([]);
-  const [issues, setIssues] = useState<any[]>([]);
+  const [bookingList, setBookingList] = useState<any[]>([]);
+  const [issueList, setIssueList] = useState<any[]>([]);
+  const [schedules, setSchedules] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
 
@@ -61,19 +68,22 @@ export default function KoordinatorPage() {
 
       const per = withPeriode({});
       const params = new URLSearchParams(per as Record<string, string>);
-      const todayUrl = "/reports/today?" + params.toString();
-      const dashUrl = "/reports/dashboard?" + params.toString();
-      const coursesUrl = "/courses?" + params.toString();
-      const [t, d, l, c, inv, p, apps, pendingBookings, issueList] = await Promise.all([
+      const perQuery = params.toString();
+      const perSuffix = perQuery ? `&${perQuery}` : "";
+      const todayUrl = "/reports/today?" + perQuery;
+      const dashUrl = "/reports/dashboard?" + perQuery;
+      const coursesUrl = "/courses?" + perQuery;
+      const [t, d, l, c, inv, p, apps, bookingRows, issueRows, scheduleRows] = await Promise.all([
         api<any>(todayUrl),
         api<any>(dashUrl),
-        api<any[]>("/labs?" + params.toString()),
+        api<any[]>("/labs?" + perQuery),
         api<any[]>(coursesUrl),
-        api<any[]>("/inventory/summary?" + params.toString()).catch(() => []),
-        api<any[]>("/recruitment/periods?" + params.toString()).catch(() => []),
-        api<any[]>("/recruitment/applications?" + params.toString()).catch(() => []),
-        api<any[]>("/bookings?" + params.toString() + "&status=DIAJUKAN&limit=5").catch(() => []),
-        api<any[]>("/issues?limit=8&" + params.toString()).catch(() => []),
+        api<any[]>("/inventory/summary?" + perQuery).catch(() => []),
+        api<any[]>("/recruitment/periods?" + perQuery).catch(() => []),
+        api<any[]>("/recruitment/applications?" + perQuery).catch(() => []),
+        api<any[]>(`/bookings?limit=500${perSuffix}`).catch(() => []),
+        api<any[]>(`/issues?limit=500${perSuffix}`).catch(() => []),
+        api<any[]>(`/schedules?limit=500${perSuffix}`).catch(() => []),
       ]);
       if (!alive) return;
 
@@ -84,8 +94,9 @@ export default function KoordinatorPage() {
       setAssetSummary(inv);
       setPeriods(p);
       setApplications(apps);
-      setPending(pendingBookings);
-      setIssues(issueList.filter((i) => !["SELESAI", "DITOLAK"].includes(i.status)));
+      setBookingList(Array.isArray(bookingRows) ? bookingRows : []);
+      setIssueList(Array.isArray(issueRows) ? issueRows : []);
+      setSchedules(Array.isArray(scheduleRows) ? scheduleRows : []);
     } catch (e: any) {
       if (alive) setError(e?.message || "Tidak dapat memuat dasbor koordinator.");
     } finally {
@@ -155,6 +166,40 @@ export default function KoordinatorPage() {
       })),
     [rooms],
   );
+  const assetSegments = useMemo(() => {
+    const totals = rooms.reduce(
+      (acc, room) => ({
+        BAIK: acc.BAIK + room.BAIK,
+        PERLU_PERAWATAN: acc.PERLU_PERAWATAN + room.PERLU_PERAWATAN,
+        RUSAK: acc.RUSAK + room.RUSAK,
+        DIHAPUSKAN: acc.DIHAPUSKAN + room.DIHAPUSKAN,
+      }),
+      { BAIK: 0, PERLU_PERAWATAN: 0, RUSAK: 0, DIHAPUSKAN: 0 },
+    );
+    return assetConditionSegments(totals);
+  }, [rooms]);
+  const scheduleDayBars = useMemo(() => scheduleByDayBars(schedules), [schedules]);
+  const scheduleLabBars = useMemo(() => scheduleByLabBars(schedules), [schedules]);
+  const activity = useMemo(() => monthlyActivity(bookingList, issueList), [bookingList, issueList]);
+  const pending = useMemo(
+    () => bookingList.filter((booking) => booking.status === "DIAJUKAN").slice(0, 5),
+    [bookingList],
+  );
+  const openIssues = useMemo(
+    () => issueList.filter((issue) => !["SELESAI", "DITOLAK"].includes(issue.status)).slice(0, 5),
+    [issueList],
+  );
+
+  const assetLegend = assetSegments.map((segment) => ({
+    label: segment.label,
+    value: segment.value,
+    color: segment.color,
+  }));
+  const applicationLegend = applicationSegments.map((segment) => ({
+    label: segment.label,
+    value: segment.value,
+    color: segment.color,
+  }));
 
   /** Satu kartu per mata kuliah agar tim pengajar tidak berulang per orang. */
   const courseStaffItems = useMemo<CourseStaffItem[]>(
@@ -295,6 +340,19 @@ export default function KoordinatorPage() {
             Kendali operasional laboratorium: mata kuliah, jadwal, peminjaman, kendala, aset ruangan,
             dan rekrutmen instruktur/asisten dosen.
           </p>
+          {!loading && (
+            <ul className="page-header-meta">
+              <li>
+                <Icon name="book" size={14} /> {courses.length} mata kuliah
+              </li>
+              <li>
+                <Icon name="calendar" size={14} /> {schedules.length} jadwal aktif
+              </li>
+              <li>
+                <Icon name="users" size={14} /> {instructorCount + asistenCount} pengajar
+              </li>
+            </ul>
+          )}
         </div>
         <div className="page-actions">
           <Link href="/recruitment?tab=kelola" className="btn btn-secondary">
@@ -328,14 +386,20 @@ export default function KoordinatorPage() {
         <div className="ops-strip reveal">
           <Link href="/bookings?status=DIAJUKAN" className={`ops-stat ${today?.pendingBookings ? "is-alert" : ""}`}>
             <span className="ops-stat-label">
-              <Icon name="clock" size={14} /> Menunggu persetujuan
+              <span className="ops-stat-icon" aria-hidden="true">
+                <Icon name="clock" size={14} />
+              </span>{" "}
+              Menunggu persetujuan
             </span>
             <span className="ops-stat-value">{today?.pendingBookings ?? 0}</span>
             <span className="ops-stat-note">pengajuan peminjaman lab</span>
           </Link>
           <Link href="/issues" className={`ops-stat ${today?.overdueIssues ? "is-danger" : ""}`}>
             <span className="ops-stat-label">
-              <Icon name="issue" size={14} /> Kendala terbuka
+              <span className="ops-stat-icon" aria-hidden="true">
+                <Icon name="issue" size={14} />
+              </span>{" "}
+              Kendala terbuka
             </span>
             <span className="ops-stat-value">{today?.openIssues ?? 0}</span>
             <span className="ops-stat-note">
@@ -344,14 +408,20 @@ export default function KoordinatorPage() {
           </Link>
           <Link href="/inventory" className={`ops-stat ${needAttention ? "is-alert" : ""}`}>
             <span className="ops-stat-label">
-              <Icon name="inventory" size={14} /> Aset perlu perhatian
+              <span className="ops-stat-icon" aria-hidden="true">
+                <Icon name="inventory" size={14} />
+              </span>{" "}
+              Aset perlu perhatian
             </span>
             <span className="ops-stat-value">{needAttention}</span>
             <span className="ops-stat-note">dari {totalAssets} aset di {rooms.length} ruangan</span>
           </Link>
           <Link href="/recruitment?tab=kelola" className="ops-stat">
             <span className="ops-stat-label">
-              <Icon name="recruitment" size={14} /> Lowongan dibuka
+              <span className="ops-stat-icon" aria-hidden="true">
+                <Icon name="recruitment" size={14} />
+              </span>{" "}
+              Lowongan dibuka
             </span>
             <span className="ops-stat-value">{openPeriods.length}</span>
             <span className="ops-stat-note">{pendingApplications.length} lamaran belum final</span>
@@ -359,169 +429,289 @@ export default function KoordinatorPage() {
         </div>
       )}
 
-      <div className="chart-grid" aria-label="Ringkasan visual koordinator">
+      <section className="dekan-section" aria-labelledby="koor-chart-title">
+        <div className="dekan-section-head">
+          <div>
+            <p className="dekan-section-kicker">Visualisasi Data</p>
+            <h2 id="koor-chart-title" className="dekan-section-title">
+              Peta Operasional Laboratorium
+            </h2>
+          </div>
+          <span className="dekan-section-note">
+            Komposisi aset, peminjaman, rekrutmen, dan sebaran jadwal praktikum.
+          </span>
+        </div>
+
         {loading ? (
-          [0, 1, 2].map((i) => (
-            <section className="chart-card" key={i}>
-              <div className="skeleton" style={{ width: "45%", height: 18 }} />
-              <div className="skeleton" style={{ width: "75%", height: 130, margin: "18px 0" }} />
-              <div className="skeleton" style={{ width: "60%", height: 12 }} />
-            </section>
-          ))
+          <div className="dekan-chart-grid" aria-hidden="true">
+            {[0, 1, 2, 3].map((i) => (
+              <section className="chart-card" key={i}>
+                <div className="skeleton" style={{ width: "45%", height: 18 }} />
+                <div className="skeleton" style={{ width: "75%", height: 130, margin: "18px 0" }} />
+                <div className="skeleton" style={{ width: "60%", height: 12 }} />
+              </section>
+            ))}
+          </div>
         ) : (
           <>
-            <ChartCard
-              title="Kondisi aset per lab"
-              note="Komposisi aset inventaris pada tiap ruangan."
-              legend={[
-                { label: "Baik", color: "var(--ok)" },
-                { label: "Perlu perawatan", color: "var(--signal)" },
-                { label: "Rusak", color: "var(--danger)" },
-                { label: "Dihapuskan", color: "var(--chart-muted)" },
-              ]}
-            >
-              <StackedBar rows={assetRows} label="Kondisi aset per lab" />
-            </ChartCard>
-            <ChartCard
-              title="Status peminjaman"
-              note="Seluruh peminjaman pada periode berjalan."
-              legend={bookingSegments.map((s) => ({ label: s.label, value: s.value, color: s.color }))}
-            >
-              <DonutGauge
-                segments={bookingSegments}
-                label="Status peminjaman"
-                centerValue={String(bookingSegments.reduce((sum, s) => sum + s.value, 0))}
-                centerLabel="total"
-              />
-            </ChartCard>
-            <ChartCard
-              title="Status lamaran rekrutmen"
-              note="Lamaran pada periode rekrutmen yang dimuat."
-              legend={applicationSegments.map((s) => ({ label: s.label, value: s.value, color: s.color }))}
-            >
-              <BarChart
-                items={applicationSegments.map((s) => ({
-                  key: s.key,
-                  label: s.label,
-                  value: s.value,
-                  color: s.color,
-                }))}
-                label="Status lamaran rekrutmen"
-              />
-            </ChartCard>
+            <div className="dekan-chart-grid">
+              <ChartCard
+                title="Kondisi Aset Laboratorium"
+                note="Komposisi kondisi seluruh aset laboratorium."
+                legend={assetLegend}
+              >
+                <DonutGauge
+                  segments={assetSegments}
+                  label="Kondisi aset laboratorium"
+                  centerValue={String(totalAssets)}
+                  centerLabel="aset"
+                />
+              </ChartCard>
+              <ChartCard
+                title="Status Peminjaman"
+                note="Seluruh peminjaman pada periode berjalan."
+                legend={bookingSegments.map((s) => ({ label: s.label, value: s.value, color: s.color }))}
+              >
+                <DonutGauge
+                  segments={bookingSegments}
+                  label="Status peminjaman"
+                  centerValue={String(bookingSegments.reduce((sum, s) => sum + s.value, 0))}
+                  centerLabel="total"
+                />
+              </ChartCard>
+              <ChartCard
+                title="Status Lamaran Rekrutmen"
+                note="Lamaran pada periode rekrutmen yang dimuat."
+                legend={applicationLegend}
+              >
+                <BarChart
+                  items={applicationSegments.map((s) => ({
+                    key: s.key,
+                    label: s.label,
+                    value: s.value,
+                    color: s.color,
+                  }))}
+                  label="Status lamaran rekrutmen"
+                />
+              </ChartCard>
+              <ChartCard title="Jadwal per Hari" note="Jumlah jadwal praktikum aktif setiap hari.">
+                <BarChart items={scheduleDayBars} label="Jadwal praktikum per hari" />
+              </ChartCard>
+            </div>
+
+            <div className="dekan-chart-split">
+              <ChartCard
+                title="Kondisi Aset per Lab"
+                note="Komposisi aset inventaris pada tiap ruangan."
+                legend={assetLegend}
+              >
+                <StackedBar rows={assetRows} label="Kondisi aset per lab" />
+              </ChartCard>
+              <ChartCard
+                title="Jadwal per Laboratorium"
+                note="Laboratorium dengan jadwal praktikum aktif terbanyak."
+              >
+                <BarChart items={scheduleLabBars} label="Jadwal per laboratorium" />
+              </ChartCard>
+            </div>
+
+            <div className="dekan-chart-wide">
+              <ChartCard
+                title="Tren Aktivitas 6 Bulan Terakhir"
+                note="Jumlah pengajuan peminjaman dan tiket kendala per bulan."
+              >
+                <MultiLineChart
+                  series={activity.series}
+                  label="Tren aktivitas peminjaman dan kendala"
+                  max={activity.max}
+                  unit=""
+                />
+              </ChartCard>
+            </div>
           </>
         )}
-      </div>
+      </section>
 
-      <div className="card-head" style={{ marginBottom: 10 }}>
-        <div>
-          <h2 className="card-title">Menu utama koordinator</h2>
-          <p className="card-note">Enam area kerja yang paling sering Anda tangani.</p>
+      <section className="dekan-section" aria-labelledby="koor-menu-title">
+        <div className="dekan-section-head">
+          <div>
+            <p className="dekan-section-kicker">Navigasi Cepat</p>
+            <h2 id="koor-menu-title" className="dekan-section-title">
+              Menu Utama Koordinator
+            </h2>
+          </div>
+          <span className="dekan-section-note">{MENU.length} area kerja yang paling sering Anda tangani.</span>
         </div>
-      </div>
 
-      <div className="coord-grid" style={{ marginBottom: 22 }}>
-        {MENU.map((item) => (
-          <Link key={item.href} href={item.href} className="coord-menu-card">
-            <div className="coord-menu-top">
-              <span className="coord-menu-icon">
-                <Icon name={item.icon} size={19} />
+        <div className="coord-grid">
+          {MENU.map((item) => (
+            <Link key={item.href} href={item.href} className="coord-menu-card">
+              <div className="coord-menu-top">
+                <span className="coord-menu-icon">
+                  <Icon name={item.icon} size={19} />
+                </span>
+                <span className={`coord-menu-count ${item.accent ? "is-alert" : ""}`}>{item.meta}</span>
+              </div>
+              <h3>{item.label}</h3>
+              <p>{item.desc}</p>
+              <span className="coord-menu-foot">
+                Buka menu <Icon name="chevron" size={13} />
               </span>
-              <span className={`coord-menu-count ${item.accent ? "is-alert" : ""}`}>{item.meta}</span>
-            </div>
-            <h3>{item.label}</h3>
-            <p>{item.desc}</p>
-            <span className="coord-menu-foot">
-              Buka menu <Icon name="chevron" size={13} />
-            </span>
-          </Link>
-        ))}
-      </div>
-
-      <div className="coord-split">
-        <div className="card card-flush">
-          <div className="card-head">
-            <div>
-              <h2 className="card-title">Antrean persetujuan peminjaman</h2>
-              <p className="card-note">Pengajuan terbaru yang menunggu keputusan.</p>
-            </div>
-            <Link href="/bookings?status=DIAJUKAN" className="btn btn-secondary btn-sm">
-              Kelola <Icon name="chevron" size={13} />
             </Link>
+          ))}
+        </div>
+      </section>
+
+      <section className="dekan-section" aria-labelledby="koor-followup-title">
+        <div className="dekan-section-head">
+          <div>
+            <p className="dekan-section-kicker">Tindak Lanjut</p>
+            <h2 id="koor-followup-title" className="dekan-section-title">
+              Antrian Perlu Perhatian
+            </h2>
           </div>
-          <div className="popover-list" style={{ maxHeight: 320 }}>
-            {pending.length === 0 ? (
-              <div className="empty">
-                <Icon name="check" size={22} />
-                <p className="empty-title">Antrean bersih</p>
-                <p className="empty-text">Tidak ada pengajuan peminjaman yang menunggu.</p>
-              </div>
-            ) : (
-              pending.slice(0, 5).map((b) => (
-                <Link key={b.id} href="/bookings?status=DIAJUKAN" className="notif is-unread">
-                  <strong>{b.keperluan}</strong>
-                  <span className="notif-meta">
-                    <span>
-                      {b.lab?.kode} · {fmtShort(b.tanggal)} · {b.jamMulai}–{b.jamSelesai}
-                    </span>
-                    <span>{b.peminjam?.nama || b.namaPeminjam || "Publik"}</span>
-                  </span>
-                </Link>
-              ))
-            )}
-          </div>
+          <span className="dekan-section-note">
+            Pengajuan peminjaman dan kendala yang menunggu tindakan.
+          </span>
         </div>
 
-        <div className="card card-flush">
-          <div className="card-head">
-            <div>
-              <h2 className="card-title">Kendala perlu ditangani</h2>
-              <p className="card-note">Laporan aktif beserta tenggat penanganannya.</p>
-            </div>
-            <Link href="/issues" className="btn btn-secondary btn-sm">
-              Kelola <Icon name="chevron" size={13} />
-            </Link>
-          </div>
-          <div className="popover-list" style={{ maxHeight: 320 }}>
-            {issues.length === 0 ? (
-              <div className="empty">
-                <Icon name="check" size={22} />
-                <p className="empty-title">Tidak ada kendala terbuka</p>
-                <p className="empty-text">Semua laporan sudah selesai atau ditolak.</p>
+        <div className="dekan-table-grid">
+          <article className="dekan-table-card">
+            <header className="card-head">
+              <div>
+                <h3 className="card-title">Antrean Persetujuan Peminjaman</h3>
+                <p className="card-desc">Pengajuan terbaru yang menunggu keputusan.</p>
               </div>
-            ) : (
-              issues.slice(0, 5).map((i) => (
-                <Link key={i.id} href="/issues" className="notif">
-                  <strong>{i.nomorTiket} · {i.deskripsi}</strong>
-                  <span className="notif-meta">
-                    <span>
-                      {i.lab?.kode} · {i.kategori} · tenggat {fmtDate(i.dueAt)}
-                    </span>
-                    <span className={`badge ${BADGE_ISSUE[i.status] || "badge-muted"}`}>
-                      {STATUS_ISSUE[i.status] || i.status}
-                    </span>
-                  </span>
-                </Link>
-              ))
-            )}
-          </div>
-        </div>
-      </div>
+              <Link href="/bookings?status=DIAJUKAN" className="btn btn-secondary btn-sm">
+                Kelola <Icon name="chevron" size={13} />
+              </Link>
+            </header>
+            <div className="table-wrap">
+              <table className="data-table" role="grid">
+                <thead>
+                  <tr>
+                    <th scope="col">Peminjam</th>
+                    <th scope="col">Lab</th>
+                    <th scope="col">Jadwal</th>
+                    <th scope="col">Keperluan</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {pending.length === 0 ? (
+                    <tr>
+                      <td colSpan={4}>
+                        <div className="empty" style={{ padding: 22 }}>
+                          <Icon name="check" size={24} />
+                          <p className="empty-title">Antrean bersih</p>
+                          <p className="empty-text">Tidak ada pengajuan peminjaman yang menunggu.</p>
+                        </div>
+                      </td>
+                    </tr>
+                  ) : (
+                    pending.map((b) => (
+                      <tr key={b.id}>
+                        <td className="cell-primary">{b.peminjam?.nama || b.namaPeminjam || "Publik"}</td>
+                        <td>{b.lab?.kode || b.lab?.nama || "-"}</td>
+                        <td className="num">
+                          {fmtShort(b.tanggal)}
+                          <br />
+                          {b.jamMulai} - {b.jamSelesai}
+                        </td>
+                        <td className="dekan-col-clip" title={b.keperluan || ""}>
+                          {b.keperluan || "-"}
+                        </td>
+                      </tr>
+                    ))
+                  )}
+                </tbody>
+              </table>
+            </div>
+          </article>
 
-      <div style={{ marginTop: 16 }}>
-        <div className="card">
+          <article className="dekan-table-card">
+            <header className="card-head">
+              <div>
+                <h3 className="card-title">Kendala Perlu Ditangani</h3>
+                <p className="card-desc">Laporan aktif beserta tenggat penanganannya.</p>
+              </div>
+              <Link href="/issues" className="btn btn-secondary btn-sm">
+                Kelola <Icon name="chevron" size={13} />
+              </Link>
+            </header>
+            <div className="table-wrap">
+              <table className="data-table" role="grid">
+                <thead>
+                  <tr>
+                    <th scope="col">Tiket</th>
+                    <th scope="col">Lab</th>
+                    <th scope="col">Kategori</th>
+                    <th scope="col">Status</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {openIssues.length === 0 ? (
+                    <tr>
+                      <td colSpan={4}>
+                        <div className="empty" style={{ padding: 22 }}>
+                          <Icon name="check" size={24} />
+                          <p className="empty-title">Tidak ada kendala terbuka</p>
+                          <p className="empty-text">Semua laporan sudah selesai atau ditolak.</p>
+                        </div>
+                      </td>
+                    </tr>
+                  ) : (
+                    openIssues.map((i) => (
+                      <tr key={i.id}>
+                        <td className="cell-primary">
+                          {i.nomorTiket}
+                          <br />
+                          <span className="dekan-row-sub">
+                            {i.deskripsi} · tenggat {fmtDate(i.dueAt)}
+                          </span>
+                        </td>
+                        <td>{i.lab?.kode || i.lab?.nama || "-"}</td>
+                        <td>{i.kategori || "-"}</td>
+                        <td>
+                          <span className={`badge ${BADGE_ISSUE[i.status] || "badge-muted"}`}>
+                            {STATUS_ISSUE[i.status] || i.status}
+                          </span>
+                        </td>
+                      </tr>
+                    ))
+                  )}
+                </tbody>
+              </table>
+            </div>
+          </article>
+        </div>
+      </section>
+
+      <section className="dekan-section" aria-labelledby="koor-support-title">
+        <div className="dekan-section-head">
+          <div>
+            <p className="dekan-section-kicker">Aset &amp; Pengajar</p>
+            <h2 id="koor-support-title" className="dekan-section-title">
+              Ringkasan Ruangan dan Tim Pengajar
+            </h2>
+          </div>
+          <span className="dekan-section-note">
+            {labs.length} ruangan, {totalAssets} aset, {instructorCount} instruktur, dan {asistenCount} asisten dosen.
+          </span>
+        </div>
+
+        <div className="dekan-table-card">
           <div className="card-head">
             <div>
-              <h2 className="card-title">Aset per ruangan</h2>
-              <p className="card-note">Ringkasan kondisi inventaris tiap laboratorium.</p>
+              <h3 className="card-title">Aset per Ruangan</h3>
+              <p className="card-desc">Ringkasan kondisi inventaris tiap laboratorium.</p>
             </div>
             <Link href="/inventory" className="btn btn-secondary btn-sm">
               Inventaris <Icon name="chevron" size={13} />
             </Link>
           </div>
           {rooms.length === 0 ? (
-            <div className="empty" style={{ padding: "24px 0" }}>
-              <Icon name="lab" size={20} />
+            <div className="empty" style={{ padding: 22 }}>
+              <Icon name="lab" size={24} />
               <p className="empty-title">Belum ada ruangan</p>
               <p className="empty-text">Tambahkan lab untuk mulai mencatat aset.</p>
             </div>
@@ -552,11 +742,11 @@ export default function KoordinatorPage() {
           )}
         </div>
 
-        <div className="card" style={{ marginTop: 16 }}>
+        <div className="dekan-table-card" style={{ marginTop: 16 }}>
           <div className="card-head">
             <div>
-              <h2 className="card-title">Tenaga Pengajar &amp; Jadwal</h2>
-              <p className="card-note">
+              <h3 className="card-title">Tenaga Pengajar &amp; Jadwal</h3>
+              <p className="card-desc">
                 Setiap mata kuliah tampil sekali dengan instruktur, kelas, jadwal, dan asisten dosennya.
               </p>
             </div>
@@ -607,7 +797,7 @@ export default function KoordinatorPage() {
             <StaffRoleTables items={courseStaffItems} maxRowsPerRole={5} />
           )}
         </div>
-      </div>
+      </section>
     </>
   );
 }

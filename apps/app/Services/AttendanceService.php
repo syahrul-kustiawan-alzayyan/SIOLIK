@@ -2136,7 +2136,7 @@ class AttendanceService
             ->when($periodeId, fn ($x, $p) => $x->where('periodeId', $p))
             ->with([
                 'sesi' => fn ($x) => $x
-                    ->select(['id', 'mataKuliahId', 'kelas', 'jamMulai', 'jamSelesai'])
+                    ->select(['id', 'mataKuliahId', 'labId', 'kelas', 'jamMulai', 'jamSelesai'])
                     ->with(['lab' => fn ($y) => $y->select(['id', 'kode'])]),
                 'user' => fn ($x) => $x->select(['id', 'nama', 'email', 'role', 'subRoles']),
             ])
@@ -2167,11 +2167,11 @@ class AttendanceService
         }
         $namaOf = function (?string $id) use ($userById) {
             if (! $id) {
-                return '—';
+                return '-';
             }
             $nama = $userById[$id]['nama'] ?? '';
 
-            return $nama !== '' ? $nama : '—';
+            return $nama !== '' ? $nama : '-';
         };
 
         $emptyClass = function (string $courseId, string $kelas): array {
@@ -2193,12 +2193,12 @@ class AttendanceService
         foreach ($courses as $c) {
             $classes = [];
             foreach ($c->schedules as $s) {
-                $kelas = ($s->kelas ?: '—');
+                $kelas = ($s->kelas ?: '-');
                 $classes[$c->id.'|'.$kelas] = $emptyClass($c->id, $kelas);
             }
             // Mata kuliah tanpa jadwal tetap tampil agar rekap prodi lengkap.
             if (count($classes) === 0) {
-                $classes[$c->id.'|—'] = $emptyClass($c->id, '—');
+                $classes[$c->id.'|-'] = $emptyClass($c->id, '-');
             }
             $byCourse[$c->id] = [
                 'id' => $c->id,
@@ -2223,7 +2223,7 @@ class AttendanceService
                 continue;
             }
 
-            $kelas = ($a->sesi->kelas ?: '—');
+            $kelas = ($a->sesi->kelas ?: '-');
             $classKey = $courseId.'|'.$kelas;
             if (! isset($byCourse[$courseId]['classes'][$classKey])) {
                 $byCourse[$courseId]['classes'][$classKey] = $emptyClass($courseId, $kelas);
@@ -2504,9 +2504,12 @@ class AttendanceService
                 }
             }
             $namaOf = function (?string $id) use ($userById) {
-                if (! $id) return '—';
+                if (! $id) {
+                    return '-';
+                }
                 $nama = $userById[$id]['nama'] ?? '';
-                return $nama !== '' ? $nama : '—';
+
+                return $nama !== '' ? $nama : '-';
             };
 
             $emptyClass = function (string $courseId, string $kelas): array {
@@ -2528,11 +2531,11 @@ class AttendanceService
             foreach ($courses as $c) {
                 $classes = [];
                 foreach ($c->schedules as $s) {
-                    $kelas = ($s->kelas ?: '—');
+                    $kelas = ($s->kelas ?: '-');
                     $classes[$c->id.'|'.$kelas] = $emptyClass($c->id, $kelas);
                 }
                 if (count($classes) === 0) {
-                    $classes[$c->id.'|—'] = $emptyClass($c->id, '—');
+                    $classes[$c->id.'|-'] = $emptyClass($c->id, '-');
                 }
                 $byCourse[$c->id] = [
                     'id' => $c->id,
@@ -2557,7 +2560,7 @@ class AttendanceService
                     continue;
                 }
 
-                $kelas = ($a->sesi->kelas ?: '—');
+                $kelas = ($a->sesi->kelas ?: '-');
                 $classKey = $courseId.'|'.$kelas;
                 if (! isset($byCourse[$courseId]['classes'][$classKey])) {
                     $byCourse[$courseId]['classes'][$classKey] = $emptyClass($courseId, $kelas);
@@ -2659,10 +2662,12 @@ class AttendanceService
             $sortSessions = function (array $sessions): array {
                 usort($sessions, function ($a, $b) {
                     $byDate = strcmp((string) ($b['tanggal'] ?? ''), (string) ($a['tanggal'] ?? ''));
+
                     return $byDate
                         ?: (((int) ($b['pertemuanKe'] ?? 0)) - ((int) ($a['pertemuanKe'] ?? 0)))
                         ?: strcmp((string) $a['kelas'], (string) $b['kelas']);
                 });
+
                 return $sessions;
             };
 
