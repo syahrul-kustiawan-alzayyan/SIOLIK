@@ -106,6 +106,26 @@ class PageAccessTest extends TestCase
         }
     }
 
+    public function test_kaprodi_attendance_page_is_scoped_to_kaprodi_role(): void
+    {
+        $this->withUnencryptedCookie('access_token', $this->tokenFor('KAPRODI'))
+            ->get('/kaprodi/attendance')
+            ->assertOk()
+            ->assertInertia(fn (Assert $page) => $page->component('kaprodi/attendance/Page'));
+
+        $this->withUnencryptedCookie('access_token', $this->tokenFor('INSTRUKTUR'))
+            ->get('/kaprodi/attendance')
+            ->assertRedirect('/instruktur?denied=1');
+
+        $this->withUnencryptedCookie('access_token', $this->tokenFor('COORDINATOR'))
+            ->get('/kaprodi/attendance')
+            ->assertRedirect('/dashboard?denied=1');
+
+        $this->withUnencryptedCookie('access_token', $this->tokenFor('DEKAN'))
+            ->get('/kaprodi/attendance')
+            ->assertRedirect('/dekan/dashboard?denied=1');
+    }
+
     public function test_dekan_is_redirected_from_unlisted_pages_to_dekan_dashboard(): void
     {
         foreach (['/recruitment', '/attendance/admin', '/insentif'] as $path) {

@@ -327,7 +327,7 @@ export default function KaprodiPage() {
               </span>
             </Link>
             <Link
-              href="/attendance"
+              href="/kaprodi/attendance"
               className={`ops-stat ${attendanceTotal > 0 && attendanceRate < 80 ? "is-alert" : ""}`}
             >
               <span className="ops-stat-label">

@@ -38,6 +38,7 @@ const NAV: NavItem[] = [
   { href: "/staff", label: "Instruktur & Asisten", icon: "staff", roles: ["ADMIN_SYSTEM", "COORDINATOR", "KAPRODI", "DEKAN"], group: "Manajemen Data", coordGroup: "Manajemen Pengajar", hiddenFor: ["INSTRUKTUR"] },
   { href: "/bookings", label: "Peminjaman", icon: "booking", roles: ["ADMIN_SYSTEM", "COORDINATOR", "INSTRUKTUR", "DEKAN"], group: "Operasi Laboratorium", coordGroup: "Operasi Laboratorium", hiddenFor: ["INSTRUKTUR"] },
   { href: "/attendance", label: "Absensi", kaprodiLabel: "Rekap Absensi", icon: "scan-line", roles: ["ADMIN_SYSTEM", "INSTRUKTUR", "KAPRODI"], group: "Operasi Laboratorium" },
+  { href: "/kaprodi/attendance", label: "Kehadiran", icon: "scan-line", roles: ["KAPRODI"], group: "Operasi Laboratorium" },
   { href: "/issues", label: "Kendala", icon: "issue", roles: ["ADMIN_SYSTEM", "COORDINATOR", "DEKAN"], group: "Operasi Laboratorium", coordGroup: "Operasi Laboratorium", hiddenFor: ["INSTRUKTUR"] },
   { href: "/dekan/attendance", label: "Kehadiran", icon: "scan-line", roles: ["DEKAN"], group: "Operasi Laboratorium" },
   { href: "/instruktur/matakuliah", label: "Mata Kuliah Saya", icon: "book", roles: ["INSTRUKTUR"], group: "Operasi Laboratorium" },
@@ -366,7 +367,15 @@ export default function Chrome({ children }: { children: React.ReactNode }) {
     if (role === "COORDINATOR" && n.coordGroup) return n.coordGroup;
     if (isKaprodi) {
       // Section khusus kaprodi, tidak mengikuti section koordinator
-      if (n.href === "/kaprodi" || n.href === "/schedules" || n.href === "/attendance" || n.href === "/issues") return "Dasbor & Operasi";
+      if (
+        n.href === "/kaprodi" ||
+        n.href === "/schedules" ||
+        n.href === "/attendance" ||
+        n.href === "/kaprodi/attendance" ||
+        n.href === "/issues"
+      ) {
+        return "Dasbor & Operasi";
+      }
       if (n.href === "/courses" || n.href === "/staff" || n.href === "/dosen") return "Manajemen Pengajar";
       if (n.href === "/insentif") return "Keuangan";
       return "Menu Kaprodi";
