@@ -24,6 +24,7 @@ class EnsurePageAccess
      */
     private const ROLE_RULES = [
         '/koordinator' => ['ADMIN_SYSTEM', 'COORDINATOR'],
+        '/schedules' => ['ADMIN_SYSTEM', 'COORDINATOR', 'INSTRUKTUR', 'KAPRODI', 'DEKAN'],
         '/courses' => ['ADMIN_SYSTEM', 'COORDINATOR', 'KAPRODI', 'DEKAN'],
         '/attendance/admin' => ['ADMIN_SYSTEM'],
         '/attendance' => ['ADMIN_SYSTEM', 'INSTRUKTUR', 'KAPRODI'],
@@ -47,6 +48,7 @@ class EnsurePageAccess
         '/prodi' => ['ADMIN_SYSTEM'],
         '/kaprodi' => ['ADMIN_SYSTEM', 'KAPRODI'],
         '/program' => ['ADMIN_SYSTEM', 'COORDINATOR', 'KAPRODI'],
+        '/recruitment' => ['ADMIN_SYSTEM', 'COORDINATOR', 'KAPRODI'],
         '/insentif' => ['ADMIN_SYSTEM', 'KAPRODI'],
         '/notifications' => ['ADMIN_SYSTEM', 'COORDINATOR', 'INSTRUKTUR', 'KAPRODI'],
     ];
@@ -115,6 +117,7 @@ class EnsurePageAccess
         return match ($role) {
             'INSTRUKTUR' => '/instruktur',
             'KAPRODI' => '/kaprodi',
+            'DEKAN' => '/dekan/dashboard',
             default => '/dashboard',
         };
     }

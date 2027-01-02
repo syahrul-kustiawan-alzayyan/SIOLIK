@@ -61,7 +61,7 @@ export default function LoginPage() {
         }
         if (me?.user?.role === "COORDINATOR") fallback = "/koordinator";
         else if (me?.user?.role === "KAPRODI") fallback = "/kaprodi";
-        else if (me?.user?.role === "DEKAN") fallback = "/dashboard";
+        else if (me?.user?.role === "DEKAN") fallback = "/dekan/dashboard";
         else if (me?.user?.role === "INSTRUKTUR") fallback = "/instruktur";
       } catch {
         /* tetap arahkan ke dasbor umum bila sesi belum terbaca */

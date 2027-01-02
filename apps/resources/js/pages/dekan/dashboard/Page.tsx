@@ -2,39 +2,83 @@
 
 import { useCallback, useEffect, useState } from "react";
 import { Link } from "@inertiajs/react";
-import { api } from "@/lib/api";
+import { api, withPeriode } from "@/lib/api";
 import { Icon } from "@/components/Icon";
+
+const HARI = ["Minggu", "Senin", "Selasa", "Rabu", "Kamis", "Jumat", "Sabtu"];
+
+const STATUS_BOOKING: Record<string, string> = {
+  DIAJUKAN: "Diajukan",
+  DISETUJUI: "Disetujui",
+  DITOLAK: "Ditolak",
+  DIBATALKAN: "Dibatalkan",
+  SELESAI: "Selesai",
+};
+
+function formatTanggal(value: string | null) {
+  if (!value) return "-";
+  return new Date(value).toLocaleDateString("id-ID", {
+    day: "2-digit",
+    month: "short",
+    year: "numeric",
+    timeZone: "Asia/Jakarta",
+  });
+}
+
+type LabStat = { total: number; baik: number; perawatan: number; rusak: number };
 
 /** Halaman Dasbor Dekan: ringkasan operasi laboratorium (jadwal, peminjaman, kendala, inventaris). */
 export default function DekanDashboardPage() {
-  const [stats, setStats] = useState<any>(null);
+  const [loaded, setLoaded] = useState(false);
+  const [stats, setStats] = useState({
+    totalLabs: 0,
+    totalSchedules: 0,
+    pendingBookings: 0,
+    openIssues: 0,
+  });
   const [schedules, setSchedules] = useState<any[]>([]);
   const [bookings, setBookings] = useState<any[]>([]);
   const [issues, setIssues] = useState<any[]>([]);
   const [labs, setLabs] = useState<any[]>([]);
-  const [loading, setLoading] = useState(true);
+  const [inventory, setInventory] = useState<any[]>([]);
   const [msg, setMsg] = useState<string | null>(null);
 
   const load = useCallback(async () => {
-    setLoading(true);
     setMsg(null);
     try {
-      const [st, sc, bk, is, la] = await Promise.all([
-        api<any>("/dashboard/stats").catch(() => null),
-        api<any[]>("/schedules?status=AKTIF&limit=5").catch(() => []),
-        api<any[]>("/bookings?status=DIAJUKAN&limit=5").catch(() => []),
-        api<any[]>("/issues?status=BARU&limit=5").catch(() => []),
+      const per = withPeriode({});
+      const perQuery = new URLSearchParams(per as Record<string, string>).toString();
+      const suffix = perQuery ? `&${perQuery}` : "";
+
+      const [labList, allSchedules, pendingBookings, openIssues, inventoryList] = await Promise.all([
         api<any[]>("/labs").catch(() => []),
+        api<any[]>(`/schedules?limit=500${suffix}`).catch(() => []),
+        api<any[]>(`/bookings?status=DIAJUKAN&limit=500${suffix}`).catch(() => []),
+        api<any[]>(`/issues?status=BARU&limit=500${suffix}`).catch(() => []),
+        api<any[]>("/inventory").catch(() => []),
       ]);
-      setStats(st);
-      setSchedules(sc || []);
-      setBookings(bk || []);
-      setIssues(is || []);
-      setLabs(la || []);
+
+      const safeLabs = Array.isArray(labList) ? labList : [];
+      const safeSchedules = Array.isArray(allSchedules) ? allSchedules : [];
+      const safeBookings = Array.isArray(pendingBookings) ? pendingBookings : [];
+      const safeIssues = Array.isArray(openIssues) ? openIssues : [];
+      const safeInventory = Array.isArray(inventoryList) ? inventoryList : [];
+
+      setLabs(safeLabs);
+      setInventory(safeInventory);
+      setSchedules(safeSchedules.slice(0, 5));
+      setBookings(safeBookings.slice(0, 5));
+      setIssues(safeIssues.slice(0, 5));
+      setStats({
+        totalLabs: safeLabs.length,
+        totalSchedules: safeSchedules.length,
+        pendingBookings: safeBookings.length,
+        openIssues: safeIssues.length,
+      });
     } catch (e: any) {
       setMsg(e?.message || "Tidak dapat memuat data dasbor.");
     } finally {
-      setLoading(false);
+      setLoaded(true);
     }
   }, []);
 
@@ -48,7 +92,20 @@ export default function DekanDashboardPage() {
     return () => window.removeEventListener("labops:periode-changed", handler);
   }, [load]);
 
-  if (!stats) {
+  const inventoryByLab: Record<string, LabStat> = {};
+  for (const item of inventory) {
+    const key = item.labId || "no-lab";
+    if (!inventoryByLab[key]) {
+      inventoryByLab[key] = { total: 0, baik: 0, perawatan: 0, rusak: 0 };
+    }
+    const row = inventoryByLab[key];
+    row.total += 1;
+    if (item.kondisi === "BAIK") row.baik += 1;
+    else if (item.kondisi === "PERLU_PERAWATAN") row.perawatan += 1;
+    else if (item.kondisi === "RUSAK") row.rusak += 1;
+  }
+
+  if (!loaded) {
     return (
       <>
         <header className="page-header">
@@ -93,20 +150,20 @@ export default function DekanDashboardPage() {
       <section className="stats-strip" aria-label="Statistik ringkas">
         <div className="stats-grid">
           <div className="stat-card">
-            <div className="stat-value">{stats.totalLabs ?? 0}</div>
+            <div className="stat-value">{stats.totalLabs}</div>
             <div className="stat-label">Laboratorium</div>
           </div>
           <div className="stat-card">
-            <div className="stat-value">{stats.totalSchedules ?? 0}</div>
+            <div className="stat-value">{stats.totalSchedules}</div>
             <div className="stat-label">Jadwal Aktif</div>
           </div>
           <div className="stat-card">
-            <div className="stat-value">{stats.pendingBookings ?? 0}</div>
+            <div className="stat-value">{stats.pendingBookings}</div>
             <div className="stat-label">Peminjaman Menunggu</div>
           </div>
           <div className="stat-card">
-            <div className="stat-value">{stats.openIssues ?? 0}</div>
-            <div className="stat-label">Kendala Terbuka</div>
+            <div className="stat-value">{stats.openIssues}</div>
+            <div className="stat-label">Kendala Baru</div>
           </div>
         </div>
       </section>
@@ -148,10 +205,10 @@ export default function DekanDashboardPage() {
                 ) : (
                   schedules.map((s: any) => (
                     <tr key={s.id}>
-                      <td className="cell-primary">{s.mataKuliah}</td>
-                      <td className="num">{s.kelas}</td>
-                      <td>{s.labNama}</td>
-                      <td className="num">{s.hari}</td>
+                      <td className="cell-primary">{s.course?.nama || s.mataKuliah || "-"}</td>
+                      <td className="num">{s.kelas || "-"}</td>
+                      <td>{s.lab?.nama || s.lab?.kode || "-"}</td>
+                      <td className="num">{HARI[s.hari] ?? "-"}</td>
                       <td className="num">{s.jamMulai} - {s.jamSelesai}</td>
                       <td>
                         <span className={`rate-badge ${s.status === "AKTIF" ? "rate-good" : "rate-muted"}`}>
@@ -201,13 +258,15 @@ export default function DekanDashboardPage() {
                 ) : (
                   bookings.map((b: any) => (
                     <tr key={b.id}>
-                      <td className="cell-primary">{b.namaPeminjam}</td>
-                      <td>{b.labNama}</td>
-                      <td className="num">{b.tanggal}</td>
+                      <td className="cell-primary">{b.peminjam?.nama || b.namaPeminjam || "-"}</td>
+                      <td>{b.lab?.kode || b.lab?.nama || "-"}</td>
+                      <td className="num">{formatTanggal(b.tanggal)}</td>
                       <td className="num">{b.jamMulai} - {b.jamSelesai}</td>
                       <td>{b.keperluan}</td>
                       <td>
-                        <span className={`rate-badge rate-warn`}>{b.status}</span>
+                        <span className="rate-badge rate-warn">
+                          {STATUS_BOOKING[b.status] || b.status}
+                        </span>
                       </td>
                     </tr>
                   ))
@@ -224,7 +283,7 @@ export default function DekanDashboardPage() {
           <header className="card-head">
             <div>
               <h2 className="card-title">Kendala Terbaru</h2>
-              <p className="card-desc">Tiket kendala laboratorium yang belum ditangani.</p>
+              <p className="card-desc">Tiket kendala laboratorium yang belum diverifikasi.</p>
             </div>
             <Link href="/issues" className="btn btn-sm btn-secondary">
               Lihat Semua <Icon name="chevron" size={13} />
@@ -248,7 +307,7 @@ export default function DekanDashboardPage() {
                     <td colSpan={6}>
                       <div className="empty" style={{ padding: 24 }}>
                         <Icon name="issue" size={24} />
-                        <p className="empty-title">Tidak ada kendala terbaru</p>
+                        <p className="empty-title">Tidak ada kendala baru</p>
                       </div>
                     </td>
                   </tr>
@@ -256,7 +315,7 @@ export default function DekanDashboardPage() {
                   issues.map((i: any) => (
                     <tr key={i.id}>
                       <td className="cell-primary">{i.nomorTiket}</td>
-                      <td>{i.labNama}</td>
+                      <td>{i.lab?.kode || i.lab?.nama || "-"}</td>
                       <td className="num">{i.kategori}</td>
                       <td>
                         <span className={`rate-badge ${i.urgensi === "TINGGI" ? "rate-poor" : i.urgensi === "SEDANG" ? "rate-warn" : "rate-good"}`}>
@@ -305,25 +364,28 @@ export default function DekanDashboardPage() {
                     <td colSpan={6}>
                       <div className="empty" style={{ padding: 24 }}>
                         <Icon name="inventory" size={24} />
-                        <p className="empty-title">Tidak ada data inventaris</p>
+                        <p className="empty-title">Tidak ada data laboratorium</p>
                       </div>
                     </td>
                   </tr>
                 ) : (
-                  labs.map((l: any) => (
-                    <tr key={l.id}>
-                      <td className="cell-primary">{l.nama}</td>
-                      <td className="num">{l.totalItems ?? 0}</td>
-                      <td className="num">{l.baik ?? 0}</td>
-                      <td className="num">{l.perluPerawatan ?? 0}</td>
-                      <td className="num">{l.rusak ?? 0}</td>
-                      <td>
-                        <span className={`rate-badge ${l.rusak > 0 ? "rate-poor" : l.perluPerawatan > 0 ? "rate-warn" : "rate-good"}`}>
-                          {l.status}
-                        </span>
-                      </td>
-                    </tr>
-                  ))
+                  labs.map((l: any) => {
+                    const stat = inventoryByLab[l.id] || { total: 0, baik: 0, perawatan: 0, rusak: 0 };
+                    return (
+                      <tr key={l.id}>
+                        <td className="cell-primary">{l.nama || l.kode}</td>
+                        <td className="num">{stat.total}</td>
+                        <td className="num">{stat.baik}</td>
+                        <td className="num">{stat.perawatan}</td>
+                        <td className="num">{stat.rusak}</td>
+                        <td>
+                          <span className={`rate-badge ${l.status === "AKTIF" ? "rate-good" : "rate-muted"}`}>
+                            {l.status || "-"}
+                          </span>
+                        </td>
+                      </tr>
+                    );
+                  })
                 )}
               </tbody>
             </table>

@@ -50,6 +50,10 @@ export default function BookingsPage() {
   const [loading, setLoading] = useState(true);
   const { confirm, dialog: confirmDialog } = useConfirm();
 
+  const isCoord = me && ["COORDINATOR", "ADMIN_SYSTEM"].includes(me.role);
+  const isDekan = me?.role === "DEKAN";
+  const canCreate = me && ["ADMIN_SYSTEM", "COORDINATOR", "INSTRUKTUR"].includes(me.role);
+
   async function load() {
     setLoading(true);
     try {
@@ -82,7 +86,7 @@ export default function BookingsPage() {
   }, [load, filterStatus]);
 
   useEffect(() => {
-    if (!form.labId || !form.tanggal) {
+    if (!canCreate || !form.labId || !form.tanggal) {
       setAvailability(null);
       return;
     }
@@ -108,9 +112,7 @@ export default function BookingsPage() {
       alive = false;
       clearTimeout(id);
     };
-  }, [form.labId, form.tanggal, form.jamMulai, form.jamSelesai]);
-
-  const isCoord = me && ["COORDINATOR", "ADMIN_SYSTEM"].includes(me.role);
+  }, [canCreate, form.labId, form.tanggal, form.jamMulai, form.jamSelesai]);
 
   async function create(e: React.FormEvent) {
     e.preventDefault();
@@ -248,7 +250,9 @@ export default function BookingsPage() {
           <p className="page-subtitle">
             {isCoord
               ? "Tinjau pengajuan, cegah bentrok, dan jaga jejak keputusan."
-              : "Ajukan pemakaian lab di luar jadwal praktikum dan pantau statusnya."}
+              : isDekan
+                ? "Pantau pengajuan peminjaman lab dan status pemrosesannya."
+                : "Ajukan pemakaian lab di luar jadwal praktikum dan pantau statusnya."}
           </p>
         </div>
         <div className="page-actions">
@@ -268,7 +272,8 @@ export default function BookingsPage() {
         </div>
       )}
 
-      <div className="split">
+      <div className={canCreate ? "split" : ""}>
+        {canCreate && (
         <div className="card card-flush">
             <div className="card-head">
               <div>
@@ -329,6 +334,7 @@ export default function BookingsPage() {
               </button>
             </form>
           </div>
+        )}
         <div className="card">
           <h2 className="card-title">Ringkasan</h2>
           <p className="card-note" style={{ marginBottom: 14 }}>

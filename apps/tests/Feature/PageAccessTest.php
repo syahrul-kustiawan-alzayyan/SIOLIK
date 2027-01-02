@@ -83,6 +83,38 @@ class PageAccessTest extends TestCase
             ->assertRedirect('/dashboard?denied=1');
     }
 
+    public function test_dekan_can_open_dekan_and_operational_pages(): void
+    {
+        $dekan = $this->tokenFor('DEKAN');
+
+        foreach ([
+            '/dekan/dashboard' => 'dekan/dashboard/Page',
+            '/dekan/attendance' => 'dekan/attendance/Page',
+            '/schedules' => 'schedules/Page',
+            '/courses' => 'courses/Page',
+            '/dosen' => 'dosen/Page',
+            '/staff' => 'staff/Page',
+            '/bookings' => 'bookings/Page',
+            '/issues' => 'issues/Page',
+            '/labs' => 'labs/Page',
+            '/inventory' => 'inventory/Page',
+        ] as $path => $component) {
+            $this->withUnencryptedCookie('access_token', $dekan)
+                ->get($path)
+                ->assertOk()
+                ->assertInertia(fn (Assert $page) => $page->component($component));
+        }
+    }
+
+    public function test_dekan_is_redirected_from_unlisted_pages_to_dekan_dashboard(): void
+    {
+        foreach (['/recruitment', '/attendance/admin', '/insentif'] as $path) {
+            $this->withUnencryptedCookie('access_token', $this->tokenFor('DEKAN'))
+                ->get($path)
+                ->assertRedirect('/dekan/dashboard?denied=1');
+        }
+    }
+
     public function test_operational_pages_render_for_admin(): void
     {
         $admin = $this->tokenFor('ADMIN_SYSTEM');

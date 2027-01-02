@@ -129,7 +129,8 @@ export default function CoursesPage() {
       const courseList = await api<any[]>(courseUrl).catch(() => []);
       const labList = await api<any[]>("/labs").catch(() => []);
       // Kaprodi tidak perlu daftar semua prodi: datanya sudah dibatasi server.
-      const prodiList = meRes.user.role === "KAPRODI" ? [] : await api<any[]>("/prodi").catch(() => []);
+      const canListProdi = ["ADMIN_SYSTEM", "COORDINATOR"].includes(meRes.user.role);
+      const prodiList = canListProdi ? await api<any[]>("/prodi").catch(() => []) : [];
       const dosenData = await api<any[]>("/dosen").catch(() => []);
       setCourses(courseList);
       setLabs(labList);

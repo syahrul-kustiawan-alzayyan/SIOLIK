@@ -69,6 +69,7 @@ export default function IssuesPage() {
   const [loading, setLoading] = useState(true);
 
   const isCoord = me && ["COORDINATOR", "ADMIN_SYSTEM"].includes(me.role);
+  const canReport = me && ["ADMIN_SYSTEM", "COORDINATOR", "INSTRUKTUR"].includes(me.role);
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -252,9 +253,11 @@ export default function IssuesPage() {
           </p>
         </div>
         <div className="page-actions">
-          <button className="btn" onClick={() => setShowForm(true)}>
-            <Icon name="plus" size={16} /> Lapor kendala
-          </button>
+          {canReport && (
+            <button className="btn" onClick={() => setShowForm(true)}>
+              <Icon name="plus" size={16} /> Lapor kendala
+            </button>
+          )}
         </div>
       </div>
 
@@ -295,7 +298,7 @@ export default function IssuesPage() {
         </div>
       </div>
 
-      {showForm && (
+      {canReport && showForm && (
         <Modal
           open
           onClose={() => setShowForm(false)}

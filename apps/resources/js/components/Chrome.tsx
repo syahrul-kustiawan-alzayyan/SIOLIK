@@ -373,7 +373,7 @@ export default function Chrome({ children }: { children: React.ReactNode }) {
     }
     if (isDekan) {
       // Dekan: kelompokkan menu per section agar navigasi terstruktur.
-      if (n.href === "/dashboard") return "Dasbor";
+      if (n.href === "/dekan/dashboard" || n.href === "/dashboard") return "Dasbor";
       if (n.href === "/schedules" || n.href === "/bookings" || n.href === "/issues" || n.href === "/dekan/attendance") return "Operasi Laboratorium";
       if (n.href === "/courses" || n.href === "/dosen" || n.href === "/staff") return "Manajemen Akademik";
       if (n.href === "/labs" || n.href === "/inventory") return "Sumber Daya Lab";

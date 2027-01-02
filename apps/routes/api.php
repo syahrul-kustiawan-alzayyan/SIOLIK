@@ -113,7 +113,7 @@ Route::middleware('auth.jwt')->prefix('courses')->group(function () {
 Route::middleware('auth.jwt')->prefix('bookings')->group(function () {
     Route::get('/', [Controllers\BookingsController::class, 'index'])->middleware('roles:ADMIN_SYSTEM,COORDINATOR,INSTRUKTUR,DEKAN');
     Route::get('/availability/check', [Controllers\BookingsController::class, 'checkAvailability'])->middleware('roles:ADMIN_SYSTEM,COORDINATOR,INSTRUKTUR');
-    Route::get('/{id}', [Controllers\BookingsController::class, 'show'])->middleware('roles:ADMIN_SYSTEM,COORDINATOR,INSTRUKTUR');
+    Route::get('/{id}', [Controllers\BookingsController::class, 'show'])->middleware('roles:ADMIN_SYSTEM,COORDINATOR,INSTRUKTUR,DEKAN');
     Route::post('/', [Controllers\BookingsController::class, 'store'])->middleware('roles:ADMIN_SYSTEM,COORDINATOR,INSTRUKTUR');
     Route::patch('/{id}/approve', [Controllers\BookingsController::class, 'approve'])->middleware('roles:ADMIN_SYSTEM,COORDINATOR');
     Route::patch('/{id}/reject', [Controllers\BookingsController::class, 'reject'])->middleware('roles:ADMIN_SYSTEM,COORDINATOR');
@@ -125,7 +125,7 @@ Route::middleware('auth.jwt')->prefix('bookings')->group(function () {
 Route::middleware('auth.jwt')->prefix('issues')->group(function () {
     Route::get('/', [Controllers\IssuesController::class, 'index'])->middleware('roles:ADMIN_SYSTEM,COORDINATOR,INSTRUKTUR,KAPRODI,DEKAN');
     Route::post('/', [Controllers\IssuesController::class, 'store'])->middleware('roles:ADMIN_SYSTEM,COORDINATOR,INSTRUKTUR');
-    Route::get('/{id}', [Controllers\IssuesController::class, 'show'])->middleware('roles:ADMIN_SYSTEM,COORDINATOR,INSTRUKTUR,KAPRODI');
+    Route::get('/{id}', [Controllers\IssuesController::class, 'show'])->middleware('roles:ADMIN_SYSTEM,COORDINATOR,INSTRUKTUR,KAPRODI,DEKAN');
     Route::patch('/{id}/verify', [Controllers\IssuesController::class, 'verify'])->middleware('roles:ADMIN_SYSTEM,COORDINATOR');
     Route::patch('/{id}/status', [Controllers\IssuesController::class, 'updateStatus'])->middleware('roles:ADMIN_SYSTEM,COORDINATOR');
     Route::patch('/{id}/reopen', [Controllers\IssuesController::class, 'reopen'])->middleware('roles:ADMIN_SYSTEM,COORDINATOR,INSTRUKTUR');
@@ -171,7 +171,7 @@ Route::prefix('attendance')->group(function () {
         Route::post('/admin/adjust', [Controllers\AttendanceController::class, 'adminAdjust'])->middleware('roles:ADMIN_SYSTEM');
 
         Route::get('/kaprodi/recap', [Controllers\AttendanceController::class, 'kaprodiRecap'])->middleware('roles:KAPRODI');
-        Route::get('/dekan/recap', [Controllers\AttendanceController::class, 'dekanRecap'])->middleware('roles:DEKAN');
+        Route::get('/dekan/recap', [Controllers\AttendanceController::class, 'dekanRecap'])->middleware('roles:ADMIN_SYSTEM,DEKAN');
         Route::post('/kaprodi/validate', [Controllers\AttendanceController::class, 'kaprodiValidate'])->middleware('roles:KAPRODI');
         Route::post('/kaprodi/validate-session', [Controllers\AttendanceController::class, 'kaprodiValidateSession'])->middleware('roles:KAPRODI');
 
